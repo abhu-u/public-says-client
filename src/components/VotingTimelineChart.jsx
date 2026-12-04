@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, TrendingUp } from 'lucide-react';
+import { Calendar, Flame } from 'lucide-react';
+
+const SHORT_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+const WEEKDAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 
 function dayKey(d) {
   const dt = new Date(d);
@@ -9,227 +16,271 @@ function dayKey(d) {
   ).padStart(2, '0')}`;
 }
 
+function getTileClasses(count, isFuture) {
+  if (count >= 5) return 'bg-[#5149D6] border-[#423AC0]';
+  if (count >= 3) return 'bg-[#6C63F5] border-[#5B52E8]';
+  if (count === 2) return 'bg-[#ACA7FB] border-[#9690F8]';
+  if (count === 1) return 'bg-[#DCD9FD] border-[#C9C4FA]';
+  if (isFuture) return 'bg-[#FAFAFE] border-dashed border-[#E4E3F0]';
+  return 'bg-[#F2F2F8] border-[#E6E5F2]';
+}
+
 export default function VotingTimelineChart({ opinionHistory = [], timelineEvents = [] }) {
-  const [hoveredEvent, setHoveredEvent] = useState(null);
+  const [hoveredDay, setHoveredDay] = useState(null);
 
-  const { points, eventMarkers, maxCount, startLabel, endLabel } = useMemo(() => {
-    const now = new Date();
-    // 35-day window: 20 days back through 14 days ahead so both past votes and upcoming event start dates plot on the timeline
-    const start = new Date(now);
-    start.setDate(start.getDate() - 20);
-    start.setHours(0, 0, 0, 0);
+  const {
+    weeks,
+    monthLabels,
+    eventMarkers,
+    totalWindowVotes,
+    activeDaysCount,
+    todayKey,
+  } = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tKey = dayKey(today);
 
-    const totalDays = 35;
+    // End on the Saturday of (today + 14 days) so upcoming events also appear
+    const end = new Date(today);
+    end.setDate(end.getDate() + 14);
+    const daysToSat = 6 - end.getDay();
+    end.setDate(end.getDate() + daysToSat);
+
+    // 36-week grid (Sunday -> Saturday)
+    const totalWeeks = 36;
+    const start = new Date(end);
+    start.setDate(end.getDate() - (totalWeeks * 7 - 1));
+
     const voteCountsByDay = new Map();
     for (const v of opinionHistory) {
+      if (!v.createdAt) continue;
       const k = dayKey(v.createdAt);
       voteCountsByDay.set(k, (voteCountsByDay.get(k) || 0) + 1);
     }
 
-    const pts = [];
-    let maxVal = 1;
-    for (let i = 0; i < totalDays; i++) {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      const k = dayKey(d);
-      const count = voteCountsByDay.get(k) || 0;
-      if (count > maxVal) maxVal = count;
-      pts.push({ index: i, date: d, key: k, count });
-    }
-
+    const eventsByDay = new Map();
     const markers = [];
     for (const ev of timelineEvents) {
       if (!ev.eventDate) continue;
       const evDate = new Date(ev.eventDate);
       evDate.setHours(0, 0, 0, 0);
-      const diffDays = Math.round((evDate - start) / (1000 * 60 * 60 * 24));
-      if (diffDays >= 0 && diffDays < totalDays) {
-        const pt = pts[diffDays];
-        markers.push({
-          ...ev,
-          dayIndex: diffDays,
-          countAtDay: pt ? pt.count : 0,
-        });
+      if (evDate >= start && evDate <= end) {
+        const k = dayKey(evDate);
+        if (!eventsByDay.has(k)) eventsByDay.set(k, []);
+        eventsByDay.get(k).push(ev);
+        markers.push({ ...ev, key: k });
       }
     }
 
-    const fmt = (d) =>
-      d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const weekCols = [];
+    const mLabels = [];
+    let lastMonth = -1;
+    let votesSum = 0;
+    let activeDays = 0;
+
+    for (let w = 0; w < totalWeeks; w += 1) {
+      const col = [];
+      for (let d = 0; d < 7; d += 1) {
+        const cellDate = new Date(start);
+        cellDate.setDate(start.getDate() + w * 7 + d);
+        const k = dayKey(cellDate);
+        const count = voteCountsByDay.get(k) || 0;
+        const events = eventsByDay.get(k) || [];
+        const isFuture = cellDate > today;
+
+        votesSum += count;
+        if (count > 0) activeDays += 1;
+
+        col.push({
+          key: k,
+          date: cellDate,
+          count,
+          events,
+          isToday: k === tKey,
+          isFuture,
+        });
+      }
+
+      // Place month label above the week where a month starts (or first column)
+      const firstInMonth = col.find((c) => c.date.getDate() === 1);
+      const labelDate = firstInMonth ? firstInMonth.date : col[0].date;
+      const monthIdx = labelDate.getMonth();
+      if (w === 0 || (firstInMonth && monthIdx !== lastMonth)) {
+        mLabels.push({ weekIdx: w, label: SHORT_MONTHS[monthIdx] });
+        lastMonth = monthIdx;
+      }
+
+      weekCols.push(col);
+    }
+
     return {
-      points: pts,
+      weeks: weekCols,
+      monthLabels: mLabels,
       eventMarkers: markers,
-      maxCount: maxVal,
-      startLabel: fmt(pts[0].date),
-      endLabel: fmt(pts[pts.length - 1].date),
+      totalWindowVotes: votesSum,
+      activeDaysCount: activeDays,
+      todayKey: tKey,
     };
   }, [opinionHistory, timelineEvents]);
 
-  const width = 760;
-  const height = 210;
-  const padX = 24;
-  const padY = 24;
-  const innerW = width - padX * 2;
-  const innerH = height - padY * 2;
-
-  const getX = (idx) => padX + (idx / Math.max(1, points.length - 1)) * innerW;
-  const getY = (val) => padY + innerH - (val / Math.max(1, maxCount)) * (innerH - 12);
-
-  const linePath = points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.count).toFixed(1)}`)
-    .join(' ');
-
-  const areaPath = `${linePath} L ${getX(points.length - 1).toFixed(1)} ${(
-    padY + innerH
-  ).toFixed(1)} L ${getX(0).toFixed(1)} ${(padY + innerH).toFixed(1)} Z`;
+  const monthByWeek = useMemo(
+    () => new Map(monthLabels.map((m) => [m.weekIdx, m.label])),
+    [monthLabels]
+  );
 
   return (
-    <section className="bg-white border border-border rounded-lg p-6 space-y-4 relative">
+    <section className="bg-white border border-border rounded-lg p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-brand" />
-            Voting Activity &amp; Event Timeline
+            <Flame className="w-4 h-4 text-brand" />
+            Voting Activity &amp; Event Heatmap
           </h2>
           <p className="text-xs text-caption mt-0.5">
-            Your daily votes alongside event start dates. Hover over orange dots to inspect events.
+            Each square is a day—darker purple shows more votes, and orange rings mark event start dates.
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-brand inline-block" />
-            Your Votes
+        <div className="flex items-center gap-3 text-xs text-muted shrink-0">
+          <span className="font-semibold text-ink">
+            {totalWindowVotes} {totalWindowVotes === 1 ? 'vote' : 'votes'}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent inline-block" />
-            Event Start Date
+          <span className="text-caption">·</span>
+          <span>
+            {activeDaysCount} active {activeDaysCount === 1 ? 'day' : 'days'}
           </span>
         </div>
       </div>
 
-      <div className="relative">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-52 overflow-visible"
-          role="img"
-          aria-label="Voting activity and event start timeline"
-        >
-          {/* Subtle horizontal grid lines */}
-          {[0, 0.5, 1].map((ratio, idx) => {
-            const y = padY + innerH * (1 - ratio);
-            return (
-              <line
-                key={idx}
-                x1={padX}
-                y1={y}
-                x2={width - padX}
-                y2={y}
-                stroke="#E8E8F2"
-                strokeDasharray="4 4"
-              />
-            );
-          })}
-
-          {/* Area & Line */}
-          <path d={areaPath} fill="#F1F0FE" opacity="0.75" />
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#6C63F5"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Vote data points (non-zero days) */}
-          {points.map(
-            (p, idx) =>
-              p.count > 0 && (
-                <circle
-                  key={p.key}
-                  cx={getX(idx)}
-                  cy={getY(p.count)}
-                  r="4"
-                  fill="#6C63F5"
-                  stroke="#FFFFFF"
-                  strokeWidth="1.5"
-                />
-              )
-          )}
-
-          {/* Event Marker Dots */}
-          {eventMarkers.map((ev) => {
-            const cx = getX(ev.dayIndex);
-            const cy = getY(ev.countAtDay);
-            const isHovered = hoveredEvent?._id === ev._id;
-            return (
-              <g
-                key={ev._id}
-                transform={`translate(${cx}, ${cy})`}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredEvent({ ...ev, cx, cy })}
-                onMouseLeave={() => setHoveredEvent(null)}
+      {/* GitHub-style Contribution Grid */}
+      <div className="overflow-x-auto pb-1">
+        <div className="inline-block min-w-max">
+          {/* Month Headers */}
+          <div className="flex items-center gap-[3px] pl-8 mb-1.5">
+            {weeks.map((_, wIdx) => (
+              <div
+                key={wIdx}
+                className="w-[14px] text-[10px] font-medium text-caption leading-none select-none overflow-visible whitespace-nowrap"
               >
-                <circle
-                  r={isHovered ? 11 : 8}
-                  fill="#F28C28"
-                  opacity="0.22"
-                  className="transition-all duration-200"
-                />
-                <circle
-                  r={isHovered ? 6.5 : 5}
-                  fill="#F28C28"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  className="transition-all duration-200"
-                />
-              </g>
-            );
-          })}
-        </svg>
-
-        {/* Smooth Hover Tooltip for Event Marker */}
-        {hoveredEvent && (
-          <div
-            className="absolute z-20 bottom-full mb-2 w-72 bg-white border border-brand-border rounded-lg p-3.5 pointer-events-none transition-all duration-150"
-            style={{
-              left: `clamp(0px, calc(${(hoveredEvent.cx / width) * 100}% - 144px), calc(100% - 288px))`,
-            }}
-          >
-            <div className="flex items-start gap-3">
-              {hoveredEvent.heroImage && (
-                <img
-                  src={hoveredEvent.heroImage}
-                  alt={hoveredEvent.customTitle || hoveredEvent.name}
-                  className="w-14 h-12 rounded-sm object-cover border border-border shrink-0"
-                />
-              )}
-              <div className="min-w-0 space-y-1">
-                <p className="text-[10px] font-semibold text-accent uppercase tracking-wider flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
-                  {new Date(hoveredEvent.eventDate).toLocaleDateString(undefined, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                </p>
-                <p className="font-display font-bold text-sm text-ink leading-snug">
-                  {hoveredEvent.customTitle || hoveredEvent.name}
-                </p>
-                {hoveredEvent.description && (
-                  <p className="text-xs text-muted line-clamp-2 leading-relaxed">
-                    {hoveredEvent.description}
-                  </p>
-                )}
+                {monthByWeek.get(wIdx) || ''}
               </div>
+            ))}
+          </div>
+
+          {/* Weekday Labels + Tile Columns */}
+          <div className="flex items-start gap-2">
+            <div className="grid grid-rows-7 gap-[3px] w-6 shrink-0">
+              {WEEKDAY_LABELS.map((lbl, i) => (
+                <div
+                  key={i}
+                  className="h-[14px] text-[10px] text-caption flex items-center justify-end pr-1 select-none"
+                >
+                  {lbl}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-[3px]">
+              {weeks.map((col, wIdx) => (
+                <div key={wIdx} className="grid grid-rows-7 gap-[3px]">
+                  {col.map((cell) => {
+                    const hasEvents = cell.events.length > 0;
+                    const isHovered = hoveredDay?.key === cell.key;
+                    const formattedDate = cell.date.toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    });
+
+                    return (
+                      <button
+                        key={cell.key}
+                        type="button"
+                        onMouseEnter={() => setHoveredDay(cell)}
+                        onFocus={() => setHoveredDay(cell)}
+                        onClick={() => setHoveredDay(cell)}
+                        aria-label={`${formattedDate}: ${cell.count} votes${
+                          hasEvents ? `, ${cell.events.length} event(s)` : ''
+                        }`}
+                        className={`relative w-[14px] h-[14px] rounded-[3px] border transition-transform ${getTileClasses(
+                          cell.count,
+                          cell.isFuture
+                        )} ${
+                          hasEvents
+                            ? 'ring-2 ring-accent ring-offset-1'
+                            : cell.isToday
+                              ? 'ring-1 ring-ink/50 ring-offset-1'
+                              : ''
+                        } ${isHovered ? 'scale-125 z-10' : 'hover:scale-110'}`}
+                      >
+                        {hasEvents && cell.count === 0 && (
+                          <span className="absolute inset-0 m-auto w-1.5 h-1.5 rounded-full bg-accent" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
-        )}
+        </div>
+      </div>
 
-        <div className="flex justify-between text-[11px] text-caption px-4 mt-1">
-          <span>{startLabel}</span>
-          <span>Today</span>
-          <span>{endLabel}</span>
+      {/* Legend & Live Day Inspector */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <div className="text-xs text-muted min-h-[20px]">
+          {hoveredDay ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-ink">
+                {hoveredDay.date.toLocaleDateString(undefined, {
+                  weekday: 'short',
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+                {hoveredDay.key === todayKey ? ' (Today)' : ''}
+              </span>
+              <span className="text-caption">·</span>
+              <span>
+                {hoveredDay.count > 0
+                  ? `${hoveredDay.count} ${hoveredDay.count === 1 ? 'vote' : 'votes'} cast`
+                  : hoveredDay.isFuture
+                    ? 'Upcoming day'
+                    : 'No votes'}
+              </span>
+              {hoveredDay.events.map((ev) => (
+                <Link
+                  key={ev._id}
+                  to={`/event/${ev.slug}`}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/15 text-ink font-semibold hover:bg-accent/25 transition-colors"
+                >
+                  <Calendar className="w-3 h-3 text-accent" />
+                  {ev.customTitle || ev.name}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <span className="text-caption">
+              Hover or tap any day tile to see votes and event details.
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 text-[11px] text-caption shrink-0">
+          <span className="inline-flex items-center gap-1.5">
+            <span>Less</span>
+            <span className="w-3 h-3 rounded-[3px] bg-[#F2F2F8] border border-[#E6E5F2] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#DCD9FD] border border-[#C9C4FA] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#ACA7FB] border border-[#9690F8] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#6C63F5] border border-[#5B52E8] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#5149D6] border border-[#423AC0] inline-block" />
+            <span>More</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-[3px] bg-[#FAFAFE] ring-2 ring-accent inline-block" />
+            <span>Event</span>
+          </span>
         </div>
       </div>
 
@@ -240,14 +291,15 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
             <Link
               key={ev._id}
               to={`/event/${ev.slug}`}
-              onMouseEnter={() =>
-                setHoveredEvent({
-                  ...ev,
-                  cx: getX(ev.dayIndex),
-                  cy: getY(ev.countAtDay),
-                })
-              }
-              onMouseLeave={() => setHoveredEvent(null)}
+              onMouseEnter={() => {
+                for (const col of weeks) {
+                  const found = col.find((c) => c.key === ev.key);
+                  if (found) {
+                    setHoveredDay(found);
+                    break;
+                  }
+                }
+              }}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/15 text-ink text-[11px] font-semibold hover:bg-accent/25 transition-colors"
             >
               <span className="w-2 h-2 rounded-full bg-accent" />
@@ -259,4 +311,3 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
     </section>
   );
 }
-

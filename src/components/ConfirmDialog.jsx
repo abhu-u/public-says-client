@@ -1,4 +1,5 @@
 import { AlertCircle, X } from 'lucide-react';
+import ModalPortal from './ModalPortal';
 
 export default function ConfirmDialog({
   open,
@@ -13,7 +14,8 @@ export default function ConfirmDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
       <div className="bg-white border border-border rounded-lg max-w-md w-full p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -55,6 +57,7 @@ export default function ConfirmDialog({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

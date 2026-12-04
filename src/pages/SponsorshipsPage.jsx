@@ -10,10 +10,32 @@ import {
   ArrowDown,
   Save,
   FolderKanban,
+  Calendar,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import Pagination from '../components/Pagination';
+import CustomSelect from '../components/CustomSelect';
+import ModalPortal from '../components/ModalPortal';
+
+function normalizeSlots(arr, size) {
+  const safe = Array.isArray(arr) ? arr : [];
+  return Array.from({ length: size }, (_, i) => safe[i] || null);
+}
+
+function togglePositionalSlot(arr, size, item) {
+  const next = normalizeSlots(arr, size);
+  const existingIdx = next.findIndex((x) => x && x._id === item._id);
+  if (existingIdx >= 0) {
+    next[existingIdx] = null;
+    return next;
+  }
+  const emptyIdx = next.findIndex((x) => !x);
+  if (emptyIdx >= 0) {
+    next[emptyIdx] = item;
+  }
+  return next;
+}
 
 function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilterId = '', onToggle, onClose }) {
   const [articles, setArticles] = useState([]);
@@ -22,6 +44,15 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setSearch('');
+      setPage(1);
+    }
+  }, [open, title, categoryFilterId]);
+
+  const effectiveLimit = search.trim() ? 100 : 8;
 
   useEffect(() => {
     setPage(1);
@@ -38,7 +69,7 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
           categoryId: categoryFilterId,
           search: search.trim(),
           page,
-          limit: 8,
+          limit: effectiveLimit,
         });
         if (!active) return;
         setArticles(res.items || []);
@@ -59,8 +90,9 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
-      <div className="bg-white border border-border rounded-lg max-w-2xl w-full max-h-[85vh] flex flex-col">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+        <div className="bg-white border border-border rounded-lg max-w-2xl w-full max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
             <h3 className="font-display font-bold text-lg text-ink">{title}</h3>
@@ -99,7 +131,7 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
           ) : (
             articles.map((art) => {
               const isSelected = selectedIds.includes(art._id);
-              const disabled = !isSelected && selectedIds.length >= maxItems;
+              const disabled = maxItems > 1 && !isSelected && selectedIds.length >= maxItems;
               return (
                 <button
                   key={art._id}
@@ -136,7 +168,7 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
             page={page}
             totalPages={totalPages}
             total={total}
-            limit={8}
+            limit={effectiveLimit}
             onPageChange={setPage}
             compact
             itemLabel="articles"
@@ -144,6 +176,7 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -154,15 +187,17 @@ function HomepagePlacementsSection({ categories }) {
 
   const [heroCount, setHeroCount] = useState(5);
   const [heroArticles, setHeroArticles] = useState([]);
-  const [rhsArticles, setRhsArticles] = useState([]);
+  const [rhsArticles, setRhsArticles] = useState([null, null, null, null]);
   const [catHighlights, setCatHighlights] = useState({});
   const [catPopular, setCatPopular] = useState({});
+  const [events, setEvents] = useState([]);
+  const [highlightedEventId, setHighlightedEventId] = useState('');
   const [previewCatId, setPreviewCatId] = useState('');
   const [previewPage, setPreviewPage] = useState('home'); // 'home' | 'events' | categoryId
   const [picker, setPicker] = useState(null);
   const [savedSnapshot, setSavedSnapshot] = useState('');
 
-  const buildSnapshot = (count, hero, rhs, catsMap, popMap) => {
+  const buildSnapshot = (count, hero, rhs, catsMap, popMap, eventId) => {
     const sortedCats = Object.keys(catsMap)
       .sort()
       .map((cid) => ({
@@ -183,30 +218,38 @@ function HomepagePlacementsSection({ categories }) {
       rhs: [0, 1, 2, 3].map((i) => rhs[i]?._id || null),
       cats: sortedCats,
       pop: sortedPop,
+      highlightedEventId: eventId || '',
     });
   };
 
   useEffect(() => {
-    api.siteConfig
-      .getHomepage()
-      .then((cfg) => {
+    Promise.all([
+      api.siteConfig.getHomepageAdmin(),
+      api.events.list().catch(() => []),
+    ])
+      .then(([cfg, evRes]) => {
         const count = cfg.heroCount || 5;
-        const hero = cfg.heroArticles || [];
-        const rhs = cfg.rhsArticles || [];
+        const hero = (cfg.heroArticles || []).filter(Boolean);
+        const rhs = normalizeSlots(cfg.rhsArticles, 4);
         const map = {};
         for (const ch of cfg.categoryHighlights || []) {
-          map[String(ch.categoryId)] = ch.articles || [];
+          map[String(ch.categoryId)] = normalizeSlots(ch.articles, 4);
         }
         const popMap = {};
         for (const ch of cfg.categoryPopular || []) {
-          popMap[String(ch.categoryId)] = ch.articles || [];
+          popMap[String(ch.categoryId)] = normalizeSlots(ch.articles, 3);
         }
+        const evList = Array.isArray(evRes) ? evRes : evRes.items || [];
+        const hEventId = cfg.highlightedEventId ? String(cfg.highlightedEventId) : '';
+
+        setEvents(evList);
+        setHighlightedEventId(hEventId);
         setHeroCount(count);
         setHeroArticles(hero);
         setRhsArticles(rhs);
         setCatHighlights(map);
         setCatPopular(popMap);
-        setSavedSnapshot(buildSnapshot(count, hero, rhs, map, popMap));
+        setSavedSnapshot(buildSnapshot(count, hero, rhs, map, popMap, hEventId));
       })
       .catch((err) => addToast(err.message, 'warning'))
       .finally(() => setLoading(false));
@@ -236,24 +279,27 @@ function HomepagePlacementsSection({ categories }) {
         .filter(([, arr]) => arr.some(Boolean))
         .map(([categoryId, arr]) => ({
           categoryId,
-          articleIds: arr.slice(0, 4).map((a) => a?._id || null),
+          articleIds: [0, 1, 2, 3].map((i) => arr[i]?._id || null),
         }));
       const categoryPopular = Object.entries(catPopular)
         .filter(([, arr]) => arr.some(Boolean))
         .map(([categoryId, arr]) => ({
           categoryId,
-          articleIds: arr.slice(0, 3).map((a) => a?._id || null),
+          articleIds: [0, 1, 2].map((i) => arr[i]?._id || null),
         }));
 
       await api.siteConfig.updateHomepage({
         heroCount,
-        heroArticleIds: heroArticles.map((a) => a._id),
-        rhsArticleIds: rhsArticles.slice(0, 4).map((a) => a?._id || null),
+        heroArticleIds: heroArticles.filter(Boolean).map((a) => a._id),
+        rhsArticleIds: [0, 1, 2, 3].map((i) => rhsArticles[i]?._id || null),
         categoryHighlights,
         categoryPopular,
+        highlightedEventId: highlightedEventId || null,
       });
-      setSavedSnapshot(buildSnapshot(heroCount, heroArticles, rhsArticles, catHighlights, catPopular));
-      addToast('Homepage & category highlights saved');
+      setSavedSnapshot(
+        buildSnapshot(heroCount, heroArticles, rhsArticles, catHighlights, catPopular, highlightedEventId)
+      );
+      addToast('Homepage, category highlights & highlighted event saved');
     } catch (err) {
       addToast(err.message, 'warning');
     } finally {
@@ -271,10 +317,13 @@ function HomepagePlacementsSection({ categories }) {
   const activeNavCategory = categories.find((c) => c._id === previewPage) || null;
   const activeNavCatItems = activeNavCategory ? catHighlights[activeNavCategory._id] || [] : [];
   const activeNavPopItems = activeNavCategory ? catPopular[activeNavCategory._id] || [] : [];
+  const selectedHighlightedEvent =
+    events.find((ev) => String(ev._id) === String(highlightedEventId)) || null;
 
   const hasChanges =
     savedSnapshot !== '' &&
-    buildSnapshot(heroCount, heroArticles, rhsArticles, catHighlights, catPopular) !== savedSnapshot;
+    buildSnapshot(heroCount, heroArticles, rhsArticles, catHighlights, catPopular, highlightedEventId) !==
+      savedSnapshot;
 
   return (
     <div className="space-y-6">
@@ -341,17 +390,19 @@ function HomepagePlacementsSection({ categories }) {
               className={`px-3 py-1 rounded-full font-bold transition-colors ${
                 previewPage === 'events'
                   ? 'bg-accent text-white'
-                  : 'bg-accent/20 text-accent-dark hover:bg-accent/30'
+                  : 'bg-accent/20 text-ink hover:bg-accent/30'
               }`}
             >
-              World Cup / Sponsored
+              {selectedHighlightedEvent
+                ? selectedHighlightedEvent.customTitle || selectedHighlightedEvent.name
+                : 'Highlighted Event'}
             </button>
           </div>
           <span className="text-[11px] text-caption">
             {previewPage === 'home'
               ? 'Homepage layout · click a zone to edit'
               : previewPage === 'events'
-              ? 'Events / World Cup page layout'
+              ? 'Highlighted Event spotlight · select event below'
               : `${activeNavCategory?.name || 'Category'} page layout · click a slot to assign`}
           </span>
         </div>
@@ -359,13 +410,30 @@ function HomepagePlacementsSection({ categories }) {
         {previewPage === 'events' ? (
           <div className="space-y-4">
             <div className="rounded-2xl bg-accent/20 border border-accent/30 p-5 min-h-[140px] flex flex-col justify-between">
-              <span className="inline-flex w-fit px-3 py-1 rounded-full bg-accent text-white text-[11px] font-bold">
-                Special Event / World Cup Spotlight
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 w-fit px-3 py-1 rounded-full bg-accent text-white text-[11px] font-bold">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Navbar Highlighted Event
+                </span>
+                {selectedHighlightedEvent?.eventDate && (
+                  <span className="text-xs font-semibold text-ink/75">
+                    {new Date(selectedHighlightedEvent.eventDate).toLocaleDateString(undefined, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                )}
+              </div>
               <div className="space-y-1 pt-3">
-                <p className="text-sm font-bold text-ink">Featured Event Hero Banner</p>
+                <p className="text-base font-display font-bold text-ink">
+                  {selectedHighlightedEvent
+                    ? selectedHighlightedEvent.customTitle || selectedHighlightedEvent.name
+                    : 'Auto (Latest Event with Polls)'}
+                </p>
                 <p className="text-xs text-muted">
-                  Displays custom Event Title, Hero Image, and linked poll cards from Events Management.
+                  {selectedHighlightedEvent?.description ||
+                    'Appears as the highlighted pill in the public top navigation bar and links to its Event Spotlight page.'}
                 </p>
               </div>
             </div>
@@ -377,7 +445,7 @@ function HomepagePlacementsSection({ categories }) {
                     className="rounded-2xl bg-brand/15 border border-brand/20 p-4 min-h-[110px] flex flex-col justify-between"
                   >
                     <span className="text-[11px] font-semibold text-brand-dark">
-                      Event {idx + 1}
+                      Poll {idx + 1}
                     </span>
                     <span className="text-xs font-medium text-brand">{label}</span>
                   </div>
@@ -644,21 +712,85 @@ function HomepagePlacementsSection({ categories }) {
       </div>
 
       {previewPage === 'events' ? (
-        <div className="bg-white border border-border rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="font-display font-bold text-lg text-ink">
-              Events &amp; World Cup Spotlight
-            </h3>
-            <p className="text-xs text-muted mt-1">
-              Manage custom Event Titles, Hero Images, and linked polls for special events on the Events page.
-            </p>
+        <div className="bg-white border border-border rounded-lg p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-accent" />
+                Set Highlighted Event
+              </h3>
+              <p className="text-xs text-muted mt-1">
+                Choose which event appears as the highlighted pill in the public navigation bar.
+              </p>
+            </div>
+            <Link
+              to="/admin/events"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand text-xs font-semibold shrink-0 transition-colors"
+            >
+              Manage Events →
+            </Link>
           </div>
-          <Link
-            to="/admin/events"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold shrink-0"
-          >
-            Open Events Management →
-          </Link>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-ink">
+                Highlighted Navbar Event
+              </label>
+              <CustomSelect
+                value={highlightedEventId}
+                onChange={setHighlightedEventId}
+                className="w-full"
+                ariaLabel="Select highlighted event"
+                options={[
+                  { value: '', label: 'Auto (latest event with polls)' },
+                  ...events.map((ev) => ({
+                    value: String(ev._id),
+                    label: `${ev.customTitle || ev.name} (${new Date(ev.eventDate).toLocaleDateString()})`,
+                  })),
+                ]}
+              />
+              <p className="text-[11px] text-caption">
+                Click <strong>Save Placements</strong> at the top right after changing the highlighted event.
+              </p>
+            </div>
+
+            {selectedHighlightedEvent && (
+              <div className="p-3.5 rounded-md bg-surface border border-border flex items-center gap-3">
+                {selectedHighlightedEvent.heroImage ? (
+                  <img
+                    src={selectedHighlightedEvent.heroImage}
+                    alt={selectedHighlightedEvent.customTitle || selectedHighlightedEvent.name}
+                    className="w-16 h-14 rounded-sm object-cover border border-border shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-14 rounded-sm bg-accent/15 flex items-center justify-center shrink-0">
+                    <Calendar className="w-5 h-5 text-accent" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-ink truncate">
+                    {selectedHighlightedEvent.customTitle || selectedHighlightedEvent.name}
+                  </p>
+                  <p className="text-xs text-caption mt-0.5">
+                    {new Date(selectedHighlightedEvent.eventDate).toLocaleDateString(undefined, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}{' '}
+                    · {(selectedHighlightedEvent.polls || selectedHighlightedEvent.pollIds || []).length} poll(s)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHighlightedEventId('')}
+                  className="p-1.5 rounded-sm text-caption hover:text-ink"
+                  title="Reset to auto"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       ) : activeNavCategory ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -798,18 +930,22 @@ function HomepagePlacementsSection({ categories }) {
             </div>
 
             <div className="flex items-center gap-2">
-              <select
+              <CustomSelect
                 value={heroCount}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setHeroCount(val);
-                  setHeroArticles((prev) => prev.slice(0, val));
+                onChange={(val) => {
+                  const num = Number(val);
+                  setHeroCount(num);
+                  setHeroArticles((prev) => prev.slice(0, num));
                 }}
-                className="px-2.5 py-1.5 rounded-md border border-border bg-surface text-xs font-semibold text-ink"
-              >
-                <option value={4}>4 items</option>
-                <option value={5}>5 items</option>
-              </select>
+                size="compact"
+                variant="surface"
+                className="w-28"
+                ariaLabel="Hero section item count"
+                options={[
+                  { value: 4, label: '4 items' },
+                  { value: 5, label: '5 items' },
+                ]}
+              />
               <button
                 type="button"
                 onClick={() =>
@@ -877,7 +1013,7 @@ function HomepagePlacementsSection({ categories }) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="font-display font-bold text-lg text-ink">
-                Right-Hand Sidebar ({rhsArticles.length}/4)
+                Right-Hand Sidebar ({rhsArticles.filter(Boolean).length}/4)
               </h3>
               <p className="text-xs text-caption mt-0.5">
                 Select up to 4 items for the homepage RHS. Leave empty for 4 latest stories.
@@ -1063,51 +1199,41 @@ function HomepagePlacementsSection({ categories }) {
             } else if (picker.mode === 'rhs') {
               if (picker.slotIndex !== undefined) {
                 setRhsArticles((prev) => {
-                  const next = [prev[0] || null, prev[1] || null, prev[2] || null, prev[3] || null];
+                  const next = normalizeSlots(prev, 4);
                   next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
                   return next;
                 });
                 setPicker(null);
               } else {
-                toggleInList(rhsArticles.filter(Boolean), setRhsArticles, art, 4);
+                setRhsArticles((prev) => togglePositionalSlot(prev, 4, art));
               }
             } else if (picker.mode === 'categoryPopular') {
               if (picker.slotIndex !== undefined) {
                 setCatPopular((prev) => {
-                  const cur = prev[picker.categoryId] || [];
-                  const next = [cur[0] || null, cur[1] || null, cur[2] || null];
+                  const next = normalizeSlots(prev[picker.categoryId], 3);
                   next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
                   return { ...prev, [picker.categoryId]: next };
                 });
                 setPicker(null);
               } else {
-                const cur = (catPopular[picker.categoryId] || []).filter(Boolean);
-                const exists = cur.some((x) => x._id === art._id);
-                const next = exists
-                  ? cur.filter((x) => x._id !== art._id)
-                  : cur.length < 3
-                  ? [...cur, art]
-                  : cur;
-                setCatPopular((prev) => ({ ...prev, [picker.categoryId]: next }));
+                setCatPopular((prev) => ({
+                  ...prev,
+                  [picker.categoryId]: togglePositionalSlot(prev[picker.categoryId], 3, art),
+                }));
               }
             } else if (picker.mode === 'category') {
               if (picker.slotIndex !== undefined) {
                 setCatHighlights((prev) => {
-                  const cur = prev[picker.categoryId] || [];
-                  const next = [cur[0] || null, cur[1] || null, cur[2] || null, cur[3] || null];
+                  const next = normalizeSlots(prev[picker.categoryId], 4);
                   next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
                   return { ...prev, [picker.categoryId]: next };
                 });
                 setPicker(null);
               } else {
-                const cur = (catHighlights[picker.categoryId] || []).filter(Boolean);
-                const exists = cur.some((x) => x._id === art._id);
-                const next = exists
-                  ? cur.filter((x) => x._id !== art._id)
-                  : cur.length < 4
-                  ? [...cur, art]
-                  : cur;
-                setCatHighlights((prev) => ({ ...prev, [picker.categoryId]: next }));
+                setCatHighlights((prev) => ({
+                  ...prev,
+                  [picker.categoryId]: togglePositionalSlot(prev[picker.categoryId], 4, art),
+                }));
               }
             }
           }}
@@ -1122,7 +1248,10 @@ export default function SponsorshipsPage() {
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
-    api.categories.list().then(setCategories).catch(() => {});
+    api.categories
+      .list({ activeOnly: 'true' })
+      .then((res) => setCategories(Array.isArray(res) ? res : res.items || []))
+      .catch(() => {});
   }, []);
 
   return <HomepagePlacementsSection categories={categories} />;

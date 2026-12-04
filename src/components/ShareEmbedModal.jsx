@@ -1,130 +1,177 @@
 import { useEffect, useState } from 'react';
-import { X, Copy, Check, Share2, Code2, Download } from 'lucide-react';
+import { X, Copy, Check, Share2, Code2, Download, ChevronDown } from 'lucide-react';
+import ModalPortal from './ModalPortal';
+import {
+  drawBrandLogo,
+  drawRoundedRect,
+  loadPublicSaysLogo,
+  wrapText,
+} from '../utils/brandCanvas';
 
-function wrapText(ctx, text, maxWidth) {
-  const words = String(text || '').split(/\s+/);
-  const lines = [];
-  let current = '';
-  for (const word of words) {
-    const test = current ? `${current} ${word}` : word;
-    if (ctx.measureText(test).width > maxWidth && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = test;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
-}
-
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function generateResultCardPng(poll, shareUrl) {
+async function generateResultCardPng(poll, shareUrl) {
+  const logoImg = await loadPublicSaysLogo();
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = 630;
   const ctx = canvas.getContext('2d');
 
-  // Background
-  ctx.fillStyle = '#F7F7FC';
+  // Soft branded gradient background
+  const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+  bgGrad.addColorStop(0, '#F1F0FE');
+  bgGrad.addColorStop(0.55, '#F8F8FC');
+  bgGrad.addColorStop(1, '#FFF5EB');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
 
-  // Inner white card
-  drawRoundedRect(ctx, 48, 42, 1104, 546, 24);
+  // Subtle decorative ambient glows
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  ctx.fillStyle = '#6C63F5';
+  ctx.beginPath();
+  ctx.arc(1120, 90, 180, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F28C28';
+  ctx.beginPath();
+  ctx.arc(80, 560, 150, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Elevated white card with soft drop shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 13, 30, 0.10)';
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 12;
+  drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
+  ctx.restore();
+
+  drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#E0DEFB';
   ctx.stroke();
 
-  // Top violet bar
-  drawRoundedRect(ctx, 48, 42, 1104, 12, 6);
-  ctx.fillStyle = '#6C63F5';
-  ctx.fill();
+  // Top brand accent ribbon (clipped to card corners)
+  ctx.save();
+  drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
+  ctx.clip();
+  const barGrad = ctx.createLinearGradient(44, 38, 1156, 38);
+  barGrad.addColorStop(0, '#6C63F5');
+  barGrad.addColorStop(0.75, '#8B85FC');
+  barGrad.addColorStop(1, '#F28C28');
+  ctx.fillStyle = barGrad;
+  ctx.fillRect(44, 38, 1112, 10);
+  ctx.restore();
 
-  // Brand header
-  ctx.fillStyle = '#6C63F5';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.fillText('Public Says', 88, 106);
+  // Header: Official Public Says Logo + Meta Pill
+  drawBrandLogo(ctx, logoImg, 84, 72, 42);
 
   const totalVotes = poll.totalVotes ?? 0;
-  const metaRight = poll.chartsHidden
+  const metaText = poll.chartsHidden
     ? 'Live Community Poll'
-    : `${totalVotes} votes · Non-scientific poll`;
-  ctx.fillStyle = '#73768C';
-  ctx.font = '600 20px sans-serif';
-  const metaWidth = ctx.measureText(metaRight).width;
-  ctx.fillText(metaRight, 1112 - metaWidth, 106);
+    : `${totalVotes.toLocaleString()} ${totalVotes === 1 ? 'vote' : 'votes'} · Live Poll`;
+  ctx.font = '600 18px "DM Sans", sans-serif';
+  const metaTextWidth = ctx.measureText(metaText).width;
+  const pillW = metaTextWidth + 36;
+  const pillX = 1116 - pillW;
+  drawRoundedRect(ctx, pillX, 74, pillW, 38, 19);
+  ctx.fillStyle = '#F1F0FE';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#E0DEFB';
+  ctx.stroke();
+
+  ctx.fillStyle = '#5149D6';
+  ctx.fillText(metaText, pillX + 18, 99);
 
   // Poll Question
-  ctx.fillStyle = '#18182E';
-  ctx.font = 'bold 36px sans-serif';
-  const qLines = wrapText(ctx, poll.question, 1020).slice(0, 2);
-  let y = 170;
+  ctx.fillStyle = '#0F0D1E';
+  ctx.font = 'bold 34px "Outfit", "DM Sans", sans-serif';
+  const qLines = wrapText(ctx, poll.question, 1024).slice(0, 2);
+  let y = 166;
   for (const line of qLines) {
-    ctx.fillText(line, 88, y);
-    y += 46;
+    ctx.fillText(line, 84, y);
+    y += 42;
   }
 
   // Option bars (up to 4)
-  y += 18;
   const options = (poll.options || []).slice(0, 4);
+  const maxVotes = Math.max(0, ...options.map((o) => o.votes || 0));
   const barColors = ['#6C63F5', '#F28C28', '#8B85FC', '#5149D6'];
 
+  const startY = qLines.length > 1 ? y + 10 : y + 20;
+  const availableH = 516 - startY;
+  const rowGap = 12;
+  const rowH = Math.min(68, Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length)));
+
   options.forEach((opt, idx) => {
+    const rowY = startY + idx * (rowH + rowGap);
     const votes = opt.votes || 0;
     const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+    const isLeader = !poll.chartsHidden && totalVotes > 0 && votes === maxVotes;
 
-    // Option box
-    drawRoundedRect(ctx, 88, y, 1024, 66, 12);
-    ctx.fillStyle = '#F8F8FC';
+    drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
+    ctx.fillStyle = isLeader ? '#F6F5FF' : '#F8F8FC';
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#E6E6F2';
+    ctx.lineWidth = isLeader ? 2 : 1.5;
+    ctx.strokeStyle = isLeader ? '#B8B3FA' : '#E8E7F0';
     ctx.stroke();
 
     // Option text
-    ctx.fillStyle = '#18182E';
-    ctx.font = '600 22px sans-serif';
-    ctx.fillText(String(opt.text).slice(0, 58), 110, y + 30);
+    ctx.fillStyle = '#0F0D1E';
+    ctx.font = `${isLeader ? '700' : '600'} 20px "DM Sans", sans-serif`;
+    const labelText = String(opt.text || '').slice(0, 56);
+    ctx.fillText(labelText, 108, rowY + (poll.chartsHidden ? rowH / 2 + 7 : 28));
 
     if (!poll.chartsHidden) {
       const pctLabel = `${pct}%`;
+      ctx.font = '700 20px "Outfit", "DM Sans", sans-serif';
+      ctx.fillStyle = isLeader ? '#5149D6' : '#0F0D1E';
       const pw = ctx.measureText(pctLabel).width;
-      ctx.fillText(pctLabel, 1090 - pw, y + 30);
+      ctx.fillText(pctLabel, 1092 - pw, rowY + 28);
 
-      // Bar track
-      drawRoundedRect(ctx, 110, y + 42, 980, 10, 5);
-      ctx.fillStyle = '#E8E7FA';
+      // Progress track
+      const trackY = rowY + rowH - 22;
+      drawRoundedRect(ctx, 108, trackY, 984, 10, 5);
+      ctx.fillStyle = '#E8E7F0';
       ctx.fill();
 
-      // Bar fill
-      const fillW = Math.max(16, Math.round((980 * pct) / 100));
-      drawRoundedRect(ctx, 110, y + 42, fillW, 10, 5);
-      ctx.fillStyle = barColors[idx % barColors.length];
-      ctx.fill();
+      // Progress fill
+      if (pct > 0) {
+        const fillW = Math.max(14, Math.round((984 * pct) / 100));
+        drawRoundedRect(ctx, 108, trackY, fillW, 10, 5);
+        ctx.fillStyle = isLeader ? '#6C63F5' : barColors[idx % barColors.length];
+        ctx.fill();
+      }
     }
-
-    y += 80;
   });
 
-  // Footer link
-  ctx.fillStyle = '#73768C';
-  ctx.font = '500 18px sans-serif';
-  ctx.fillText(`Vote & join the discussion: ${shareUrl}`, 88, 558);
+  // Footer divider & CTA
+  ctx.strokeStyle = '#E8E7F0';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(84, 526);
+  ctx.lineTo(1116, 526);
+  ctx.stroke();
+
+  const cleanUrl = String(shareUrl || '').replace(/^https?:\/\//, '');
+  const maxUrlText =
+    cleanUrl.length > 58 ? `${cleanUrl.slice(0, 55)}…` : cleanUrl;
+
+  ctx.fillStyle = '#6B6890';
+  ctx.font = '500 17px "DM Sans", sans-serif';
+  ctx.fillText(`Vote & join the discussion · ${maxUrlText}`, 84, 562);
+
+  // Right-side CTA pill
+  const ctaLabel = 'Cast Your Vote →';
+  ctx.font = '700 16px "DM Sans", sans-serif';
+  const ctaW = ctx.measureText(ctaLabel).width + 32;
+  const ctaX = 1116 - ctaW;
+  drawRoundedRect(ctx, ctaX, 539, ctaW, 34, 17);
+  ctx.fillStyle = '#6C63F5';
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(ctaLabel, ctaX + 16, 561);
 
   return canvas.toDataURL('image/png');
 }
@@ -132,18 +179,29 @@ function generateResultCardPng(poll, shareUrl) {
 export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
+  const [showEmbed, setShowEmbed] = useState(false);
   const [cardImageUrl, setCardImageUrl] = useState('');
 
   const shareUrl = articleUrl || window.location.href;
 
   useEffect(() => {
+    if (!open) setShowEmbed(false);
+  }, [open]);
+
+  useEffect(() => {
+    let active = true;
     if (open && poll) {
-      try {
-        setCardImageUrl(generateResultCardPng(poll, shareUrl));
-      } catch {
-        setCardImageUrl('');
-      }
+      generateResultCardPng(poll, shareUrl)
+        .then((url) => {
+          if (active) setCardImageUrl(url);
+        })
+        .catch(() => {
+          if (active) setCardImageUrl('');
+        });
     }
+    return () => {
+      active = false;
+    };
   }, [open, poll, shareUrl]);
 
   if (!open || !poll) return null;
@@ -166,12 +224,13 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
       <div className="bg-white border border-border rounded-lg max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
             <Share2 className="w-5 h-5 text-brand" />
-            Share Result Card &amp; Embed
+            Share Result Card
           </h2>
           <button
             type="button"
@@ -184,24 +243,12 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
 
         {/* Generated Shareable Image Preview */}
         {cardImageUrl && (
-          <div className="space-y-2.5">
-            <div className="rounded-lg overflow-hidden border border-border bg-surface">
-              <img
-                src={cardImageUrl}
-                alt="Shareable poll result card"
-                className="w-full h-auto block"
-              />
-            </div>
-            <div className="flex justify-end">
-              <a
-                href={cardImageUrl}
-                download={`public-says-poll-${poll._id}.png`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Download Result Image (PNG)
-              </a>
-            </div>
+          <div className="rounded-lg overflow-hidden border border-border bg-surface">
+            <img
+              src={cardImageUrl}
+              alt="Shareable poll result card"
+              className="w-full h-auto block"
+            />
           </div>
         )}
 
@@ -211,7 +258,7 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 px-3 rounded-md bg-brand text-white text-xs font-semibold text-center hover:bg-brand-dark transition-colors"
+            className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand hover:text-brand transition-colors"
           >
             WhatsApp
           </a>
@@ -219,40 +266,77 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
             href={xUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand transition-colors"
+            className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand hover:text-brand transition-colors"
           >
             Share on X
           </a>
           <button
             type="button"
             onClick={() => copyText(shareUrl, setCopiedLink)}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white hover:border-brand transition-colors"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedLink ? 'Copied' : 'Copy Link'}
           </button>
         </div>
 
-        {/* Embed Code */}
-        <div className="space-y-2 pt-2 border-t border-border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
-              <Code2 className="w-4 h-4 text-brand" />
-              Embed on Partner Sites
-            </span>
+        {/* Download & Embed Action Row */}
+        <div className="pt-3 border-t border-border space-y-3">
+          <div className={`grid gap-2.5 ${cardImageUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               type="button"
-              onClick={() => copyText(embedCode, setCopiedEmbed)}
-              className="text-xs font-semibold text-brand hover:underline"
+              onClick={() => setShowEmbed((v) => !v)}
+              aria-expanded={showEmbed}
+              className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md border text-xs font-semibold transition-colors ${
+                showEmbed
+                  ? 'bg-brand-wash border-brand text-brand-dark'
+                  : 'bg-surface border-border text-ink hover:border-brand hover:text-brand'
+              }`}
             >
-              {copiedEmbed ? 'Copied!' : 'Copy Embed Code'}
+              <Code2 className="w-4 h-4 text-brand shrink-0" />
+              <span>Embed Code</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-caption transition-transform duration-150 ${
+                  showEmbed ? 'rotate-180 text-brand' : ''
+                }`}
+              />
             </button>
+
+            {cardImageUrl && (
+              <a
+                href={cardImageUrl}
+                download={`public-says-poll-${poll._id}.png`}
+                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors shadow-sm"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span>Download PNG</span>
+              </a>
+            )}
           </div>
-          <pre className="p-3 rounded-md bg-surface border border-border text-[11px] text-muted overflow-x-auto">
-            {embedCode}
-          </pre>
+
+          {showEmbed && (
+            <div className="rounded-md bg-surface border border-border p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink">
+                  Embed on Partner Sites
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyText(embedCode, setCopiedEmbed)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-white border border-border text-[11px] font-semibold text-brand hover:border-brand transition-colors"
+                >
+                  {copiedEmbed ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  {copiedEmbed ? 'Copied!' : 'Copy Code'}
+                </button>
+              </div>
+              <pre className="p-2.5 rounded-sm bg-white border border-border text-[11px] text-muted overflow-x-auto">
+                {embedCode}
+              </pre>
+            </div>
+          )}
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

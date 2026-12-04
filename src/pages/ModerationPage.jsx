@@ -19,6 +19,7 @@ import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Pagination from '../components/Pagination';
+import CustomSelect from '../components/CustomSelect';
 
 const COMMENT_LIMIT = 10;
 const WORD_LIMIT = 30;
@@ -101,6 +102,9 @@ export default function ModerationPage() {
     }
   };
 
+  const effectiveCommentsLimit = commentSearch.trim() ? 100 : COMMENT_LIMIT;
+  const effectiveWordsLimit = wordSearch.trim() ? 100 : WORD_LIMIT;
+
   useEffect(() => { setCommentsPage(1); }, [commentSearch, typeFilter, statusFilter]);
   useEffect(() => { setWordsPage(1); }, [wordSearch, langFilter]);
 
@@ -110,7 +114,7 @@ export default function ModerationPage() {
     try {
       const res = await api.moderation.listModeratedComments({
         page: commentsPage,
-        limit: COMMENT_LIMIT,
+        limit: effectiveCommentsLimit,
         search: commentSearch.trim(),
         type: typeFilter,
         status: statusFilter,
@@ -123,7 +127,7 @@ export default function ModerationPage() {
     } finally {
       setLoadingComments(false);
     }
-  }, [commentsPage, commentSearch, typeFilter, statusFilter]);
+  }, [commentsPage, commentSearch, typeFilter, statusFilter, effectiveCommentsLimit]);
 
   useEffect(() => {
     const t = setTimeout(fetchComments, 200);
@@ -136,7 +140,7 @@ export default function ModerationPage() {
     try {
       const res = await api.moderation.listBlacklist({
         page: wordsPage,
-        limit: WORD_LIMIT,
+        limit: effectiveWordsLimit,
         search: wordSearch.trim(),
         language: langFilter,
       });
@@ -148,7 +152,7 @@ export default function ModerationPage() {
     } finally {
       setLoadingWords(false);
     }
-  }, [wordsPage, wordSearch, langFilter]);
+  }, [wordsPage, wordSearch, langFilter, effectiveWordsLimit]);
 
   useEffect(() => {
     const t = setTimeout(fetchWords, 200);
@@ -321,25 +325,27 @@ export default function ModerationPage() {
                 />
               </div>
 
-              <select
+              <CustomSelect
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-              >
-                <option value="">All Moderation Types</option>
-                <option value="automatic">Automatic</option>
-                <option value="manual">Manual</option>
-              </select>
+                onChange={setTypeFilter}
+                ariaLabel="Filter by moderation type"
+                options={[
+                  { value: '', label: 'All Moderation Types' },
+                  { value: 'automatic', label: 'Automatic' },
+                  { value: 'manual', label: 'Manual' },
+                ]}
+              />
 
-              <select
+              <CustomSelect
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-              >
-                <option value="">All Statuses</option>
-                <option value="auto_filtered">Filtered</option>
-                <option value="admin_removed">Removed</option>
-              </select>
+                onChange={setStatusFilter}
+                ariaLabel="Filter by status"
+                options={[
+                  { value: '', label: 'All Statuses' },
+                  { value: 'auto_filtered', label: 'Filtered' },
+                  { value: 'admin_removed', label: 'Removed' },
+                ]}
+              />
             </div>
 
             {hasCommentFilters && (
@@ -509,7 +515,7 @@ export default function ModerationPage() {
             page={commentsPage}
             totalPages={commentsTotalPages}
             total={commentsTotal}
-            limit={COMMENT_LIMIT}
+            limit={effectiveCommentsLimit}
             onPageChange={setCommentsPage}
             itemLabel="moderated comments"
           />
@@ -549,15 +555,17 @@ export default function ModerationPage() {
                 placeholder="Enter word in English or Hindi (e.g., spam, फर्जी)…"
                 className="flex-1 px-4 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
               />
-              <select
+              <CustomSelect
                 value={newLang}
-                onChange={(e) => setNewLang(e.target.value)}
-                className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand sm:w-40"
-              >
-                <option value="en">English</option>
-                <option value="hi">Hindi (हिन्दी)</option>
-                <option value="other">Other</option>
-              </select>
+                onChange={setNewLang}
+                className="sm:w-40"
+                ariaLabel="Word language"
+                options={[
+                  { value: 'en', label: 'English' },
+                  { value: 'hi', label: 'Hindi (हिन्दी)' },
+                  { value: 'other', label: 'Other' },
+                ]}
+              />
               <button
                 type="submit"
                 disabled={addingWord || !newWord.trim()}
@@ -577,22 +585,26 @@ export default function ModerationPage() {
                 <input
                   type="text"
                   value={wordSearch}
-                  onChange={(e) => setWordSearch(e.target.value)}
+                  onChange={(e) => {
+                    setWordSearch(e.target.value);
+                    setWordsPage(1);
+                  }}
                   placeholder="Search blacklisted words…"
                   className="w-full pl-10 pr-4 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
                 />
               </div>
 
-              <select
+              <CustomSelect
                 value={langFilter}
-                onChange={(e) => setLangFilter(e.target.value)}
-                className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-              >
-                <option value="">All Languages</option>
-                <option value="en">English</option>
-                <option value="hi">Hindi</option>
-                <option value="other">Other</option>
-              </select>
+                onChange={setLangFilter}
+                ariaLabel="Filter words by language"
+                options={[
+                  { value: '', label: 'All Languages' },
+                  { value: 'en', label: 'English' },
+                  { value: 'hi', label: 'Hindi' },
+                  { value: 'other', label: 'Other' },
+                ]}
+              />
             </div>
           </div>
 
@@ -643,7 +655,7 @@ export default function ModerationPage() {
             page={wordsPage}
             totalPages={wordsTotalPages}
             total={wordsTotal}
-            limit={WORD_LIMIT}
+            limit={effectiveWordsLimit}
             onPageChange={setWordsPage}
             itemLabel="blacklisted words"
           />

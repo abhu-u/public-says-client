@@ -8,11 +8,13 @@ import {
   BarChart3,
   Image as ImageIcon,
   RotateCcw,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Pagination from '../components/Pagination';
+import CustomSelect from '../components/CustomSelect';
 
 const LIMIT = 10;
 
@@ -52,6 +54,8 @@ export default function ArticlesPage() {
       .catch(() => {});
   }, []);
 
+  const effectiveLimit = search.trim() ? 100 : LIMIT;
+
   useEffect(() => {
     setPage(1);
   }, [search, categoryId, tag, status, hasPoll]);
@@ -61,7 +65,7 @@ export default function ArticlesPage() {
       setLoading(true);
       const res = await api.articles.list({
         page,
-        limit: LIMIT,
+        limit: effectiveLimit,
         search: search.trim(),
         categoryId,
         tag,
@@ -138,49 +142,48 @@ export default function ArticlesPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search articles by title, excerpt, or tag..."
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search articles by title, poll question, excerpt, or tag..."
               className="w-full pl-10 pr-4 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
             />
           </div>
 
-          <select
+          <CustomSelect
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-          >
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryId}
+            ariaLabel="Filter by category"
+            options={[
+              { value: '', label: 'All Categories' },
+              ...categories.map((c) => ({ value: c._id, label: c.name })),
+            ]}
+          />
 
-          <select
+          <CustomSelect
             value={tag}
-            onChange={(e) => setTag(e.target.value)}
-            className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-          >
-            <option value="">All Tags</option>
-            {tags.map((t) => (
-              <option key={t} value={t}>
-                #{t}
-              </option>
-            ))}
-          </select>
+            onChange={setTag}
+            ariaLabel="Filter by tag"
+            options={[
+              { value: '', label: 'All Tags' },
+              ...tags.map((t) => ({ value: t, label: `#${t}` })),
+            ]}
+          />
 
           <div className="flex gap-2">
-            <select
+            <CustomSelect
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="flex-1 px-3 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-            >
-              <option value="">All Status</option>
-              <option value="Published">Published</option>
-              <option value="Draft">Draft</option>
-              <option value="Scheduled">Scheduled</option>
-            </select>
+              onChange={setStatus}
+              className="flex-1"
+              ariaLabel="Filter by status"
+              options={[
+                { value: '', label: 'All Status' },
+                { value: 'Published', label: 'Published' },
+                { value: 'Draft', label: 'Draft' },
+                { value: 'Scheduled', label: 'Scheduled' },
+              ]}
+            />
           </div>
         </div>
 
@@ -266,7 +269,7 @@ export default function ArticlesPage() {
                         )}
                         <div className="min-w-0">
                           <Link
-                            to={`/articles/${article._id}/edit`}
+                            to={`/admin/articles/${article._id}/edit`}
                             className="font-display font-semibold text-ink hover:text-brand transition-colors line-clamp-1"
                           >
                             {article.title}
@@ -328,6 +331,17 @@ export default function ArticlesPage() {
 
                     <td className="py-4 px-5 whitespace-nowrap text-right">
                       <div className="inline-flex items-center gap-1">
+                        {article.slug && (
+                          <Link
+                            to={`/article/${article.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 rounded-sm text-muted hover:text-brand hover:bg-brand-wash transition-colors"
+                            title="Open public article page"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </Link>
+                        )}
                         <Link
                           to={`/admin/articles/${article._id}/edit`}
                           className="p-2 rounded-sm text-muted hover:text-brand hover:bg-brand-wash transition-colors"
@@ -357,7 +371,7 @@ export default function ArticlesPage() {
         page={page}
         totalPages={totalPages}
         total={total}
-        limit={LIMIT}
+        limit={effectiveLimit}
         onPageChange={setPage}
         itemLabel="articles"
       />

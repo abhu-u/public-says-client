@@ -15,11 +15,15 @@ import {
   ChevronDown,
   ChevronUp,
   Upload,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Pagination from '../components/Pagination';
+import CustomSelect from '../components/CustomSelect';
+import DateTimePicker from '../components/DateTimePicker';
+import ModalPortal from '../components/ModalPortal';
 
 const PER_CATEGORY_LIMIT = 10;
 
@@ -119,6 +123,8 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
     setError('');
   }, [open, editing, preCategory]);
 
+  const effectivePollLimit = pollSearch.trim() ? 100 : 6;
+
   useEffect(() => {
     setPollPage(1);
   }, [pollSearch]);
@@ -131,7 +137,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
       try {
         const res = await api.polls.list({
           page: pollPage,
-          limit: 6,
+          limit: effectivePollLimit,
           search: pollSearch.trim(),
         });
         if (!active) return;
@@ -218,7 +224,8 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
       <div className="bg-white border border-border rounded-lg max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div>
@@ -334,11 +341,15 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
               <label className="block text-xs font-semibold text-ink mb-1.5">
                 Start Date <span className="text-accent">*</span>
               </label>
-              <input
-                type="date"
+              <DateTimePicker
+                mode="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                onChange={setStartDate}
+                clearable={false}
+                size="sm"
+                className="w-full"
+                placeholder="Select start date…"
+                ariaLabel="Start Date"
               />
             </div>
 
@@ -346,11 +357,14 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
               <label className="block text-xs font-semibold text-ink mb-1.5">
                 Time <span className="font-normal text-caption">(optional)</span>
               </label>
-              <input
-                type="time"
+              <DateTimePicker
+                mode="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                onChange={setStartTime}
+                size="sm"
+                className="w-full"
+                placeholder="Optional time…"
+                ariaLabel="Event Time"
               />
             </div>
 
@@ -358,12 +372,15 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
               <label className="block text-xs font-semibold text-ink mb-1.5">
                 End Date <span className="font-normal text-caption">(optional)</span>
               </label>
-              <input
-                type="date"
+              <DateTimePicker
+                mode="date"
                 value={endDate}
                 min={startDate || undefined}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                onChange={setEndDate}
+                size="sm"
+                className="w-full"
+                placeholder="Optional end date…"
+                ariaLabel="End Date"
               />
             </div>
           </div>
@@ -452,7 +469,10 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
               <input
                 type="text"
                 value={pollSearch}
-                onChange={(e) => setPollSearch(e.target.value)}
+                onChange={(e) => {
+                  setPollSearch(e.target.value);
+                  setPollPage(1);
+                }}
                 placeholder="Search polls by question to add or remove…"
                 className="w-full pl-9 pr-4 py-2 rounded-md border border-border bg-surface text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand focus:bg-white"
               />
@@ -496,7 +516,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
                 page={pollPage}
                 totalPages={pollTotalPages}
                 total={pollTotal}
-                limit={6}
+                limit={effectivePollLimit}
                 onPageChange={setPollPage}
                 compact
                 itemLabel="polls"
@@ -526,6 +546,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
         </form>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -533,6 +554,10 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
 function CategoryGroup({ categoryName, events, onEdit, onDelete }) {
   const [collapsed, setCollapsed] = useState(false);
   const [catPage, setCatPage] = useState(1);
+
+  useEffect(() => {
+    setCatPage(1);
+  }, [events.length]);
 
   const totalPages = Math.max(1, Math.ceil(events.length / PER_CATEGORY_LIMIT));
   const safePage = Math.min(catPage, totalPages);
@@ -634,6 +659,18 @@ function CategoryGroup({ categoryName, events, onEdit, onDelete }) {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    {ev.slug && (
+                      <Link
+                        to={`/event/${ev.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors mr-1"
+                        title={`Open public event page (/event/${ev.slug})`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Public Page</span>
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEdit(ev)}
@@ -819,19 +856,16 @@ export default function EventsPage() {
             />
           </div>
 
-          <select
+          <CustomSelect
             value={filterCategoryId}
-            onChange={(e) => setFilterCategoryId(e.target.value)}
-            className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-          >
-            <option value="">All Categories</option>
-            <option value="none">No Category (Poll / General)</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setFilterCategoryId}
+            ariaLabel="Filter events by category"
+            options={[
+              { value: '', label: 'All Categories' },
+              { value: 'none', label: 'No Category (Poll / General)' },
+              ...categories.map((c) => ({ value: c._id, label: c.name })),
+            ]}
+          />
         </div>
 
         {hasFilters && (
@@ -849,32 +883,6 @@ export default function EventsPage() {
           </div>
         )}
       </div>
-
-      {/* Quick-add per category */}
-      {!hasFilters && categories.length > 0 && (
-        <div className="bg-surface border border-border rounded-lg p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-caption mb-3">
-            Add event to a specific category
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat._id}
-                type="button"
-                onClick={() => {
-                  setEditing(null);
-                  setPreCategory(cat._id);
-                  setModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-border text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Events grouped by category */}
       {loading ? (

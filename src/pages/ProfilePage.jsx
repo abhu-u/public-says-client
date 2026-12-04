@@ -19,36 +19,202 @@ import {
   TrendingUp,
   Sparkles,
   Lock,
-  Eye,
+  Info,
 } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import VotingTimelineChart from '../components/VotingTimelineChart';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import CustomSelect from '../components/CustomSelect';
+import ModalPortal from '../components/ModalPortal';
+import {
+  drawBadgeIcon,
+  drawBrandLogo,
+  drawRoundedRect,
+  loadPublicSaysLogo,
+  wrapText,
+} from '../utils/brandCanvas';
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
+async function generateBadgeSharePng({ ach, userName }) {
+  const logoImg = await loadPublicSaysLogo();
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000;
+  canvas.height = 520;
+  const ctx = canvas.getContext('2d');
+
+  const badgeColor = ach.badgeBg || '#6C63F5';
+
+  // Soft branded gradient backdrop
+  const bgGrad = ctx.createLinearGradient(0, 0, 1000, 520);
+  bgGrad.addColorStop(0, '#F1F0FE');
+  bgGrad.addColorStop(0.6, '#F8F8FC');
+  bgGrad.addColorStop(1, '#FFF5EB');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, 1000, 520);
+
+  // Main elevated white card
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 13, 30, 0.10)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  drawRoundedRect(ctx, 40, 34, 920, 452, 26);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.restore();
+
+  drawRoundedRect(ctx, 40, 34, 920, 452, 26);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#E0DEFB';
+  ctx.stroke();
+
+  // Top accent strip clipped to card
+  ctx.save();
+  drawRoundedRect(ctx, 40, 34, 920, 452, 26);
+  ctx.clip();
+  ctx.fillStyle = badgeColor;
+  ctx.fillRect(40, 34, 920, 10);
+  ctx.restore();
+
+  // Left showcase box (matches profile preview container)
+  drawRoundedRect(ctx, 76, 74, 296, 372, 22);
+  ctx.fillStyle = '#F8F8FC';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#E8E7F0';
+  ctx.stroke();
+
+  // Subtle lanyard ribbon behind clip
+  ctx.fillStyle = '#E0DEFB';
+  ctx.fillRect(212, 74, 24, 52);
+
+  // Lanyard ID Badge illustration (matches preview)
+  const badgeX = 122;
+  const badgeY = 116;
+  const badgeW = 204;
+  const badgeH = 284;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 13, 30, 0.14)';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 8;
+  drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 22);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 22);
+  ctx.clip();
+
+  // Colored top section
+  ctx.fillStyle = badgeColor;
+  ctx.fillRect(badgeX, badgeY, badgeW, 198);
+
+  // White lanyard slot cutout
+  drawRoundedRect(ctx, badgeX + badgeW / 2 - 28, badgeY + 18, 56, 14, 7);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.fill();
+
+  // Crisp achievement icon centered
+  drawBadgeIcon(ctx, ach.id, badgeX + badgeW / 2, badgeY + 114, 74);
+
+  // Bottom milestone plate
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(badgeX, badgeY + 198, badgeW, 86);
+  ctx.fillStyle = 'rgba(15, 13, 30, 0.06)';
+  ctx.fillRect(badgeX, badgeY + 198, badgeW, 2);
+
+  ctx.fillStyle = badgeColor;
+  ctx.font = '800 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+  const mText = String(ach.milestone || '');
+  const mWidth = ctx.measureText(mText).width;
+  ctx.fillText(mText, badgeX + (badgeW - mWidth) / 2, badgeY + 249);
+  ctx.restore();
+
+  drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 22);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(15, 13, 30, 0.08)';
+  ctx.stroke();
+
+  // Right Column: Public Says Branding + Badge Metadata
+  const rightX = 416;
+  drawBrandLogo(ctx, logoImg, rightX, 76, 36);
+
+  // Achievement Unlocked Pill
+  const pillText = 'ACHIEVEMENT UNLOCKED';
+  ctx.font = '700 13px "DM Sans", sans-serif';
+  const pillW = ctx.measureText(pillText).width + 28;
+  drawRoundedRect(ctx, rightX, 134, pillW, 30, 15);
+  ctx.save();
+  ctx.globalAlpha = 0.13;
+  ctx.fillStyle = badgeColor;
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = badgeColor;
+  ctx.fillText(pillText, rightX + 14, 154);
+
+  // Title
+  ctx.fillStyle = '#0F0D1E';
+  ctx.font = 'bold 40px "Outfit", "DM Sans", sans-serif';
+  const titleLines = wrapText(ctx, ach.title, 496).slice(0, 2);
+  let textY = 216;
+  for (const line of titleLines) {
+    ctx.fillText(line, rightX, textY);
+    textY += 46;
+  }
+
+  // Description
+  ctx.fillStyle = '#4A4670';
+  ctx.font = '500 20px "DM Sans", sans-serif';
+  const descLines = wrapText(ctx, ach.desc, 496).slice(0, 3);
+  let descY = textY + 6;
+  for (const line of descLines) {
+    ctx.fillText(line, rightX, descY);
+    descY += 28;
+  }
+
+  // Footer divider & Earned By row
+  ctx.strokeStyle = '#E8E7F0';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
+  ctx.moveTo(rightX, 378);
+  ctx.lineTo(916, 378);
+  ctx.stroke();
+
+  const initial = (userName || 'V')[0].toUpperCase();
+  ctx.beginPath();
+  ctx.arc(rightX + 22, 422, 22, 0, Math.PI * 2);
+  ctx.fillStyle = '#6C63F5';
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 20px "Outfit", sans-serif';
+  const initW = ctx.measureText(initial).width;
+  ctx.fillText(initial, rightX + 22 - initW / 2, 429);
+
+  ctx.fillStyle = '#0F0D1E';
+  ctx.font = '700 18px "DM Sans", sans-serif';
+  ctx.fillText(`Earned by ${userName || 'Public Says Voter'}`, rightX + 56, 417);
+
+  ctx.fillStyle = '#6B6890';
+  ctx.font = '500 14px "DM Sans", sans-serif';
+  ctx.fillText('Public Says · Civic Voter Collectible', rightX + 56, 439);
+
+  return canvas.toDataURL('image/png');
 }
 
-function generateWrappedPng({ user, stats, persona, unlockedCount, totalBadges }) {
+async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBadges }) {
+  const logoImg = await loadPublicSaysLogo();
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = 630;
   const ctx = canvas.getContext('2d');
 
   // Brand Wash Background
-  ctx.fillStyle = '#F1F0FE';
+  const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+  bgGrad.addColorStop(0, '#F1F0FE');
+  bgGrad.addColorStop(1, '#FFF5EB');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
 
   // Main Card
@@ -60,14 +226,20 @@ function generateWrappedPng({ user, stats, persona, unlockedCount, totalBadges }
   ctx.stroke();
 
   // Top violet accent strip
-  drawRoundedRect(ctx, 44, 40, 1112, 14, 7);
+  ctx.save();
+  drawRoundedRect(ctx, 44, 40, 1112, 550, 28);
+  ctx.clip();
   ctx.fillStyle = '#6C63F5';
-  ctx.fill();
+  ctx.fillRect(44, 40, 1112, 12);
+  ctx.restore();
 
-  // Header
-  ctx.fillStyle = '#6C63F5';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.fillText('Public Says · Voter Wrapped', 88, 108);
+  // Header with Official Logo
+  drawBrandLogo(ctx, logoImg, 88, 72, 40);
+  ctx.fillStyle = '#6B6890';
+  ctx.font = '600 18px "DM Sans", sans-serif';
+  const wrapTag = 'Voter Wrapped';
+  const wrapW = ctx.measureText(wrapTag).width;
+  ctx.fillText(wrapTag, 1112 - wrapW, 99);
 
   // Persona pill
   drawRoundedRect(ctx, 88, 134, 300, 42, 21);
@@ -153,8 +325,7 @@ export default function ProfilePage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [wrappedPng, setWrappedPng] = useState('');
 
-  // Badge detail (eye icon) & badge share modals
-  const [badgeInfoTarget, setBadgeInfoTarget] = useState(null);
+  // Badge share modal
   const [badgeShareTarget, setBadgeShareTarget] = useState(null);
   const [badgeSharePng, setBadgeSharePng] = useState('');
 
@@ -355,21 +526,20 @@ export default function ProfilePage() {
 
   const unlockedCount = achievements.filter((a) => a.current >= a.target).length;
 
-  const openShareModal = () => {
+  const openShareModal = async () => {
+    setShareOpen(true);
     try {
-      setWrappedPng(
-        generateWrappedPng({
-          user,
-          stats,
-          persona,
-          unlockedCount,
-          totalBadges: achievements.length,
-        })
-      );
+      const png = await generateWrappedPng({
+        user,
+        stats,
+        persona,
+        unlockedCount,
+        totalBadges: achievements.length,
+      });
+      setWrappedPng(png);
     } catch {
       setWrappedPng('');
     }
-    setShareOpen(true);
   };
 
   const shareText = encodeURIComponent(
@@ -587,45 +757,42 @@ export default function ProfilePage() {
                           </div>
 
                           <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setBadgeInfoTarget(ach)}
-                              title="View unlock requirements"
-                              aria-label={`View requirements for ${ach.title}`}
-                              className="p-1.5 rounded-full bg-surface border border-border text-muted hover:text-brand hover:border-brand transition-colors"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="relative group">
+                              <button
+                                type="button"
+                                aria-label={`Unlock info for ${ach.title}`}
+                                className="p-1.5 rounded-full bg-surface border border-border text-muted hover:text-brand hover:border-brand focus:outline-none focus:border-brand focus:text-brand transition-colors"
+                              >
+                                <Info className="w-3.5 h-3.5" />
+                              </button>
+                              <div className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 bottom-full mb-2 w-56 p-3 rounded-md bg-ink text-white shadow-lg z-30">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-light">
+                                  How to Unlock
+                                </p>
+                                <p className="text-xs font-medium mt-0.5 leading-snug">
+                                  {ach.desc}
+                                </p>
+                                <p className="text-[11px] text-white/75 mt-1.5 pt-1.5 border-t border-white/10">
+                                  Progress:{' '}
+                                  <strong className="text-white">
+                                    {Math.min(ach.current, ach.target)} / {ach.target}
+                                  </strong>
+                                  {unlocked ? ' · Unlocked!' : ''}
+                                </p>
+                              </div>
+                            </div>
                             {unlocked && (
                               <button
                                 type="button"
-                                onClick={() => {
+                                onClick={async () => {
                                   setBadgeShareTarget(ach);
+                                  setBadgeSharePng('');
                                   try {
-                                    const canvas = document.createElement('canvas');
-                                    canvas.width = 1000;
-                                    canvas.height = 520;
-                                    const ctx = canvas.getContext('2d');
-                                    ctx.fillStyle = '#F1F0FE';
-                                    ctx.fillRect(0, 0, 1000, 520);
-                                    drawRoundedRect(ctx, 40, 36, 920, 448, 24);
-                                    ctx.fillStyle = '#FFFFFF';
-                                    ctx.fill();
-                                    ctx.fillStyle = ach.badgeBg || '#6C63F5';
-                                    drawRoundedRect(ctx, 40, 36, 920, 14, 7);
-                                    ctx.fill();
-                                    ctx.font = 'bold 24px sans-serif';
-                                    ctx.fillText('Public Says · Achievement Unlocked', 80, 108);
-                                    ctx.fillStyle = '#18182E';
-                                    ctx.font = 'bold 46px sans-serif';
-                                    ctx.fillText(ach.title, 80, 200);
-                                    ctx.fillStyle = '#52556A';
-                                    ctx.font = '500 24px sans-serif';
-                                    ctx.fillText(ach.desc, 80, 250);
-                                    ctx.fillStyle = '#6C63F5';
-                                    ctx.font = 'bold 22px sans-serif';
-                                    ctx.fillText(`Earned by ${user.name || 'Voter'}`, 80, 420);
-                                    setBadgeSharePng(canvas.toDataURL('image/png'));
+                                    const png = await generateBadgeSharePng({
+                                      ach,
+                                      userName: user.name,
+                                    });
+                                    setBadgeSharePng(png);
                                   } catch {
                                     setBadgeSharePng('');
                                   }
@@ -758,15 +925,18 @@ export default function ProfilePage() {
                   <label className="block text-xs font-medium text-caption mb-1">
                     Notification Frequency
                   </label>
-                  <select
+                  <CustomSelect
                     value={prefs.frequency}
-                    onChange={(e) => setPrefs((p) => ({ ...p, frequency: e.target.value }))}
-                    className="px-3 py-2 rounded-md border border-border bg-white text-xs text-ink"
-                  >
-                    <option value="instant">Instant</option>
-                    <option value="daily">Daily Digest</option>
-                    <option value="weekly">Weekly Summary</option>
-                  </select>
+                    onChange={(val) => setPrefs((p) => ({ ...p, frequency: val }))}
+                    size="xs"
+                    className="w-44"
+                    ariaLabel="Notification Frequency"
+                    options={[
+                      { value: 'instant', label: 'Instant' },
+                      { value: 'daily', label: 'Daily Digest' },
+                      { value: 'weekly', label: 'Weekly Summary' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -826,7 +996,8 @@ export default function ProfilePage() {
 
       {/* Shareable Wrapped Card Modal */}
       {shareOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
           <div className="bg-white border border-border rounded-lg max-w-xl w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
@@ -877,45 +1048,13 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-      )}
-      {/* Badge Unlock Requirements Modal (Eye Icon) */}
-      {badgeInfoTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
-          <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
-                <Eye className="w-4 h-4 text-brand" />
-                {badgeInfoTarget.title}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setBadgeInfoTarget(null)}
-                className="p-1.5 rounded-sm text-caption hover:text-ink hover:bg-surface"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-4 rounded-md bg-surface border border-border space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-                How to Unlock
-              </p>
-              <p className="text-sm font-medium text-ink">{badgeInfoTarget.desc}</p>
-              <p className="text-xs text-muted">
-                Current progress:{' '}
-                <strong className="text-ink">
-                  {Math.min(badgeInfoTarget.current, badgeInfoTarget.target)} /{' '}
-                  {badgeInfoTarget.target}
-                </strong>
-                {badgeInfoTarget.current >= badgeInfoTarget.target ? ' · Unlocked!' : ''}
-              </p>
-            </div>
-          </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Share Earned Badge Modal */}
       {badgeShareTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
           <div className="bg-white border border-border rounded-lg max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
@@ -970,6 +1109,7 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </PublicLayout>
   );

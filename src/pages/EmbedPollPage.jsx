@@ -64,7 +64,19 @@ export default function EmbedPollPage() {
           {poll.question}
         </h1>
 
-        {poll.userVoteOptionId && !poll.chartsHidden ? (
+        {poll.userVoteOptionId && poll.resultsHidden ? (
+          <div className="p-3 rounded-md bg-surface border border-border text-xs text-muted">
+            {poll.votingSettings?.resultsVisibility === 'never'
+              ? 'Thank you for voting! Results for this poll are kept private.'
+              : 'Thank you for voting! Results will be available later.'}
+          </div>
+        ) : poll.userVoteOptionId && poll.chartsHidden ? (
+          <div className="p-3 rounded-md bg-surface border border-border text-xs text-muted">
+            {poll.votingSettings?.chartsDisabled
+              ? 'Graphical results are disabled for this poll.'
+              : `Results hidden until ${poll.votingSettings?.minVotesToShowCharts} votes are recorded.`}
+          </div>
+        ) : poll.userVoteOptionId && !poll.chartsHidden ? (
           <div className="space-y-2">
             {poll.options.map((opt) => {
               const votes = opt.votes || 0;
@@ -82,7 +94,7 @@ export default function EmbedPollPage() {
               );
             })}
             <p className="text-[11px] text-caption">
-              Total votes: {poll.totalVotes ?? 0} · Non-scientific poll
+              Total votes: {poll.totalVotes ?? 0}
             </p>
           </div>
         ) : (

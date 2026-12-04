@@ -17,10 +17,13 @@ import {
   Image as ImageIcon,
   FileText,
   Link2,
+  TrendingUp,
 } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import ShareEmbedModal from '../components/ShareEmbedModal';
+import PollAnalyticsSection from '../components/PollAnalyticsSection';
+import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 
@@ -98,10 +101,13 @@ export default function PublicArticlePage() {
     };
   }, [slug]);
 
-  // Refresh poll data when user signs in
+  // Refresh poll & comments when user signs in or out
   useEffect(() => {
     if (poll?._id && user) {
       fetchPollData(poll._id);
+    }
+    if (article?._id) {
+      api.moderation.listArticleComments(article._id).then(setComments).catch(() => {});
     }
   }, [user?._id]);
 
@@ -198,8 +204,35 @@ export default function PublicArticlePage() {
   if (loading) {
     return (
       <PublicLayout>
-        <div className="bg-surface border border-border rounded-lg p-12 text-center text-sm text-caption">
-          Loading story…
+        <div className="max-w-6xl mx-auto space-y-8 animate-pulse">
+          <div className="h-3.5 w-48 rounded bg-slate-200/80" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-8 space-y-6">
+              <div className="space-y-3">
+                <div className="h-5 w-24 rounded-full bg-slate-200/80" />
+                <div className="h-9 w-full rounded bg-slate-200/80" />
+                <div className="h-9 w-2/3 rounded bg-slate-200/80" />
+                <div className="h-4 w-5/6 rounded bg-slate-200/70" />
+              </div>
+              <div className="rounded-2xl bg-slate-200/80 aspect-[16/9] max-h-[380px] w-full" />
+              <div className="bg-white border border-border rounded-2xl p-6 space-y-3">
+                <div className="h-4 w-full rounded bg-slate-200/70" />
+                <div className="h-4 w-11/12 rounded bg-slate-200/70" />
+                <div className="h-4 w-4/5 rounded bg-slate-200/70" />
+                <div className="h-4 w-9/12 rounded bg-slate-200/70" />
+              </div>
+            </div>
+            <div className="lg:col-span-4 bg-white border border-border rounded-2xl p-6 space-y-4">
+              <div className="h-5 w-32 rounded-full bg-slate-200/80" />
+              <div className="h-5 w-full rounded bg-slate-200/80" />
+              <div className="space-y-2.5">
+                <div className="h-11 w-full rounded-lg bg-slate-200/70" />
+                <div className="h-11 w-full rounded-lg bg-slate-200/70" />
+                <div className="h-11 w-full rounded-lg bg-slate-200/70" />
+              </div>
+              <div className="h-10 w-full rounded-lg bg-slate-200/80" />
+            </div>
+          </div>
         </div>
       </PublicLayout>
     );
@@ -225,11 +258,24 @@ export default function PublicArticlePage() {
   const isPollClosed =
     poll?.status !== 'Active' ||
     (poll?.votingSettings?.closesAt && new Date() > new Date(poll.votingSettings.closesAt));
+  const resultsMode =
+    poll?.votingSettings?.resultsVisibility ||
+    (poll?.votingSettings?.showResultsImmediately === false ? 'after_close' : 'immediate');
+  const resultsTimingUnlocked =
+    poll?.resultsVisible !== undefined
+      ? poll.resultsVisible
+      : resultsMode === 'never'
+        ? false
+        : resultsMode === 'immediate'
+          ? true
+          : resultsMode === 'scheduled'
+            ? Boolean(
+                poll?.votingSettings?.resultsVisibleAt &&
+                  new Date() >= new Date(poll.votingSettings.resultsVisibleAt)
+              )
+            : isPollClosed;
   const showVoteForm = poll && !isPollClosed && (!hasVoted || editingVote);
-  const canShowResults =
-    poll &&
-    (hasVoted || isPollClosed) &&
-    (poll.votingSettings?.showResultsImmediately || isPollClosed);
+  const canShowResults = poll && (hasVoted || isPollClosed) && resultsTimingUnlocked;
 
   return (
     <PublicLayout>
@@ -292,11 +338,12 @@ export default function PublicArticlePage() {
             </header>
 
             {article.featuredImage && (
-              <div className="rounded-2xl overflow-hidden border border-border bg-surface shadow-sm">
+              <div className="rounded-2xl overflow-hidden border border-border bg-surface shadow-sm aspect-[16/9] max-h-[380px] w-full">
                 <img
                   src={article.featuredImage}
                   alt={article.title}
-                  className="w-full h-64 sm:h-80 object-cover"
+                  decoding="async"
+                  className="w-full h-full object-cover"
                 />
               </div>
             )}
@@ -317,6 +364,15 @@ export default function PublicArticlePage() {
                 <MessageSquare className="w-4 h-4" />
                 Comments ({comments.length})
               </a>
+              {canShowResults && !poll?.chartsHidden && (
+                <a
+                  href="#poll-insights"
+                  className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
+                >
+                  <TrendingUp className="w-4 h-4" />
+                  Insights
+                </a>
+              )}
               {article.suggestedArticles?.length > 0 && (
                 <a
                   href="#article-related"
@@ -351,7 +407,7 @@ export default function PublicArticlePage() {
                     onClick={() => setShowShareModal(true)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-border text-xs font-semibold text-ink hover:border-brand transition-colors"
                   >
-                    <Share2 className="w-3.5 h-3.5 text-brand" /> Share / Embed
+                    <Share2 className="w-3.5 h-3.5 text-brand" /> Share
                   </button>
                 </div>
               </div>
@@ -428,11 +484,17 @@ export default function PublicArticlePage() {
                         <div className="p-4 rounded-md bg-white border border-border flex items-center gap-3 text-sm text-muted">
                           <Lock className="w-4 h-4 text-brand shrink-0" />
                           <span>
-                            Graphical results are hidden until at least{' '}
-                            <strong className="text-ink">
-                              {poll.votingSettings?.minVotesToShowCharts}
-                            </strong>{' '}
-                            votes are recorded.
+                            {poll.votingSettings?.chartsDisabled ? (
+                              'Graphical charts are disabled for this poll.'
+                            ) : (
+                              <>
+                                Graphical results are hidden until at least{' '}
+                                <strong className="text-ink">
+                                  {poll.votingSettings?.minVotesToShowCharts}
+                                </strong>{' '}
+                                votes are recorded.
+                              </>
+                            )}
                           </span>
                         </div>
                       ) : (
@@ -543,17 +605,30 @@ export default function PublicArticlePage() {
                             </div>
                           )}
 
-                          {/* Methodology Note */}
                           <p className="text-xs text-caption pt-1">
-                            Total votes: <strong className="text-ink">{poll.totalVotes ?? 0}</strong> ·{' '}
-                            <span className="font-medium">Non-scientific poll</span>
+                            Total votes: <strong className="text-ink">{poll.totalVotes ?? 0}</strong>
                           </p>
                         </>
                       )
                     ) : (
-                      <p className="text-sm text-muted">
-                        Thank you for voting! Results will be displayed once the poll closes.
-                      </p>
+                      <div className="p-4 rounded-md bg-white border border-border flex items-center gap-3 text-sm text-muted">
+                        <Clock className="w-4 h-4 text-brand shrink-0" />
+                        <span>
+                          {resultsMode === 'never'
+                            ? hasVoted
+                              ? 'Thank you for voting! Results for this poll are kept private.'
+                              : 'This poll is closed. Results are kept private.'
+                            : resultsMode === 'scheduled' && poll.votingSettings?.resultsVisibleAt
+                              ? `Thank you for voting! Results will be shown on ${new Date(
+                                  poll.votingSettings.resultsVisibleAt
+                                ).toLocaleString()}.`
+                              : poll.votingSettings?.closesAt
+                                ? `Thank you for voting! Results will be displayed after the poll closes on ${new Date(
+                                    poll.votingSettings.closesAt
+                                  ).toLocaleString()}.`
+                                : 'Thank you for voting! Results will be displayed once the poll closes.'}
+                        </span>
+                      </div>
                     )}
 
                     {hasVoted && poll.votingSettings?.allowEditVote && !isPollClosed && (
@@ -567,6 +642,47 @@ export default function PublicArticlePage() {
                     )}
                   </div>
                 )}
+
+              {canShowResults && !poll?.chartsHidden ? (
+                <a
+                  href="#poll-insights"
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-brand-wash/70 border border-brand-border hover:border-brand transition-colors group"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
+                      <TrendingUp className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink">
+                        Poll Insights Available
+                      </p>
+                      <p className="text-[11px] text-muted truncate">
+                        View trend lines, switch flow &amp; event timeline below
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-brand group-hover:translate-y-0.5 transition-transform shrink-0">
+                    View ↓
+                  </span>
+                </a>
+              ) : (
+                resultsTimingUnlocked &&
+                !poll?.chartsHidden && (
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-wash/40 border border-brand-border/70">
+                    <div className="w-8 h-8 rounded-lg bg-brand-wash text-brand flex items-center justify-center shrink-0">
+                      <TrendingUp className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink">
+                        Vote to unlock Poll Insights
+                      </p>
+                      <p className="text-[11px] text-muted truncate">
+                        Trend lines, switch flow &amp; event timeline appear after voting
+                      </p>
+                    </div>
+                  </div>
+                )
+              )}
             </section>
           )}
         </div>
@@ -662,13 +778,15 @@ export default function PublicArticlePage() {
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setReportTarget({ targetType: 'comment', targetId: c._id })}
-                      className="inline-flex items-center gap-1 text-[11px] text-caption hover:text-ink"
-                    >
-                      <Flag className="w-3 h-3" /> Report
-                    </button>
+                    {!c.isOwnComment && (
+                      <button
+                        type="button"
+                        onClick={() => setReportTarget({ targetType: 'comment', targetId: c._id })}
+                        className="inline-flex items-center gap-1 text-[11px] text-caption hover:text-ink"
+                      >
+                        <Flag className="w-3 h-3" /> Report
+                      </button>
+                    )}
                   </div>
                   <p className="text-sm text-ink leading-relaxed">{c.content}</p>
                 </div>
@@ -677,7 +795,10 @@ export default function PublicArticlePage() {
           )}
         </section>
 
-
+        {/* Poll Analytics & Insights (only shown after user answers or poll closes) */}
+        {canShowResults && !poll?.chartsHidden && (
+          <PollAnalyticsSection pollId={poll._id} refreshKey={poll.totalVotes ?? 0} />
+        )}
 
         {/* Tags */}
         {article.tags?.length > 0 && (
@@ -724,7 +845,7 @@ export default function PublicArticlePage() {
                           {sug.categoryId.name}
                         </span>
                       )}
-                      <h3 className="font-display font-semibold text-sm text-ink mt-0.5 line-clamp-2 group-hover:text-brand transition-colors">
+                      <h3 className="font-display font-semibold text-sm text-ink mt-0.5 line-clamp-3 group-hover:text-brand transition-colors">
                         {sug.title}
                       </h3>
                     </div>
@@ -749,7 +870,8 @@ export default function PublicArticlePage() {
 
       {/* Report Abuse Modal */}
       {reportTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
           <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 space-y-4">
             <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
               <Flag className="w-4 h-4 text-accent" />
@@ -783,6 +905,7 @@ export default function PublicArticlePage() {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
     </PublicLayout>
   );

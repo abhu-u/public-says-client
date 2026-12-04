@@ -9,12 +9,16 @@ import {
   BarChart3,
   Check,
   Unlink,
+  Pencil,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import RichTextEditor from '../components/RichTextEditor';
 import PollForm from '../components/PollForm';
 import PollSelectorModal from '../components/PollSelectorModal';
+import CustomSelect from '../components/CustomSelect';
+import DateTimePicker from '../components/DateTimePicker';
+import ModalPortal from '../components/ModalPortal';
 
 function toLocalInputValue(dateStr) {
   if (!dateStr) return '';
@@ -52,7 +56,9 @@ export default function ArticleFormPage() {
   const [selectedPoll, setSelectedPoll] = useState(null);
   const [showPollSelector, setShowPollSelector] = useState(false);
   const [showPollModal, setShowPollModal] = useState(false);
-  const [creatingPoll, setCreatingPoll] = useState(false);
+  const [editingPollData, setEditingPollData] = useState(null);
+  const [loadingPollEdit, setLoadingPollEdit] = useState(false);
+  const [savingPoll, setSavingPoll] = useState(false);
 
   useEffect(() => {
     api.categories
@@ -119,17 +125,44 @@ export default function ArticleFormPage() {
     }
   };
 
-  const handleCreatePollInFlow = async (pollPayload) => {
+  const openCreatePollModal = () => {
+    setEditingPollData(null);
+    setShowPollModal(true);
+  };
+
+  const openEditPollModal = async () => {
+    if (!selectedPoll?._id) return;
     try {
-      setCreatingPoll(true);
-      const created = await api.polls.create(pollPayload);
-      setSelectedPoll(created);
-      setShowPollModal(false);
-      addToast('Poll created and linked to article');
+      setLoadingPollEdit(true);
+      const fullPoll = await api.polls.get(selectedPoll._id);
+      setEditingPollData(fullPoll);
+      setShowPollModal(true);
     } catch (err) {
       addToast(err.message, 'warning');
     } finally {
-      setCreatingPoll(false);
+      setLoadingPollEdit(false);
+    }
+  };
+
+  const handlePollModalSubmit = async (pollPayload) => {
+    try {
+      setSavingPoll(true);
+      if (editingPollData?._id) {
+        const updated = await api.polls.update(editingPollData._id, pollPayload);
+        setSelectedPoll(updated);
+        setShowPollModal(false);
+        setEditingPollData(null);
+        addToast('Linked poll updated');
+      } else {
+        const created = await api.polls.create(pollPayload);
+        setSelectedPoll(created);
+        setShowPollModal(false);
+        addToast('Poll created and linked to article');
+      }
+    } catch (err) {
+      addToast(err.message, 'warning');
+    } finally {
+      setSavingPoll(false);
     }
   };
 
@@ -305,7 +338,7 @@ export default function ArticleFormPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowPollModal(true)}
+                  onClick={openCreatePollModal}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors"
                 >
                   <Plus className="w-4 h-4" />
@@ -340,13 +373,24 @@ export default function ArticleFormPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedPoll(null)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white border border-border text-xs font-semibold text-muted hover:text-ink shrink-0"
-                >
-                  <Unlink className="w-3.5 h-3.5" /> Unlink
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={openEditPollModal}
+                    disabled={loadingPollEdit}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white border border-brand-border text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white hover:border-brand transition-colors disabled:opacity-50"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    {loadingPollEdit ? 'Loading…' : 'Edit Poll'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPoll(null)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white border border-border text-xs font-semibold text-muted hover:text-ink"
+                  >
+                    <Unlink className="w-3.5 h-3.5" /> Unlink
+                  </button>
+                </div>
               </div>
             ) : (
               <button
@@ -438,33 +482,33 @@ export default function ArticleFormPage() {
               <label className="block text-sm font-semibold text-ink mb-1.5">
                 Category <span className="text-accent">*</span>
               </label>
-              <select
+              <CustomSelect
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-              >
-                <option value="">Select category...</option>
-                {categories.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategoryId}
+                className="w-full"
+                ariaLabel="Article category"
+                options={[
+                  { value: '', label: 'Select category...' },
+                  ...categories.map((c) => ({ value: c._id, label: c.name })),
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-ink mb-1.5">
                 Status
               </label>
-              <select
+              <CustomSelect
                 value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-              >
-                <option value="Draft">Draft</option>
-                <option value="Published">Published</option>
-                <option value="Scheduled">Scheduled</option>
-              </select>
+                onChange={setStatus}
+                className="w-full"
+                ariaLabel="Article status"
+                options={[
+                  { value: 'Draft', label: 'Draft' },
+                  { value: 'Published', label: 'Published' },
+                  { value: 'Scheduled', label: 'Scheduled' },
+                ]}
+              />
             </div>
 
             {status === 'Scheduled' && (
@@ -472,11 +516,13 @@ export default function ArticleFormPage() {
                 <label className="block text-sm font-semibold text-ink mb-1.5">
                   Schedule Date &amp; Time <span className="text-accent">*</span>
                 </label>
-                <input
-                  type="datetime-local"
+                <DateTimePicker
+                  mode="datetime"
                   value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                  onChange={setScheduledAt}
+                  className="w-full"
+                  placeholder="Select schedule date & time…"
+                  ariaLabel="Schedule Date and Time"
                 />
               </div>
             )}
@@ -535,37 +581,48 @@ export default function ArticleFormPage() {
         onClose={() => setShowPollSelector(false)}
       />
 
-      {/* Flow A Modal: Create Poll directly from Article creation flow */}
+      {/* Flow A Modal: Create or Edit Poll directly from Article flow */}
       {showPollModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
-          <div className="bg-surface border border-border rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="font-display font-bold text-xl text-ink">
-                  Create &amp; Link Poll
-                </h2>
-                <p className="text-xs text-caption mt-0.5">
-                  This poll will be saved to Manage Polls and linked to this article.
-                </p>
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+            <div className="bg-surface border border-border rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="font-display font-bold text-xl text-ink">
+                    {editingPollData ? 'Edit Linked Poll' : 'Create & Link Poll'}
+                  </h2>
+                  <p className="text-xs text-caption mt-0.5">
+                    {editingPollData
+                      ? 'Changes save directly to this poll and stay linked to this article.'
+                      : 'This poll will be saved to Manage Polls and linked to this article.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPollModal(false);
+                    setEditingPollData(null);
+                  }}
+                  className="p-1.5 rounded-sm text-caption hover:text-ink bg-white border border-border"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPollModal(false)}
-                className="p-1.5 rounded-sm text-caption hover:text-ink bg-white border border-border"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <PollForm
-              onSubmit={handleCreatePollInFlow}
-              onCancel={() => setShowPollModal(false)}
-              submitLabel="Create & Link Poll"
-              saving={creatingPoll}
-              compact
-            />
+              <PollForm
+                initialData={editingPollData}
+                onSubmit={handlePollModalSubmit}
+                onCancel={() => {
+                  setShowPollModal(false);
+                  setEditingPollData(null);
+                }}
+                submitLabel={editingPollData ? 'Save Poll Changes' : 'Create & Link Poll'}
+                saving={savingPoll}
+                compact={!editingPollData}
+              />
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { X, Phone, ShieldCheck, Mail } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
+import CustomSelect from './CustomSelect';
+import ModalPortal from './ModalPortal';
 
 export default function AuthModal() {
   const { authModalOpen, closeAuthModal, handleAuthSuccess } = useAuth();
@@ -89,7 +91,8 @@ export default function AuthModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
       <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 max-h-[90vh] overflow-y-auto space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -206,27 +209,31 @@ export default function AuthModal() {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <select
+                <CustomSelect
                   value={ageGroup}
-                  onChange={(e) => setAgeGroup(e.target.value)}
-                  className="px-3 py-2 rounded-md border border-border bg-white text-xs text-ink focus:outline-none focus:border-brand"
-                >
-                  <option value="">Age group (optional)</option>
-                  <option value="18-24">18–24</option>
-                  <option value="25-34">25–34</option>
-                  <option value="35-44">35–44</option>
-                  <option value="45+">45+</option>
-                </select>
-                <select
+                  onChange={setAgeGroup}
+                  size="xs"
+                  ariaLabel="Age group"
+                  options={[
+                    { value: '', label: 'Age group (optional)' },
+                    { value: '18-24', label: '18–24' },
+                    { value: '25-34', label: '25–34' },
+                    { value: '35-44', label: '35–44' },
+                    { value: '45+', label: '45+' },
+                  ]}
+                />
+                <CustomSelect
                   value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className="px-3 py-2 rounded-md border border-border bg-white text-xs text-ink focus:outline-none focus:border-brand"
-                >
-                  <option value="">Gender (optional)</option>
-                  <option value="Female">Female</option>
-                  <option value="Male">Male</option>
-                  <option value="Other">Other</option>
-                </select>
+                  onChange={setGender}
+                  size="xs"
+                  ariaLabel="Gender"
+                  options={[
+                    { value: '', label: 'Gender (optional)' },
+                    { value: 'Female', label: 'Female' },
+                    { value: 'Male', label: 'Male' },
+                    { value: 'Other', label: 'Other' },
+                  ]}
+                />
               </div>
 
               <label className="flex items-start gap-2 text-[11px] text-caption">
@@ -311,6 +318,7 @@ export default function AuthModal() {
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

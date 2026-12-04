@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Search, X, BarChart3, Check, FileText } from 'lucide-react';
 import { api } from '../api/client';
 import Pagination from './Pagination';
+import CustomSelect from './CustomSelect';
+import ModalPortal from './ModalPortal';
 
 const LIMIT = 8;
 
@@ -19,6 +21,8 @@ export default function PollSelectorModal({
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const effectiveLimit = search.trim() ? 100 : LIMIT;
+
   // Reset to page 1 when search or status changes
   useEffect(() => {
     setPage(1);
@@ -32,7 +36,7 @@ export default function PollSelectorModal({
       try {
         const res = await api.polls.list({
           page,
-          limit: LIMIT,
+          limit: effectiveLimit,
           search: search.trim(),
           status,
         });
@@ -56,7 +60,8 @@ export default function PollSelectorModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
       <div className="bg-white border border-border rounded-lg max-w-2xl w-full max-h-[85vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
@@ -86,8 +91,11 @@ export default function PollSelectorModal({
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search polls by question or answer option…"
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search polls by question, option, article, or event…"
               autoFocus
               className="w-full pl-10 pr-8 py-2 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
             />
@@ -102,16 +110,19 @@ export default function PollSelectorModal({
             )}
           </div>
 
-          <select
+          <CustomSelect
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="px-3 py-2 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand sm:w-36"
-          >
-            <option value="">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Draft">Draft</option>
-            <option value="Closed">Closed</option>
-          </select>
+            onChange={setStatus}
+            size="sm"
+            className="sm:w-36"
+            ariaLabel="Filter polls by status"
+            options={[
+              { value: '', label: 'All Status' },
+              { value: 'Active', label: 'Active' },
+              { value: 'Draft', label: 'Draft' },
+              { value: 'Closed', label: 'Closed' },
+            ]}
+          />
         </div>
 
         {/* Scrollable Results */}
@@ -184,7 +195,7 @@ export default function PollSelectorModal({
             page={page}
             totalPages={totalPages}
             total={total}
-            limit={LIMIT}
+            limit={effectiveLimit}
             onPageChange={setPage}
             compact
             itemLabel="polls"
@@ -192,6 +203,7 @@ export default function PollSelectorModal({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

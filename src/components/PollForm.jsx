@@ -10,9 +10,13 @@ import {
   Search,
   X,
   Unlink,
-  Info,
+  BarChart3,
+  EyeOff,
+  Lock,
 } from 'lucide-react';
 import { api } from '../api/client';
+import CustomSelect from './CustomSelect';
+import DateTimePicker from './DateTimePicker';
 
 function toLocalInputValue(dateStr) {
   if (!dateStr) return '';
@@ -37,7 +41,8 @@ export default function PollForm({
   const [status, setStatus] = useState('Active');
 
   // Voting settings
-  const [showResultsImmediately, setShowResultsImmediately] = useState(true);
+  const [resultsVisibility, setResultsVisibility] = useState('immediate'); // 'immediate' | 'after_close' | 'scheduled'
+  const [resultsVisibleAt, setResultsVisibleAt] = useState('');
   const [allowEditVote, setAllowEditVote] = useState(false);
   const [closesAt, setClosesAt] = useState('');
 
@@ -46,13 +51,14 @@ export default function PollForm({
   const [correctOptionIndex, setCorrectOptionIndex] = useState(0);
   const [revealAt, setRevealAt] = useState('');
 
-  // Event linking
+  // Event linking (multi-event support)
   const [allEvents, setAllEvents] = useState([]);
   const [eventSearch, setEventSearch] = useState('');
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEvents, setSelectedEvents] = useState([]);
 
-  // Minimum votes threshold
-  const [minVotesToShowCharts, setMinVotesToShowCharts] = useState('');
+  // Chart display / minimum votes threshold
+  const [chartMode, setChartMode] = useState('always'); // 'always' | 'threshold' | 'disabled'
+  const [minVotesToShowCharts, setMinVotesToShowCharts] = useState('10');
 
   const [error, setError] = useState('');
 
@@ -71,11 +77,14 @@ export default function PollForm({
       setOptions(opts);
       setStatus(initialData.status || 'Active');
 
-      setShowResultsImmediately(
-        initialData.votingSettings?.showResultsImmediately ?? true
-      );
-      setAllowEditVote(initialData.votingSettings?.allowEditVote ?? false);
-      setClosesAt(toLocalInputValue(initialData.votingSettings?.closesAt));
+      const vs = initialData.votingSettings || {};
+      const visMode =
+        vs.resultsVisibility ||
+        (vs.showResultsImmediately === false ? 'after_close' : 'immediate');
+      setResultsVisibility(visMode);
+      setResultsVisibleAt(toLocalInputValue(vs.resultsVisibleAt));
+      setAllowEditVote(vs.allowEditVote ?? false);
+      setClosesAt(toLocalInputValue(vs.closesAt));
 
       const mode = initialData.correctAnswerConfig?.revealMode || 'none';
       setRevealMode(mode);
@@ -90,18 +99,31 @@ export default function PollForm({
         setCorrectOptionIndex(0);
       }
 
-      // Pre-populate linked event
-      if (initialData.linkedEvent) {
-        setSelectedEvent(initialData.linkedEvent);
-      } else if (initialData.eventId && typeof initialData.eventId === 'object') {
-        setSelectedEvent(initialData.eventId);
-      } else {
-        setSelectedEvent(null);
-      }
+      // Pre-populate linked events (supports array linkedEvents / eventIds and legacy single linkedEvent / eventId)
+      const initialEventsRaw =
+        Array.isArray(initialData.linkedEvents) && initialData.linkedEvents.length > 0
+          ? initialData.linkedEvents
+          : Array.isArray(initialData.eventIds) && initialData.eventIds.length > 0
+            ? initialData.eventIds.filter((e) => e && typeof e === 'object')
+            : initialData.linkedEvent
+              ? [initialData.linkedEvent]
+              : initialData.eventId && typeof initialData.eventId === 'object'
+                ? [initialData.eventId]
+                : [];
+      setSelectedEvents(initialEventsRaw);
 
-      // Pre-populate minVotesToShowCharts
-      const minV = initialData.votingSettings?.minVotesToShowCharts;
-      setMinVotesToShowCharts(minV !== null && minV !== undefined ? String(minV) : '');
+      // Pre-populate chart mode & minVotesToShowCharts
+      const minV = vs.minVotesToShowCharts;
+      if (vs.chartsDisabled) {
+        setChartMode('disabled');
+        setMinVotesToShowCharts(minV > 0 ? String(minV) : '10');
+      } else if (minV !== null && minV !== undefined && Number(minV) > 0) {
+        setChartMode('threshold');
+        setMinVotesToShowCharts(String(minV));
+      } else {
+        setChartMode('always');
+        setMinVotesToShowCharts('10');
+      }
     }
   }, [initialData]);
 
@@ -139,10 +161,20 @@ export default function PollForm({
       return;
     }
 
+    if (resultsVisibility === 'scheduled' && !resultsVisibleAt) {
+      setError('Please choose a date and time for scheduled results visibility.');
+      return;
+    }
+
     if (revealMode === 'scheduled' && !revealAt) {
       setError('Please choose a date and time to reveal the correct answer.');
       return;
     }
+
+    const parsedMinVotes =
+      resultsVisibility !== 'never' && chartMode === 'threshold'
+        ? Math.max(1, parseInt(minVotesToShowCharts, 10) || 10)
+        : null;
 
     const selectedOpt = options[correctOptionIndex];
     const mappedIndex =
@@ -163,13 +195,16 @@ export default function PollForm({
       })),
       status,
       votingSettings: {
-        showResultsImmediately,
+        showResultsImmediately: resultsVisibility === 'immediate',
+        resultsVisibility,
+        resultsVisibleAt:
+          resultsVisibility === 'scheduled' && resultsVisibleAt
+            ? new Date(resultsVisibleAt).toISOString()
+            : null,
         allowEditVote,
         closesAt: closesAt ? new Date(closesAt).toISOString() : null,
-        minVotesToShowCharts:
-          minVotesToShowCharts !== '' && minVotesToShowCharts !== null
-            ? parseInt(minVotesToShowCharts, 10)
-            : null,
+        chartsDisabled: resultsVisibility === 'never' || chartMode === 'disabled',
+        minVotesToShowCharts: parsedMinVotes,
       },
       correctAnswerConfig: {
         revealMode,
@@ -179,10 +214,21 @@ export default function PollForm({
             ? new Date(revealAt).toISOString()
             : null,
       },
-      eventId: selectedEvent?._id || null,
+      eventIds: selectedEvents.map((e) => e._id),
+      eventId: selectedEvents[0]?._id || null,
     };
 
     onSubmit(payload);
+  };
+
+  const selectedEventIdSet = new Set(selectedEvents.map((e) => String(e._id)));
+
+  const toggleEventSelection = (ev) => {
+    setSelectedEvents((prev) =>
+      prev.some((e) => String(e._id) === String(ev._id))
+        ? prev.filter((e) => String(e._id) !== String(ev._id))
+        : [...prev, ev]
+    );
   };
 
   // Filtered event list for search dropdown
@@ -212,15 +258,20 @@ export default function PollForm({
             </p>
           </div>
           {!compact && (
-            <select
+            <CustomSelect
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="px-3 py-2 rounded-md border border-border bg-surface text-sm font-medium text-ink focus:outline-none focus:border-brand"
-            >
-              <option value="Active">Active</option>
-              <option value="Draft">Draft</option>
-              <option value="Closed">Closed</option>
-            </select>
+              onChange={setStatus}
+              size="sm"
+              variant="surface"
+              className="w-32 shrink-0"
+              triggerClassName="font-medium"
+              ariaLabel="Poll status"
+              options={[
+                { value: 'Active', label: 'Active' },
+                { value: 'Draft', label: 'Draft' },
+                { value: 'Closed', label: 'Closed' },
+              ]}
+            />
           )}
         </div>
 
@@ -280,35 +331,266 @@ export default function PollForm({
         </div>
       </div>
 
-      {/* B. Voting Settings */}
-      <div className="bg-white border border-border rounded-lg p-5 sm:p-6 space-y-4">
+      {/* B. Voting & Results Settings */}
+      <div className="bg-white border border-border rounded-lg p-5 sm:p-6 space-y-6">
         <div>
           <h3 className="font-display font-semibold text-lg text-ink">
             B. Voting &amp; Results Settings
           </h3>
           <p className="text-xs text-caption mt-0.5">
-            Controls voting behaviour and when percentages are shown to users.
+            Configure when voters see results, chart visibility thresholds, and closing schedule.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="flex items-start gap-3 p-3.5 rounded-md border border-border bg-surface cursor-pointer hover:border-brand-border transition-colors">
-            <input
-              type="checkbox"
-              checked={showResultsImmediately}
-              onChange={(e) => setShowResultsImmediately(e.target.checked)}
-              className="mt-1 h-4 w-4 accent-brand rounded"
-            />
-            <div>
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                <Eye className="w-4 h-4 text-brand" /> Show results immediately
-              </span>
-              <span className="block text-xs text-caption mt-0.5">
-                Display live vote percentages right after a user votes.
-              </span>
-            </div>
-          </label>
+        {/* 1. When Results Become Visible */}
+        <div className="space-y-3">
+          <div>
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <Eye className="w-4 h-4 text-brand" />
+              When should results be shown?
+            </label>
+            <p className="text-xs text-caption mt-0.5">
+              Choose whether readers see live percentages right after voting or later.
+            </p>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {[
+              {
+                value: 'immediate',
+                label: 'Show Immediately',
+                desc: 'Live results appear right after voting',
+              },
+              {
+                value: 'after_close',
+                label: 'After Closing Date',
+                desc: 'Hidden until the poll closes',
+              },
+              {
+                value: 'scheduled',
+                label: 'Scheduled Time',
+                desc: 'Reveal at a specific date & time',
+              },
+              {
+                value: 'never',
+                label: 'Never Show Results',
+                desc: 'Keep results private to admins only',
+              },
+            ].map((opt) => {
+              const active = resultsVisibility === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setResultsVisibility(opt.value)}
+                  className={`text-left p-3.5 rounded-md border transition-all ${
+                    active
+                      ? 'border-brand bg-brand-wash ring-1 ring-brand/20'
+                      : 'border-border bg-surface hover:border-brand-border'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-ink">{opt.label}</span>
+                    <span
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                        active ? 'border-brand bg-brand' : 'border-border bg-white'
+                      }`}
+                    >
+                      {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    </span>
+                  </div>
+                  <p className="text-xs text-caption mt-1">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {resultsVisibility === 'scheduled' && (
+            <div className="p-4 rounded-md bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-ink">
+                  Results Reveal Date &amp; Time <span className="text-accent">*</span>
+                </p>
+                <p className="text-[11px] text-caption mt-0.5">
+                  Voters will see a confirmation message until this timestamp is reached.
+                </p>
+              </div>
+              <DateTimePicker
+                mode="datetime"
+                value={resultsVisibleAt}
+                onChange={setResultsVisibleAt}
+                className="w-full sm:w-64 shrink-0"
+                placeholder="Select reveal date & time…"
+                ariaLabel="Results Reveal Date and Time"
+              />
+            </div>
+          )}
+
+          {resultsVisibility === 'after_close' && !closesAt && (
+            <p className="text-xs text-muted bg-surface border border-border rounded-md px-3.5 py-2.5">
+              Set a <strong>Poll Closing Date &amp; Time</strong> below, or manually mark the poll as Closed to reveal results.
+            </p>
+          )}
+
+          {resultsVisibility === 'never' && (
+            <p className="text-xs text-muted bg-surface border border-border rounded-md px-3.5 py-2.5">
+              Results, percentages, and charts will never be shown to public readers. Vote totals remain visible only in Admin.
+            </p>
+          )}
+        </div>
+
+        {/* 2. Chart Visibility & Minimum Votes Gate */}
+        {resultsVisibility !== 'never' && (
+        <div className="pt-5 border-t border-border space-y-3">
+          <div>
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <BarChart3 className="w-4 h-4 text-brand" />
+              Minimum Votes to Show Charts
+            </label>
+            <p className="text-xs text-caption mt-0.5">
+              Prevent early percentages from skewing opinion, show charts right away, or disable charts completely.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {[
+              {
+                value: 'always',
+                label: 'Show from Start',
+                desc: 'Charts visible with 0+ votes',
+                icon: BarChart3,
+              },
+              {
+                value: 'threshold',
+                label: 'Minimum Vote Gate',
+                desc: 'Unlock after enough votes (default 10)',
+                icon: Lock,
+              },
+              {
+                value: 'disabled',
+                label: 'Disable Charts',
+                desc: 'Hide charts & percentages from readers',
+                icon: EyeOff,
+              },
+            ].map((opt) => {
+              const active = chartMode === opt.value;
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setChartMode(opt.value);
+                    if (
+                      opt.value === 'threshold' &&
+                      (!minVotesToShowCharts || Number(minVotesToShowCharts) < 1)
+                    ) {
+                      setMinVotesToShowCharts('10');
+                    }
+                  }}
+                  className={`text-left p-3.5 rounded-md border transition-all ${
+                    active
+                      ? 'border-brand bg-brand-wash ring-1 ring-brand/20'
+                      : 'border-border bg-surface hover:border-brand-border'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+                      <Icon className={`w-3.5 h-3.5 ${active ? 'text-brand' : 'text-caption'}`} />
+                      {opt.label}
+                    </span>
+                    <span
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                        active ? 'border-brand bg-brand' : 'border-border bg-white'
+                      }`}
+                    >
+                      {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    </span>
+                  </div>
+                  <p className="text-xs text-caption mt-1">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {chartMode === 'threshold' && (
+            <div className="p-4 rounded-md bg-surface border border-border space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-ink">
+                    Votes needed before charts appear
+                  </p>
+                  <p className="text-[11px] text-caption mt-0.5">
+                    Charts stay hidden to public readers until{' '}
+                    <strong className="text-ink">{minVotesToShowCharts || 10}</strong> votes are recorded.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMinVotesToShowCharts((v) =>
+                        String(Math.max(1, (parseInt(v, 10) || 10) - 5))
+                      )
+                    }
+                    className="w-9 h-9 rounded-md border border-border bg-white text-ink font-semibold hover:border-brand transition-colors"
+                    aria-label="Decrease minimum votes"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    value={minVotesToShowCharts}
+                    onChange={(e) => setMinVotesToShowCharts(e.target.value)}
+                    className="w-20 h-9 px-2.5 rounded-md border border-border bg-white text-sm font-semibold text-center text-ink focus:outline-none focus:border-brand tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMinVotesToShowCharts((v) =>
+                        String((parseInt(v, 10) || 10) + 5)
+                      )
+                    }
+                    className="w-9 h-9 rounded-md border border-border bg-white text-ink font-semibold hover:border-brand transition-colors"
+                    aria-label="Increase minimum votes"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-caption mr-1">Quick presets:</span>
+                {[5, 10, 25, 50, 100].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setMinVotesToShowCharts(String(preset))}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                      Number(minVotesToShowCharts) === preset
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-white text-muted border-border hover:border-brand hover:text-brand'
+                    }`}
+                  >
+                    {preset} votes
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {chartMode === 'disabled' && (
+            <p className="text-xs text-muted bg-surface border border-border rounded-md px-3.5 py-2.5">
+              Graphical charts, percentages, and trend analytics are hidden from readers. Full counts remain visible in Admin.
+            </p>
+          )}
+        </div>
+        )}
+
+        {/* 3. Voter Editing & Closing Schedule */}
+        <div className="pt-5 border-t border-border grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <label className="flex items-start gap-3 p-3.5 rounded-md border border-border bg-surface cursor-pointer hover:border-brand-border transition-colors">
             <input
               type="checkbox"
@@ -321,73 +603,27 @@ export default function PollForm({
                 <Edit3 className="w-4 h-4 text-brand" /> Allow users to edit answers
               </span>
               <span className="block text-xs text-caption mt-0.5">
-                Voters can change their choice before the poll closes.
+                Voters can switch their choice before the poll closes (tracked in Switch Flow analytics).
               </span>
             </div>
           </label>
-        </div>
 
-        <div>
-          <label className="flex items-center gap-1.5 text-sm font-semibold text-ink mb-2">
-            <Clock className="w-4 h-4 text-brand" /> Poll Closing Date &amp; Time
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="datetime-local"
-              value={closesAt}
-              onChange={(e) => setClosesAt(e.target.value)}
-              className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-            />
-            {closesAt && (
-              <button
-                type="button"
-                onClick={() => setClosesAt('')}
-                className="px-3 py-2 text-xs font-medium text-muted hover:text-ink bg-surface rounded-sm"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <p className="text-xs text-caption mt-1">
-            Leave blank if the poll stays open indefinitely.
-          </p>
-        </div>
-
-        {/* Minimum Votes to Show Charts */}
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <label className="text-sm font-semibold text-ink">
-              Minimum Votes to Show Charts
+          <div>
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-ink mb-2">
+              <Clock className="w-4 h-4 text-brand" /> Poll Closing Date &amp; Time
             </label>
-            <div className="relative group">
-              <Info className="w-4 h-4 text-caption cursor-help" />
-              <div className="hidden group-hover:block absolute left-0 bottom-full mb-2 w-72 p-3 rounded-md bg-ink text-white text-xs leading-relaxed z-50">
-                Set the minimum number of votes required before displaying poll charts and graphical results to registered, logged-in users. Leave empty or set to 0 to display charts from the beginning.
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              min="0"
-              value={minVotesToShowCharts}
-              onChange={(e) => setMinVotesToShowCharts(e.target.value)}
-              placeholder="Leave empty to show charts from the beginning"
-              className="w-72 px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
+            <DateTimePicker
+              mode="datetime"
+              value={closesAt}
+              onChange={setClosesAt}
+              className="w-full"
+              placeholder="Leave blank to stay open…"
+              ariaLabel="Poll Closing Date and Time"
             />
-            {minVotesToShowCharts !== '' && (
-              <button
-                type="button"
-                onClick={() => setMinVotesToShowCharts('')}
-                className="px-3 py-2 text-xs font-medium text-muted hover:text-ink bg-surface rounded-sm"
-              >
-                Clear
-              </button>
-            )}
+            <p className="text-xs text-caption mt-1">
+              Optional deadline after which voting locks.
+            </p>
           </div>
-          <p className="text-xs text-caption mt-1">
-            Leave empty to show charts from the beginning.
-          </p>
         </div>
       </div>
 
@@ -431,17 +667,16 @@ export default function PollForm({
               <label className="block text-sm font-semibold text-ink mb-2">
                 Select Correct Option
               </label>
-              <select
+              <CustomSelect
                 value={correctOptionIndex}
-                onChange={(e) => setCorrectOptionIndex(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-              >
-                {options.map((opt, idx) => (
-                  <option key={idx} value={idx}>
-                    {idx + 1}. {opt.text.trim() || `(Option ${idx + 1})`}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setCorrectOptionIndex(Number(val))}
+                className="w-full"
+                ariaLabel="Select Correct Option"
+                options={options.map((opt, idx) => ({
+                  value: idx,
+                  label: `${idx + 1}. ${opt.text.trim() || `(Option ${idx + 1})`}`,
+                }))}
+              />
             </div>
 
             {revealMode === 'scheduled' && (
@@ -449,11 +684,13 @@ export default function PollForm({
                 <label className="block text-sm font-semibold text-ink mb-2">
                   Reveal Date &amp; Time <span className="text-accent">*</span>
                 </label>
-                <input
-                  type="datetime-local"
+                <DateTimePicker
+                  mode="datetime"
                   value={revealAt}
-                  onChange={(e) => setRevealAt(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
+                  onChange={setRevealAt}
+                  className="w-full"
+                  placeholder="Select reveal date & time…"
+                  ariaLabel="Reveal Date and Time"
                 />
               </div>
             )}
@@ -461,94 +698,95 @@ export default function PollForm({
         )}
       </div>
 
-      {/* D. Link to Event */}
+      {/* D. Link to Events */}
       {!compact && (
         <div className="bg-white border border-border rounded-lg p-5 sm:p-6 space-y-4">
-          <div>
-            <h3 className="font-display font-semibold text-lg text-ink flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-brand" />
-              D. Link to Event
-            </h3>
-            <p className="text-xs text-caption mt-0.5">
-              Optionally associate this poll with a scheduled event.
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-display font-semibold text-lg text-ink flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-brand" />
+                D. Link to Events
+              </h3>
+              <p className="text-xs text-caption mt-0.5">
+                Optionally associate this poll with one or more scheduled events (shown as timeline markers in Insights).
+              </p>
+            </div>
+            {selectedEvents.length > 0 && (
+              <span className="px-2.5 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold shrink-0">
+                {selectedEvents.length} linked
+              </span>
+            )}
           </div>
 
-          {selectedEvent ? (
-            /* Linked event card */
-            <div className="flex items-center justify-between gap-4 p-4 rounded-md border border-brand-border bg-brand-wash/40">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-sm bg-brand-wash flex items-center justify-center shrink-0">
-                  <Calendar className="w-5 h-5 text-brand" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display font-semibold text-base text-ink truncate">
-                    {selectedEvent.name}
-                  </p>
-                  {selectedEvent.eventDate && (
-                    <p className="text-xs text-caption mt-0.5">
-                      {new Date(selectedEvent.eventDate).toLocaleDateString(undefined, {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}{' '}
-                      &bull;{' '}
-                      {new Date(selectedEvent.eventDate).toLocaleTimeString(undefined, {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
+          {selectedEvents.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {selectedEvents.map((ev) => (
+                <div
+                  key={ev._id}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-brand-border bg-brand-wash/50 text-xs"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <span className="font-semibold text-ink">{ev.name}</span>
+                  {ev.eventDate && (
+                    <span className="text-caption">
+                      ({new Date(ev.eventDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })})
+                    </span>
                   )}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setSelectedEvent(null); setEventSearch(''); }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white border border-border text-xs font-semibold text-muted hover:text-ink shrink-0"
-              >
-                <Unlink className="w-3.5 h-3.5" /> Unlink
-              </button>
-            </div>
-          ) : (
-            /* Event search */
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={eventSearch}
-                  onChange={(e) => setEventSearch(e.target.value)}
-                  placeholder="Search events by name…"
-                  className="w-full pl-10 pr-9 py-2.5 rounded-md border border-border bg-surface text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand focus:bg-white"
-                />
-                {eventSearch && (
                   <button
                     type="button"
-                    onClick={() => setEventSearch('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-caption hover:text-ink"
+                    onClick={() => toggleEventSelection(ev)}
+                    className="p-0.5 rounded hover:bg-white text-muted hover:text-ink transition-colors"
+                    title={`Unlink ${ev.name}`}
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                )}
-              </div>
+                </div>
+              ))}
+            </div>
+          )}
 
-              {allEvents.length === 0 ? (
-                <p className="text-xs text-caption px-1 py-2">
-                  No events found. Create events in the Events tab first.
-                </p>
-              ) : filteredEvents.length === 0 ? (
-                <p className="text-xs text-caption px-1 py-2">
-                  No events match &ldquo;{eventSearch}&rdquo;.
-                </p>
-              ) : (
-                <div className="max-h-48 overflow-y-auto border border-border rounded-md divide-y divide-border">
-                  {filteredEvents.map((ev) => (
+          {/* Event search & multi-select toggle list */}
+          <div className="space-y-2">
+            <div className="relative">
+              <Search className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={eventSearch}
+                onChange={(e) => setEventSearch(e.target.value)}
+                placeholder="Search events by name to add or remove…"
+                className="w-full pl-10 pr-9 py-2.5 rounded-md border border-border bg-surface text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand focus:bg-white"
+              />
+              {eventSearch && (
+                <button
+                  type="button"
+                  onClick={() => setEventSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-caption hover:text-ink"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {allEvents.length === 0 ? (
+              <p className="text-xs text-caption px-1 py-2">
+                No events found. Create events in the Events tab first.
+              </p>
+            ) : filteredEvents.length === 0 ? (
+              <p className="text-xs text-caption px-1 py-2">
+                No events match &ldquo;{eventSearch}&rdquo;.
+              </p>
+            ) : (
+              <div className="max-h-52 overflow-y-auto border border-border rounded-md divide-y divide-border">
+                {filteredEvents.map((ev) => {
+                  const isLinked = selectedEventIdSet.has(String(ev._id));
+                  return (
                     <button
                       key={ev._id}
                       type="button"
-                      onClick={() => { setSelectedEvent(ev); setEventSearch(''); }}
-                      className="w-full text-left px-4 py-3 hover:bg-brand-wash/40 transition-colors flex items-center justify-between gap-3"
+                      onClick={() => toggleEventSelection(ev)}
+                      className={`w-full text-left px-4 py-3 transition-colors flex items-center justify-between gap-3 ${
+                        isLinked ? 'bg-brand-wash/40 hover:bg-brand-wash/60' : 'hover:bg-surface'
+                      }`}
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink truncate">
@@ -567,15 +805,21 @@ export default function PollForm({
                           })}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-brand-wash text-brand-dark text-[11px] font-semibold shrink-0">
-                        Link
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${
+                          isLinked
+                            ? 'bg-brand text-white'
+                            : 'bg-brand-wash text-brand-dark'
+                        }`}
+                      >
+                        {isLinked ? 'Linked ✓' : '+ Link'}
                       </span>
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

@@ -18,6 +18,10 @@
   --radius-lg: 20px;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
   color: var(--ink);
@@ -91,6 +95,150 @@ h1, h2, h3, .font-display {
 .tiptap-editor .ProseMirror a {
   color: #6C63F5;
   text-decoration: underline;
+}
+
+/* Public article rich-text rendering (.prose-article) */
+.prose-article {
+  color: #0F0D1E;
+  font-size: 1rem;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.prose-article > *:first-child {
+  margin-top: 0;
+}
+
+.prose-article > *:last-child {
+  margin-bottom: 0;
+}
+
+.prose-article h2 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0F0D1E;
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+  line-height: 1.25;
+}
+
+.prose-article h3 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #0F0D1E;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.3;
+}
+
+.prose-article h4 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0F0D1E;
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
+  line-height: 1.35;
+}
+
+.prose-article p {
+  margin-bottom: 0.85rem;
+}
+
+.prose-article strong,
+.prose-article b {
+  font-weight: 700;
+  color: #0F0D1E;
+}
+
+.prose-article em,
+.prose-article i {
+  font-style: italic;
+}
+
+.prose-article u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose-article s {
+  text-decoration: line-through;
+}
+
+.prose-article ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.prose-article ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.prose-article li {
+  margin-bottom: 0.35rem;
+}
+
+.prose-article li > p {
+  margin-bottom: 0.25rem;
+}
+
+.prose-article blockquote {
+  border-left: 3px solid #6C63F5;
+  background-color: #F8F8FC;
+  padding: 0.75rem 1.1rem;
+  border-radius: 0 8px 8px 0;
+  color: #4A4670;
+  margin: 1rem 0;
+}
+
+.prose-article blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-article a {
+  color: #6C63F5;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 150ms ease;
+}
+
+.prose-article a:hover {
+  color: #5149D6;
+}
+
+.prose-article hr {
+  border: 0;
+  border-top: 1px solid #E8E7F0;
+  margin: 1.25rem 0;
+}
+
+.prose-article code {
+  background-color: #F1F0FE;
+  color: #5149D6;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  font-size: 0.875em;
+}
+
+.prose-article pre {
+  background-color: #0F0D1E;
+  color: #F8F8FC;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.prose-article pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
 }
 
 @keyframes slideFadeIn {

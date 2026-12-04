@@ -14,15 +14,19 @@ export default function PublicLayout({ children }) {
     api.categories
       .list({ activeOnly: 'true' })
       .then((data) => setCategories(Array.isArray(data) ? data : data.items || []))
-      .catch(() => {});
+      .catch(() => { });
 
-    api.events
-      .list({ hasPolls: 'true', page: 1, limit: 1 })
-      .then((res) => {
-        const items = res.items || res || [];
-        if (items.length > 0) setFeaturedEvent(items[0]);
-      })
-      .catch(() => {});
+    Promise.all([
+      api.siteConfig.getHomepage().catch(() => null),
+      api.events.list({ hasPolls: 'true', page: 1, limit: 1 }).catch(() => null),
+    ]).then(([cfg, evRes]) => {
+      if (cfg?.highlightedEvent) {
+        setFeaturedEvent(cfg.highlightedEvent);
+        return;
+      }
+      const items = evRes?.items || evRes || [];
+      if (Array.isArray(items) && items.length > 0) setFeaturedEvent(items[0]);
+    });
   }, []);
 
   return (
@@ -35,16 +39,15 @@ export default function PublicLayout({ children }) {
               <BrandLogo />
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1 overflow-x-auto">
+            <nav className="hidden md:flex items-center gap-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {categories.map((cat) => (
                 <NavLink
                   key={cat._id}
                   to={`/category/${cat.slug}`}
                   className={({ isActive }) =>
-                    `px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-                      isActive
-                        ? 'bg-brand text-white'
-                        : 'text-ink hover:text-brand hover:bg-surface'
+                    `px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${isActive
+                      ? 'bg-brand text-white'
+                      : 'text-ink hover:text-brand hover:bg-surface'
                     }`
                   }
                 >
@@ -54,9 +57,9 @@ export default function PublicLayout({ children }) {
               {featuredEvent && (
                 <Link
                   to={`/event/${featuredEvent.slug}`}
-                  className="px-4 py-1.5 rounded-full bg-accent/15 text-ink text-xs font-bold whitespace-nowrap hover:bg-accent/25 transition-colors ml-1"
+                  className="px-4 py-2 rounded-full bg-accent/15 text-ink text-xs font-bold whitespace-nowrap hover:bg-accent/25 transition-colors ml-1"
                 >
-                  {featuredEvent.name}
+                  {featuredEvent.customTitle || featuredEvent.name}
                 </Link>
               )}
             </nav>
@@ -93,13 +96,12 @@ export default function PublicLayout({ children }) {
 
           {/* Mobile category strip */}
           {categories.length > 0 && (
-            <div className="md:hidden pb-3 flex items-center gap-1.5 overflow-x-auto">
+            <div className="md:hidden pb-3 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <NavLink
                 to="/"
                 end
                 className={({ isActive }) =>
-                  `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
-                    isActive ? 'bg-brand text-white' : 'bg-surface text-muted'
+                  `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${isActive ? 'bg-brand text-white' : 'bg-surface text-muted'
                   }`
                 }
               >
@@ -110,8 +112,7 @@ export default function PublicLayout({ children }) {
                   key={cat._id}
                   to={`/category/${cat.slug}`}
                   className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
-                      isActive ? 'bg-brand text-white' : 'bg-surface text-muted'
+                    `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${isActive ? 'bg-brand text-white' : 'bg-surface text-muted'
                     }`
                   }
                 >

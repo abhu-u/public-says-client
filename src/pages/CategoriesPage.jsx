@@ -15,6 +15,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import ModalPortal from '../components/ModalPortal';
 import {
   GripVertical,
   Plus,
@@ -74,6 +75,8 @@ function LinkArticlesModal({ category, onClose }) {
   }, [search]);
 
   // Search articles by title (paginated, all categories so admin can reassign)
+  const effectiveSearchLimit = search.trim() ? 100 : MODAL_LIMIT;
+
   useEffect(() => {
     if (!search.trim()) {
       setResults([]);
@@ -83,7 +86,11 @@ function LinkArticlesModal({ category, onClose }) {
     }
     const timer = setTimeout(() => {
       api.articles
-        .list({ search: search.trim(), page: searchPage, limit: MODAL_LIMIT })
+        .list({
+          search: search.trim(),
+          page: searchPage,
+          limit: effectiveSearchLimit,
+        })
         .then((res) => {
           setResults(res.items || []);
           setSearchTotal(res.total || 0);
@@ -94,11 +101,17 @@ function LinkArticlesModal({ category, onClose }) {
     return () => clearTimeout(timer);
   }, [search, searchPage]);
 
-  const isLinked = (articleId) =>
-    linked.some((a) => a._id === articleId);
+  const isLinked = (art) => {
+    const artId = typeof art === 'object' ? art._id : art;
+    if (typeof art === 'object' && art.categoryId) {
+      const catId = typeof art.categoryId === 'object' ? art.categoryId._id : art.categoryId;
+      if (String(catId) === String(category._id)) return true;
+    }
+    return linked.some((a) => a._id === artId);
+  };
 
   const handleLink = async (article) => {
-    if (isLinked(article._id)) return;
+    if (isLinked(article)) return;
     setLinking(article._id);
     try {
       const updated = await api.articles.update(article._id, {
@@ -182,10 +195,11 @@ function LinkArticlesModal({ category, onClose }) {
   );
 
   // Filter out already-linked articles from search results
-  const filteredResults = results.filter((r) => !isLinked(r._id));
+  const filteredResults = results.filter((r) => !isLinked(r));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
       <div className="bg-white border border-border rounded-lg max-w-xl w-full max-h-[88vh] flex flex-col">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-border shrink-0">
@@ -256,7 +270,7 @@ function LinkArticlesModal({ category, onClose }) {
                     page={searchPage}
                     totalPages={searchTotalPages}
                     total={searchTotal}
-                    limit={MODAL_LIMIT}
+                    limit={effectiveSearchLimit}
                     onPageChange={setSearchPage}
                     compact
                     itemLabel="results"
@@ -324,6 +338,7 @@ function LinkArticlesModal({ category, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -626,7 +641,8 @@ export default function CategoriesPage() {
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
           <div className="bg-white border border-border rounded-lg max-w-md w-full p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display font-bold text-xl text-ink">
@@ -701,6 +717,7 @@ export default function CategoriesPage() {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Link Articles Modal */}

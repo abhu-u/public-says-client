@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import Pagination from '../components/Pagination';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
+import CustomSelect from '../components/CustomSelect';
 
 const LIMIT = 12;
 
@@ -25,6 +26,8 @@ export default function PublicEventsListPage() {
       .catch(() => {});
   }, []);
 
+  const effectiveLimit = search.trim() ? 100 : LIMIT;
+
   useEffect(() => {
     setPage(1);
   }, [search, categoryId]);
@@ -35,9 +38,9 @@ export default function PublicEventsListPage() {
       setLoading(true);
       try {
         const res = await api.events.list({
-          sort: 'latest',
+          sort: 'upcoming',
           page,
-          limit: LIMIT,
+          limit: effectiveLimit,
           search: search.trim(),
           categoryId,
         });
@@ -70,7 +73,7 @@ export default function PublicEventsListPage() {
               All Events
             </h1>
             <p className="text-sm text-muted mt-1">
-              Browse all upcoming and recent events with community polls, latest first.
+              Browse upcoming events in chronological order first, followed by past events.
             </p>
           </div>
           <span className="px-3.5 py-1.5 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold shrink-0">
@@ -86,24 +89,24 @@ export default function PublicEventsListPage() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search events…"
                 className="w-full pl-10 pr-4 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
               />
             </div>
 
-            <select
+            <CustomSelect
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
-            >
-              <option value="">All Categories</option>
-              {categories.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={setCategoryId}
+              ariaLabel="Filter events by category"
+              options={[
+                { value: '', label: 'All Categories' },
+                ...categories.map((c) => ({ value: c._id, label: c.name })),
+              ]}
+            />
           </div>
 
           {hasFilters && (
@@ -124,8 +127,27 @@ export default function PublicEventsListPage() {
 
         {/* Events Grid */}
         {loading ? (
-          <div className="bg-surface border border-border rounded-lg p-12 text-center text-sm text-caption">
-            Loading events…
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 animate-pulse">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-border rounded-lg overflow-hidden"
+              >
+                <div className="h-40 bg-slate-200/80 w-full" />
+                <div className="p-4 space-y-2.5">
+                  <div className="flex gap-1.5">
+                    <div className="h-4 w-16 rounded-full bg-slate-200/80" />
+                    <div className="h-4 w-12 rounded-full bg-slate-200/70" />
+                  </div>
+                  <div className="h-5 w-5/6 rounded bg-slate-200/80" />
+                  <div className="h-3.5 w-full rounded bg-slate-200/70" />
+                </div>
+                <div className="px-4 py-3 border-t border-border flex justify-between">
+                  <div className="h-3 w-24 rounded bg-slate-200/70" />
+                  <div className="h-3 w-14 rounded bg-slate-200/70" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : events.length === 0 ? (
           <div className="bg-surface border border-border rounded-lg p-12 text-center space-y-2">
@@ -139,6 +161,7 @@ export default function PublicEventsListPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {events.map((ev) => {
               const pollsCount = ev.polls?.length || 0;
+              const isUpcoming = new Date(ev.endDate || ev.eventDate) >= new Date();
               return (
                 <Link
                   key={ev._id}
@@ -151,6 +174,8 @@ export default function PublicEventsListPage() {
                         <img
                           src={ev.heroImage}
                           alt={ev.customTitle || ev.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -162,6 +187,11 @@ export default function PublicEventsListPage() {
 
                     <div className="p-4 space-y-2">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {isUpcoming && (
+                          <span className="px-2 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold">
+                            Upcoming
+                          </span>
+                        )}
                         {ev.categoryIds?.map((cat) => (
                           <span
                             key={cat._id}
@@ -177,12 +207,12 @@ export default function PublicEventsListPage() {
                         )}
                       </div>
 
-                      <h2 className="font-display font-bold text-base text-ink group-hover:text-brand transition-colors line-clamp-2">
+                      <h2 className="font-display font-bold text-base text-ink group-hover:text-brand transition-colors line-clamp-3">
                         {ev.customTitle || ev.name}
                       </h2>
 
                       {ev.description && (
-                        <p className="text-xs text-muted line-clamp-2">{ev.description}</p>
+                        <p className="text-xs text-muted line-clamp-3">{ev.description}</p>
                       )}
                     </div>
                   </div>
@@ -216,7 +246,7 @@ export default function PublicEventsListPage() {
           page={page}
           totalPages={totalPages}
           total={total}
-          limit={LIMIT}
+          limit={effectiveLimit}
           onPageChange={setPage}
           itemLabel="events"
         />

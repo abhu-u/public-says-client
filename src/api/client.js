@@ -74,6 +74,8 @@ export const api = {
     get: (id) => request(`/polls/${id}?admin=true`),
     getPublic: (id, voterKey = '') =>
       request(`/polls/${id}${voterKey ? `?voterKey=${encodeURIComponent(voterKey)}` : ''}`),
+    analytics: (id, isAdmin = false) =>
+      request(`/polls/${id}/analytics${isAdmin ? '?admin=true' : ''}`),
     vote: (id, body) =>
       request(`/polls/${id}/vote`, { method: 'POST', body: JSON.stringify(body) }),
     create: (body) => request('/polls', { method: 'POST', body: JSON.stringify(body) }),
@@ -121,6 +123,7 @@ export const api = {
 
   siteConfig: {
     getHomepage: () => request('/site-config/homepage'),
+    getHomepageAdmin: () => request('/site-config/homepage?admin=true'),
     updateHomepage: (body) =>
       request('/site-config/homepage', { method: 'PUT', body: JSON.stringify(body) }),
   },

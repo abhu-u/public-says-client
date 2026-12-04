@@ -9,11 +9,15 @@ import {
   ChevronUp,
   FileText,
   ArrowRight,
+  TrendingUp,
+  X,
 } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import PollAnalyticsSection from '../components/PollAnalyticsSection';
+import ModalPortal from '../components/ModalPortal';
 
 function EventPollCard({ initialPoll, onVoted }) {
   const { user, openAuthModal } = useAuth();
@@ -22,6 +26,7 @@ function EventPollCard({ initialPoll, onVoted }) {
   const [selectedId, setSelectedId] = useState(initialPoll.userVoteOptionId || '');
   const [voting, setVoting] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(false);
 
   useEffect(() => {
     setPoll(initialPoll);
@@ -36,6 +41,8 @@ function EventPollCard({ initialPoll, onVoted }) {
       const merged = {
         ...poll,
         totalVotes: total,
+        resultsVisible: updated.resultsVisible,
+        resultsHidden: updated.resultsHidden,
         chartsVisible: updated.chartsVisible,
         chartsHidden: updated.chartsHidden,
         userVoteOptionId: updated.userVoteOptionId,
@@ -68,6 +75,7 @@ function EventPollCard({ initialPoll, onVoted }) {
   const isClosed =
     poll.status !== 'Active' ||
     (poll.votingSettings?.closesAt && new Date() > new Date(poll.votingSettings.closesAt));
+  const canShowInsights = (hasVoted || isClosed) && !poll.resultsHidden && !poll.chartsHidden;
   const linkedArticles =
     poll.linkedArticles?.length > 0
       ? poll.linkedArticles
@@ -134,11 +142,27 @@ function EventPollCard({ initialPoll, onVoted }) {
               {voting ? 'Submitting…' : 'Submit Vote'}
             </button>
           </form>
+        ) : poll.resultsHidden ? (
+          <div className="p-3.5 rounded-md bg-surface border border-border flex items-center gap-2 text-xs text-muted">
+            <Clock className="w-4 h-4 text-brand shrink-0" />
+            <span>
+              {poll.votingSettings?.resultsVisibility === 'never'
+                ? 'Results for this poll are kept private.'
+                : poll.votingSettings?.resultsVisibility === 'scheduled' &&
+                    poll.votingSettings?.resultsVisibleAt
+                  ? `Vote saved! Results will be shown on ${new Date(
+                      poll.votingSettings.resultsVisibleAt
+                    ).toLocaleString()}.`
+                  : 'Vote saved! Results will be displayed once the poll closes.'}
+            </span>
+          </div>
         ) : poll.chartsHidden ? (
           <div className="p-3.5 rounded-md bg-surface border border-border flex items-center gap-2 text-xs text-muted">
             <Lock className="w-4 h-4 text-brand shrink-0" />
             <span>
-              Results hidden until {poll.votingSettings?.minVotesToShowCharts} votes are reached.
+              {poll.votingSettings?.chartsDisabled
+                ? 'Graphical results are disabled for this poll.'
+                : `Results hidden until ${poll.votingSettings?.minVotesToShowCharts} votes are reached.`}
             </span>
           </div>
         ) : (
@@ -163,11 +187,76 @@ function EventPollCard({ initialPoll, onVoted }) {
               );
             })}
             <p className="text-[11px] text-caption pt-1">
-              Total votes: {poll.totalVotes ?? 0} · Non-scientific poll
+              Total votes: {poll.totalVotes ?? 0}
             </p>
           </div>
         )}
+
+        {/* Poll Insights trigger / unlock hint */}
+        {canShowInsights ? (
+          <button
+            type="button"
+            onClick={() => setInsightsOpen(true)}
+            className="w-full flex items-center justify-between gap-3 p-3 rounded-lg bg-brand-wash/75 border border-brand-border hover:border-brand transition-colors text-left group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-md bg-brand text-white flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-ink">View Poll Insights</p>
+                <p className="text-[11px] text-muted truncate">
+                  Trend lines, switch flow &amp; event timeline
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-brand shrink-0">Open &rarr;</span>
+          </button>
+        ) : (
+          !hasVoted &&
+          !isClosed &&
+          !poll.resultsHidden &&
+          !poll.chartsHidden && (
+            <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-brand-wash/40 border border-brand-border/70">
+              <TrendingUp className="w-4 h-4 text-brand shrink-0" />
+              <p className="text-[11px] text-muted">
+                Vote above to unlock <strong className="text-ink">Poll Insights</strong> (trends, switch flow &amp; event markers)
+              </p>
+            </div>
+          )
+        )}
       </div>
+
+      {/* Poll Insights Modal */}
+      {insightsOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+            <div className="bg-surface border border-border rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
+              <div className="sticky top-0 z-10 bg-white border-b border-border px-5 py-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
+                    Poll Insights
+                  </p>
+                  <h3 className="font-display font-bold text-base sm:text-lg text-ink truncate">
+                    {poll.question}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInsightsOpen(false)}
+                  className="p-2 rounded-md text-muted hover:text-ink hover:bg-surface transition-colors shrink-0"
+                  aria-label="Close insights"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-4 sm:p-6">
+                <PollAnalyticsSection pollId={poll._id} refreshKey={poll.totalVotes ?? 0} />
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Expandable View Details Dropdown for Linked Articles */}
       {linkedArticles.length > 0 && (
@@ -233,8 +322,34 @@ export default function PublicEventPage() {
   if (loading) {
     return (
       <PublicLayout>
-        <div className="bg-surface border border-border rounded-lg p-12 text-center text-sm text-caption">
-          Loading event…
+        <div className="space-y-8 animate-pulse">
+          <div className="bg-white border border-border rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
+              <div className="h-5 w-24 rounded-full bg-slate-200/80" />
+              <div className="h-9 w-3/4 rounded bg-slate-200/80" />
+              <div className="h-4 w-full rounded bg-slate-200/70" />
+              <div className="h-4 w-2/3 rounded bg-slate-200/70" />
+              <div className="h-3.5 w-40 rounded bg-slate-200/70" />
+            </div>
+            <div className="lg:col-span-5 h-56 sm:h-72 bg-slate-200/80" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {Array.from({ length: 2 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-border rounded-lg p-5 sm:p-6 space-y-4"
+              >
+                <div className="h-5 w-20 rounded-full bg-slate-200/80" />
+                <div className="h-6 w-full rounded bg-slate-200/80" />
+                <div className="space-y-2">
+                  <div className="h-10 w-full rounded-md bg-slate-200/70" />
+                  <div className="h-10 w-full rounded-md bg-slate-200/70" />
+                  <div className="h-10 w-full rounded-md bg-slate-200/70" />
+                </div>
+                <div className="h-10 w-full rounded-md bg-slate-200/80" />
+              </div>
+            ))}
+          </div>
         </div>
       </PublicLayout>
     );

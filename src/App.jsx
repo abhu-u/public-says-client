@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './components/ToastContext';
 import { AuthProvider } from './components/AuthContext';
 import AuthModal from './components/AuthModal';
@@ -19,6 +20,23 @@ import PublicEventPage from './pages/PublicEventPage';
 import PublicEventsListPage from './pages/PublicEventsListPage';
 import ProfilePage from './pages/ProfilePage';
 import EmbedPollPage from './pages/EmbedPollPage';
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
+
+  return null;
+}
 
 function AdminRoutes() {
   return (
@@ -46,6 +64,7 @@ export default function App() {
     <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <Routes>
             {/* Public Site */}
             <Route path="/" element={<PublicHomePage />} />
