@@ -1,0 +1,194 @@
+const API_BASE = '/api';
+
+async function request(path, options = {}) {
+  const token = localStorage.getItem('public_says_token');
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+export const api = {
+  dashboard: () => request('/dashboard'),
+
+  categories: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/categories${query ? `?${query}` : ''}`);
+    },
+    bySlug: (slug) => request(`/categories/by-slug/${slug}`),
+    create: (body) => request('/categories', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/categories/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id, force = false) =>
+      request(`/categories/${id}${force ? '?force=true' : ''}`, { method: 'DELETE' }),
+    reorder: (orderedIds) =>
+      request('/categories/reorder', {
+        method: 'PATCH',
+        body: JSON.stringify({ orderedIds }),
+      }),
+  },
+
+  articles: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/articles${query ? `?${query}` : ''}`);
+    },
+    tags: () => request('/articles/tags'),
+    get: (id) => request(`/articles/${id}`),
+    bySlug: (slug) => request(`/articles/by-slug/${slug}`),
+    create: (body) => request('/articles', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/articles/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/articles/${id}`, { method: 'DELETE' }),
+  },
+
+  polls: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/polls${query ? `?${query}` : ''}`);
+    },
+    get: (id) => request(`/polls/${id}?admin=true`),
+    getPublic: (id, voterKey = '') =>
+      request(`/polls/${id}${voterKey ? `?voterKey=${encodeURIComponent(voterKey)}` : ''}`),
+    vote: (id, body) =>
+      request(`/polls/${id}/vote`, { method: 'POST', body: JSON.stringify(body) }),
+    create: (body) => request('/polls', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/polls/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/polls/${id}`, { method: 'DELETE' }),
+  },
+
+  events: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/events${query ? `?${query}` : ''}`);
+    },
+    bySlug: (slug) => request(`/events/by-slug/${slug}`),
+    create: (body) => request('/events', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/events/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/events/${id}`, { method: 'DELETE' }),
+  },
+
+  sponsorships: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/sponsorships${query ? `?${query}` : ''}`);
+    },
+    public: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/sponsorships/public${query ? `?${query}` : ''}`);
+    },
+    create: (body) => request('/sponsorships', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) =>
+      request(`/sponsorships/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/sponsorships/${id}`, { method: 'DELETE' }),
+  },
+
+  siteConfig: {
+    getHomepage: () => request('/site-config/homepage'),
+    updateHomepage: (body) =>
+      request('/site-config/homepage', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  moderation: {
+    listBlacklist: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/moderation/blacklist${query ? `?${query}` : ''}`);
+    },
+    addBlacklistWord: (body) =>
+      request('/moderation/blacklist', { method: 'POST', body: JSON.stringify(body) }),
+    loadPresetWords: () =>
+      request('/moderation/blacklist/presets', { method: 'POST' }),
+    removeBlacklistWord: (id) =>
+      request(`/moderation/blacklist/${id}`, { method: 'DELETE' }),
+
+    listModeratedComments: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/moderation/comments${query ? `?${query}` : ''}`);
+    },
+    listArticleComments: (articleId) =>
+      request(`/moderation/articles/${articleId}/comments`),
+    postArticleComment: (articleId, body) =>
+      request(`/moderation/articles/${articleId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    removeComment: (id, adminName = 'Admin') =>
+      request(`/moderation/comments/${id}/remove`, {
+        method: 'PATCH',
+        body: JSON.stringify({ adminName }),
+      }),
+    deleteModerationRecord: (id) =>
+      request(`/moderation/comments/${id}`, { method: 'DELETE' }),
+    reportAbuse: (body) =>
+      request('/moderation/report', { method: 'POST', body: JSON.stringify(body) }),
+    listReports: () => request('/moderation/reports'),
+    updateReportStatus: (id, status) =>
+      request(`/moderation/reports/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+  },
+
+  auth: {
+    requestOtp: (phone) =>
+      request('/auth/request-otp', { method: 'POST', body: JSON.stringify({ phone }) }),
+    verifyOtp: (body) =>
+      request('/auth/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
+    social: (body) =>
+      request('/auth/social', { method: 'POST', body: JSON.stringify(body) }),
+    me: () => request('/auth/me'),
+    updateMe: (body) =>
+      request('/auth/me', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  uploadImage: async (file) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    return request('/upload', { method: 'POST', body: formData });
+  },
+};
+

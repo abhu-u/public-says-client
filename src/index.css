@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #FFFFFF;
+  --ink: #0F0D1E;
+  --text-muted: #4A4670;
+  --caption: #6B6890;
+  --brand: #6C63F5;
+  --brand-light: #8B85FC;
+  --brand-dark: #5149D6;
+  --accent: #F28C28;
+  --brand-wash: #F1F0FE;
+  --border: #E8E7F0;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+}
+
+body {
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  color: var(--ink);
+  background-color: var(--bg);
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+/* TipTap rich-text editor responsive & mobile-friendly prose styles */
+.tiptap-editor .ProseMirror {
+  min-height: 240px;
+  outline: none;
+  padding: 16px;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #0F0D1E;
+}
+
+.tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #6B6890;
+  pointer-events: none;
+  height: 0;
+}
+
+.tiptap-editor .ProseMirror h2 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.375rem;
+  font-weight: 700;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+
+.tiptap-editor .ProseMirror h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.tiptap-editor .ProseMirror p {
+  margin-bottom: 0.75rem;
+}
+
+.tiptap-editor .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.tiptap-editor .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.tiptap-editor .ProseMirror blockquote {
+  border-left: 3px solid #6C63F5;
+  background-color: #F8F8FC;
+  padding: 0.65rem 1rem;
+  border-radius: 0 8px 8px 0;
+  color: #4A4670;
+  margin: 0.75rem 0;
+}
+
+.tiptap-editor .ProseMirror a {
+  color: #6C63F5;
+  text-decoration: underline;
+}
+
+@keyframes slideFadeIn {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-fade {
+  animation: slideFadeIn 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+

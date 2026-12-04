@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { LayoutDashboard, User, LogIn } from 'lucide-react';
+import BrandLogo from './BrandLogo';
+import { api } from '../api/client';
+import { useAuth } from './AuthContext';
+
+export default function PublicLayout({ children }) {
+  const { user, openAuthModal } = useAuth();
+  const [categories, setCategories] = useState([]);
+  const [featuredEvent, setFeaturedEvent] = useState(null);
+
+  useEffect(() => {
+    api.categories
+      .list({ activeOnly: 'true' })
+      .then((data) => setCategories(Array.isArray(data) ? data : data.items || []))
+      .catch(() => {});
+
+    api.events
+      .list({ hasPolls: 'true', page: 1, limit: 1 })
+      .then((res) => {
+        const items = res.items || res || [];
+        if (items.length > 0) setFeaturedEvent(items[0]);
+      })
+      .catch(() => {});
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-white flex flex-col">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 bg-white border-b border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="h-16 flex items-center justify-between gap-4">
+            <Link to="/" className="shrink-0">
+              <BrandLogo />
+            </Link>
+
+            <nav className="hidden md:flex items-center gap-1 overflow-x-auto">
+              {categories.map((cat) => (
+                <NavLink
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={({ isActive }) =>
+                    `px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-brand text-white'
+                        : 'text-ink hover:text-brand hover:bg-surface'
+                    }`
+                  }
+                >
+                  {cat.name}
+                </NavLink>
+              ))}
+              {featuredEvent && (
+                <Link
+                  to={`/event/${featuredEvent.slug}`}
+                  className="px-4 py-1.5 rounded-full bg-accent/15 text-ink text-xs font-bold whitespace-nowrap hover:bg-accent/25 transition-colors ml-1"
+                >
+                  {featuredEvent.name}
+                </Link>
+              )}
+            </nav>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {user ? (
+                <Link
+                  to="/profile"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{user.name}</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openAuthModal()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark transition-colors"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Sign In
+                </button>
+              )}
+
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-surface border border-border text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Mobile category strip */}
+          {categories.length > 0 && (
+            <div className="md:hidden pb-3 flex items-center gap-1.5 overflow-x-auto">
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
+                    isActive ? 'bg-brand text-white' : 'bg-surface text-muted'
+                  }`
+                }
+              >
+                Home
+              </NavLink>
+              {categories.map((cat) => (
+                <NavLink
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={({ isActive }) =>
+                    `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
+                      isActive ? 'bg-brand text-white' : 'bg-surface text-muted'
+                    }`
+                  }
+                >
+                  {cat.name}
+                </NavLink>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {children}
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-surface border-t border-border mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div>
+            <BrandLogo compact />
+            <p className="text-xs text-caption mt-2">
+              Independent stories paired with live community polls.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted">
+            <Link to="/" className="hover:text-brand transition-colors">
+              Home
+            </Link>
+            {categories.map((cat) => (
+              <Link
+                key={cat._id}
+                to={`/category/${cat.slug}`}
+                className="hover:text-brand transition-colors"
+              >
+                {cat.name}
+              </Link>
+            ))}
+            <Link to="/admin" className="text-brand font-semibold hover:underline">
+              Admin Panel
+            </Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+

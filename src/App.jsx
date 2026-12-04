@@ -1,0 +1,70 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ToastProvider } from './components/ToastContext';
+import { AuthProvider } from './components/AuthContext';
+import AuthModal from './components/AuthModal';
+import AdminLayout from './components/AdminLayout';
+import DashboardPage from './pages/DashboardPage';
+import CategoriesPage from './pages/CategoriesPage';
+import ArticlesPage from './pages/ArticlesPage';
+import ArticleFormPage from './pages/ArticleFormPage';
+import PollsPage from './pages/PollsPage';
+import PollFormPage from './pages/PollFormPage';
+import ModerationPage from './pages/ModerationPage';
+import EventsPage from './pages/EventsPage';
+import SponsorshipsPage from './pages/SponsorshipsPage';
+import PublicHomePage from './pages/PublicHomePage';
+import PublicCategoryPage from './pages/PublicCategoryPage';
+import PublicArticlePage from './pages/PublicArticlePage';
+import PublicEventPage from './pages/PublicEventPage';
+import PublicEventsListPage from './pages/PublicEventsListPage';
+import ProfilePage from './pages/ProfilePage';
+import EmbedPollPage from './pages/EmbedPollPage';
+
+function AdminRoutes() {
+  return (
+    <AdminLayout>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="/articles" element={<ArticlesPage />} />
+        <Route path="/articles/new" element={<ArticleFormPage />} />
+        <Route path="/articles/:id/edit" element={<ArticleFormPage />} />
+        <Route path="/polls" element={<PollsPage />} />
+        <Route path="/polls/new" element={<PollFormPage />} />
+        <Route path="/polls/:id/edit" element={<PollFormPage />} />
+        <Route path="/moderation" element={<ModerationPage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/sponsorships" element={<SponsorshipsPage />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Routes>
+    </AdminLayout>
+  );
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Site */}
+            <Route path="/" element={<PublicHomePage />} />
+            <Route path="/category/:slug" element={<PublicCategoryPage />} />
+            <Route path="/article/:slug" element={<PublicArticlePage />} />
+            <Route path="/events" element={<PublicEventsListPage />} />
+            <Route path="/event/:slug" element={<PublicEventPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/embed/poll/:id" element={<EmbedPollPage />} />
+
+            {/* Admin Panel */}
+            <Route path="/admin/*" element={<AdminRoutes />} />
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          <AuthModal />
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
+  );
+}

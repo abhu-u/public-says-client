@@ -1,0 +1,800 @@
+import { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  BarChart3,
+  CheckCircle2,
+  Clock,
+  Lock,
+  MessageSquare,
+  Send,
+  User,
+  Table2,
+  Share2,
+  Flag,
+  MapPin,
+  EyeOff,
+  Image as ImageIcon,
+  FileText,
+  Link2,
+} from 'lucide-react';
+import { api } from '../api/client';
+import PublicLayout from '../components/PublicLayout';
+import ShareEmbedModal from '../components/ShareEmbedModal';
+import { useAuth } from '../components/AuthContext';
+import { useToast } from '../components/ToastContext';
+
+export default function PublicArticlePage() {
+  const { slug } = useParams();
+  const { user, openAuthModal } = useAuth();
+  const { addToast } = useToast();
+
+  const [article, setArticle] = useState(null);
+  const [poll, setPoll] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  // Voting & Change Vote state
+  const [selectedOptionId, setSelectedOptionId] = useState('');
+  const [changeReason, setChangeReason] = useState('');
+  const [voting, setVoting] = useState(false);
+  const [editingVote, setEditingVote] = useState(false);
+  const [showTabular, setShowTabular] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+
+  // Comment state
+  const [commentText, setCommentText] = useState('');
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [postingComment, setPostingComment] = useState(false);
+  const [commentBlockedNotice, setCommentBlockedNotice] = useState(false);
+
+  // Report Abuse modal state
+  const [reportTarget, setReportTarget] = useState(null); // { targetType, targetId }
+  const [reportReason, setReportReason] = useState('');
+  const [reporting, setReporting] = useState(false);
+
+  const fetchPollData = async (pollId) => {
+    const p = await api.polls.getPublic(pollId).catch(() => null);
+    if (p) {
+      setPoll(p);
+      if (p.userVoteOptionId) setSelectedOptionId(p.userVoteOptionId);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setNotFound(false);
+
+    api.articles
+      .bySlug(slug)
+      .then(async (art) => {
+        if (!active) return;
+        setArticle(art);
+
+        const [cmts, pollData] = await Promise.all([
+          api.moderation.listArticleComments(art._id).catch(() => []),
+          art.pollId?._id ? api.polls.getPublic(art.pollId._id).catch(() => null) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        setComments(cmts);
+        if (pollData) {
+          setPoll(pollData);
+          if (pollData.userVoteOptionId) {
+            setSelectedOptionId(pollData.userVoteOptionId);
+          }
+        }
+      })
+      .catch(() => {
+        if (active) setNotFound(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  // Refresh poll data when user signs in
+  useEffect(() => {
+    if (poll?._id && user) {
+      fetchPollData(poll._id);
+    }
+  }, [user?._id]);
+
+  const executeVote = async (optionId, reasonText = '') => {
+    if (!poll) return;
+    setVoting(true);
+    try {
+      const updated = await api.polls.vote(poll._id, {
+        optionId,
+        reason: reasonText,
+      });
+      setPoll(updated);
+      setEditingVote(false);
+      setChangeReason('');
+      addToast('Vote saved');
+      // Refresh comments so "now votes: ..." updates immediately
+      if (article?._id) {
+        api.moderation.listArticleComments(article._id).then(setComments).catch(() => {});
+      }
+    } catch (err) {
+      addToast(err.message, 'warning');
+    } finally {
+      setVoting(false);
+    }
+  };
+
+  // Vote first, sign in after
+  const handleVoteSubmit = (e) => {
+    e.preventDefault();
+    if (!selectedOptionId) return;
+    if (!user) {
+      openAuthModal(() => executeVote(selectedOptionId, changeReason));
+      return;
+    }
+    executeVote(selectedOptionId, changeReason);
+  };
+
+  const executePostComment = async (text, anon) => {
+    if (!article) return;
+    setPostingComment(true);
+    setCommentBlockedNotice(false);
+    try {
+      const res = await api.moderation.postArticleComment(article._id, {
+        content: text,
+        isAnonymous: anon,
+      });
+      setCommentText('');
+      if (res.filtered) {
+        setCommentBlockedNotice(true);
+        addToast('Your comment was flagged/blocked by moderation rules', 'warning');
+      } else if (res.comment) {
+        setComments((prev) => [res.comment, ...prev]);
+        addToast('Comment posted');
+      }
+    } catch (err) {
+      addToast(err.message, 'warning');
+    } finally {
+      setPostingComment(false);
+    }
+  };
+
+  const handlePostComment = (e) => {
+    e.preventDefault();
+    const trimmed = commentText.trim();
+    if (!trimmed) return;
+    if (!user) {
+      openAuthModal(() => executePostComment(trimmed, isAnonymous));
+      return;
+    }
+    executePostComment(trimmed, isAnonymous);
+  };
+
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!reportTarget || !reportReason.trim()) return;
+    setReporting(true);
+    try {
+      await api.moderation.reportAbuse({
+        targetType: reportTarget.targetType,
+        targetId: reportTarget.targetId,
+        articleId: article._id,
+        reason: reportReason.trim(),
+      });
+      addToast('Report submitted for review');
+      setReportTarget(null);
+      setReportReason('');
+    } catch (err) {
+      addToast(err.message, 'warning');
+    } finally {
+      setReporting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <PublicLayout>
+        <div className="bg-surface border border-border rounded-lg p-12 text-center text-sm text-caption">
+          Loading story…
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  if (notFound || !article) {
+    return (
+      <PublicLayout>
+        <div className="bg-surface border border-border rounded-lg p-12 text-center space-y-3">
+          <p className="font-display font-bold text-2xl text-ink">Story not found</p>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand text-white text-sm font-semibold"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Home
+          </Link>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  const hasVoted = Boolean(poll?.userVoteOptionId);
+  const isPollClosed =
+    poll?.status !== 'Active' ||
+    (poll?.votingSettings?.closesAt && new Date() > new Date(poll.votingSettings.closesAt));
+  const showVoteForm = poll && !isPollClosed && (!hasVoted || editingVote);
+  const canShowResults =
+    poll &&
+    (hasVoted || isPollClosed) &&
+    (poll.votingSettings?.showResultsImmediately || isPollClosed);
+
+  return (
+    <PublicLayout>
+      <article className="max-w-6xl mx-auto space-y-8">
+        {/* Top Bar with Breadcrumb */}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-caption">
+          <Link to="/" className="text-brand font-semibold hover:underline">
+            Home
+          </Link>
+          <span>&gt;</span>
+          {article.categoryId && (
+            <>
+              <Link
+                to={`/category/${article.categoryId.slug}`}
+                className="text-brand font-semibold hover:underline"
+              >
+                {article.categoryId.name}
+              </Link>
+              <span>&gt;</span>
+            </>
+          )}
+          <span className="text-ink truncate max-w-md">
+            {poll?.question || article.pollId?.question || article.title}
+          </span>
+        </div>
+
+        {/* Two-Column Hero: LHS (Header + Excerpt + Hero Image + Tabs) | RHS (Reader Poll) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* LHS */}
+          <div className={`${poll ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
+            <header className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {article.categoryId && (
+                  <Link
+                    to={`/category/${article.categoryId.slug}`}
+                    className="px-3 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold"
+                  >
+                    {article.categoryId.name}
+                  </Link>
+                )}
+                <span className="text-xs text-caption">
+                  &middot;{' '}
+                  {new Date(article.createdAt).toLocaleDateString(undefined, {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </span>
+              </div>
+
+              <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight leading-tight">
+                {poll?.question || article.pollId?.question || article.title}
+              </h1>
+
+              {article.excerpt && (
+                <p className="text-base text-muted leading-relaxed">
+                  {article.excerpt}
+                </p>
+              )}
+            </header>
+
+            {article.featuredImage && (
+              <div className="rounded-2xl overflow-hidden border border-border bg-surface shadow-sm">
+                <img
+                  src={article.featuredImage}
+                  alt={article.title}
+                  className="w-full h-64 sm:h-80 object-cover"
+                />
+              </div>
+            )}
+
+            {/* Section Anchor Tabs */}
+            <div className="flex items-center gap-6 border-b border-border pt-1 text-sm font-medium">
+              <a
+                href="#article-body"
+                className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-brand text-brand font-semibold"
+              >
+                <FileText className="w-4 h-4" />
+                Article
+              </a>
+              <a
+                href="#article-comments"
+                className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
+              >
+                <MessageSquare className="w-4 h-4" />
+                Comments ({comments.length})
+              </a>
+              {article.suggestedArticles?.length > 0 && (
+                <a
+                  href="#article-related"
+                  className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
+                >
+                  <Link2 className="w-4 h-4" />
+                  Related Articles
+                </a>
+              )}
+            </div>
+          </div>
+
+          {/* RHS: Reader Poll */}
+          {poll && (
+            <section className="lg:col-span-5 bg-white border border-border rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand text-white text-xs font-semibold">
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  Reader Poll
+                </span>
+
+                <div className="flex items-center gap-2">
+                  {poll.votingSettings?.closesAt && (
+                    <span className="inline-flex items-center gap-1 text-xs text-caption">
+                      <Clock className="w-3.5 h-3.5" />
+                      {isPollClosed ? 'Closed' : 'Closes'}{' '}
+                      {new Date(poll.votingSettings.closesAt).toLocaleDateString()}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowShareModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-border text-xs font-semibold text-ink hover:border-brand transition-colors"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-brand" /> Share / Embed
+                  </button>
+                </div>
+              </div>
+
+              <h2 className="font-display font-bold text-lg sm:text-xl text-ink leading-snug">
+                {poll.question}
+              </h2>
+
+                {showVoteForm ? (
+                  <form onSubmit={handleVoteSubmit} className="space-y-3">
+                    <div className="space-y-2">
+                      {poll.options.map((opt) => (
+                        <label
+                          key={opt._id}
+                          className={`flex items-center gap-3 px-4 py-3 rounded-full border cursor-pointer transition-colors ${
+                            selectedOptionId === String(opt._id)
+                              ? 'bg-brand-wash border-brand'
+                              : 'bg-white border-border hover:border-brand-border'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="pollOption"
+                            value={opt._id}
+                            checked={selectedOptionId === String(opt._id)}
+                            onChange={() => setSelectedOptionId(String(opt._id))}
+                            className="accent-brand w-4 h-4 shrink-0"
+                          />
+                          <span className="text-sm font-medium text-ink">{opt.text}</span>
+                        </label>
+                      ))}
+                    </div>
+
+                    {editingVote && (
+                      <div>
+                        <input
+                          type="text"
+                          value={changeReason}
+                          onChange={(e) => setChangeReason(e.target.value)}
+                          placeholder="Optional: brief reason for changing your vote…"
+                          maxLength={300}
+                          className="w-full px-3.5 py-2 rounded-md border border-border bg-white text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={voting || !selectedOptionId}
+                        className="px-6 py-2.5 rounded-full bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
+                      >
+                        {voting
+                          ? 'Saving…'
+                          : editingVote
+                          ? 'Save Updated Vote'
+                          : 'Submit Vote'}
+                      </button>
+                      {editingVote && (
+                        <button
+                          type="button"
+                          onClick={() => { setEditingVote(false); setChangeReason(''); }}
+                          className="px-4 py-2.5 rounded-full bg-white border border-border text-sm font-medium text-muted hover:text-ink"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                ) : (
+                  <div className="space-y-3">
+                    {canShowResults ? (
+                      poll.chartsHidden ? (
+                        <div className="p-4 rounded-md bg-white border border-border flex items-center gap-3 text-sm text-muted">
+                          <Lock className="w-4 h-4 text-brand shrink-0" />
+                          <span>
+                            Graphical results are hidden until at least{' '}
+                            <strong className="text-ink">
+                              {poll.votingSettings?.minVotesToShowCharts}
+                            </strong>{' '}
+                            votes are recorded.
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Location Comparison Banner */}
+                          {poll.locationComparison && (
+                            <div className="p-3 rounded-md bg-brand-wash border border-brand-border flex items-center gap-2 text-xs font-semibold text-brand-dark">
+                              <MapPin className="w-4 h-4 text-brand shrink-0" />
+                              <span>
+                                You are with {poll.locationComparison.percentage}% of voters in{' '}
+                                {poll.locationComparison.location}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Toggle Graphical vs Tabular Results */}
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setShowTabular((v) => !v)}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
+                            >
+                              <Table2 className="w-3.5 h-3.5" />
+                              {showTabular ? 'View Graphical Results' : 'View Tabular Results'}
+                            </button>
+                          </div>
+
+                          {showTabular ? (
+                            <div className="bg-white border border-border rounded-md overflow-hidden">
+                              <table className="w-full text-left text-xs">
+                                <thead className="bg-surface border-b border-border text-caption uppercase">
+                                  <tr>
+                                    <th className="py-2.5 px-4">Option</th>
+                                    <th className="py-2.5 px-4 text-right">Votes</th>
+                                    <th className="py-2.5 px-4 text-right">Share</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                  {poll.options.map((opt) => {
+                                    const votes = opt.votes || 0;
+                                    const pct =
+                                      poll.totalVotes > 0
+                                        ? Math.round((votes / poll.totalVotes) * 100)
+                                        : 0;
+                                    return (
+                                      <tr key={opt._id}>
+                                        <td className="py-2.5 px-4 font-medium text-ink">{opt.text}</td>
+                                        <td className="py-2.5 px-4 text-right text-muted">{votes}</td>
+                                        <td className="py-2.5 px-4 text-right font-semibold text-ink">
+                                          {pct}%
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {poll.options.map((opt) => {
+                                const votes = opt.votes || 0;
+                                const pct =
+                                  poll.totalVotes > 0
+                                    ? Math.round((votes / poll.totalVotes) * 100)
+                                    : 0;
+                                const isUserChoice = String(opt._id) === poll.userVoteOptionId;
+                                const isCorrect =
+                                  poll.isAnswerRevealed &&
+                                  String(opt._id) === String(poll.correctAnswerConfig?.correctOptionId);
+                                return (
+                                  <div
+                                    key={opt._id}
+                                    className={`p-3 rounded-md border bg-white ${
+                                      isCorrect
+                                        ? 'border-brand'
+                                        : isUserChoice
+                                        ? 'border-brand-border'
+                                        : 'border-border'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between text-sm mb-1.5">
+                                      <span className="font-medium text-ink flex items-center gap-2">
+                                        {opt.text}
+                                        {isUserChoice && (
+                                          <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
+                                            Your Vote
+                                          </span>
+                                        )}
+                                        {isCorrect && (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold">
+                                            <CheckCircle2 className="w-3 h-3" /> Correct
+                                          </span>
+                                        )}
+                                      </span>
+                                      <span className="text-xs font-semibold text-ink">
+                                        {pct}% ({votes})
+                                      </span>
+                                    </div>
+                                    <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
+                                      <div
+                                        className="h-full bg-brand rounded-full transition-all"
+                                        style={{ width: `${pct}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* Methodology Note */}
+                          <p className="text-xs text-caption pt-1">
+                            Total votes: <strong className="text-ink">{poll.totalVotes ?? 0}</strong> ·{' '}
+                            <span className="font-medium">Non-scientific poll</span>
+                          </p>
+                        </>
+                      )
+                    ) : (
+                      <p className="text-sm text-muted">
+                        Thank you for voting! Results will be displayed once the poll closes.
+                      </p>
+                    )}
+
+                    {hasVoted && poll.votingSettings?.allowEditVote && !isPollClosed && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingVote(true)}
+                        className="text-xs font-semibold text-brand hover:underline"
+                      >
+                        Change my vote
+                      </button>
+                    )}
+                  </div>
+                )}
+            </section>
+          )}
+        </div>
+
+        {/* Article Body (below Hero Image & Poll) */}
+        {article.content && (
+          <section
+            id="article-body"
+            className="bg-white border border-border rounded-2xl p-6 space-y-4"
+          >
+            <div
+              className="prose-article text-ink leading-relaxed text-base"
+              dangerouslySetInnerHTML={{ __html: article.content }}
+            />
+          </section>
+        )}
+
+        {/* 5.6 Comments (below poll option) */}
+        <section
+          id="article-comments"
+          className="bg-white border border-border rounded-2xl p-6 space-y-5"
+        >
+          <h2 className="font-display font-semibold text-xl text-ink flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-brand" />
+            Comments ({comments.length})
+          </h2>
+
+          {commentBlockedNotice && (
+            <div className="p-4 rounded-md bg-accent/15 border border-accent/40 text-sm text-ink">
+              <strong className="font-semibold">Comment Blocked:</strong> Your comment was flagged and blocked because it contains prohibited words under our community moderation rules.
+            </div>
+          )}
+
+          <form onSubmit={handlePostComment} className="bg-surface border border-border rounded-md p-4 space-y-3">
+            <textarea
+              rows={2}
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder={
+                user
+                  ? 'Share your perspective…'
+                  : 'Write your comment (you will be asked to sign in to post)…'
+              }
+              className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-none"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-muted cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isAnonymous}
+                  onChange={(e) => setIsAnonymous(e.target.checked)}
+                  className="accent-brand"
+                />
+                <EyeOff className="w-3.5 h-3.5" />
+                Post anonymously (hides your name, keeps your vote badge)
+              </label>
+
+              <button
+                type="submit"
+                disabled={postingComment || !commentText.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                {postingComment ? 'Posting…' : user ? 'Post Comment' : 'Sign In & Post'}
+              </button>
+            </div>
+          </form>
+
+          {comments.length === 0 ? (
+            <p className="text-sm text-caption text-center py-4">
+              Be the first to comment on this story.
+            </p>
+          ) : (
+            <div className="divide-y divide-border border border-border rounded-md">
+              {comments.map((c) => (
+                <div key={c._id} className="p-4 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                        <User className="w-3.5 h-3.5 text-brand" />
+                        {c.authorName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
+                        {c.votedOptionTextAtPost || 'Not voted'}
+                      </span>
+                      {c.currentVotedOptionText && (
+                        <span className="text-[11px] text-caption italic">
+                          (now votes: {c.currentVotedOptionText})
+                        </span>
+                      )}
+                      <span className="text-caption">
+                        {new Date(c.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setReportTarget({ targetType: 'comment', targetId: c._id })}
+                      className="inline-flex items-center gap-1 text-[11px] text-caption hover:text-ink"
+                    >
+                      <Flag className="w-3 h-3" /> Report
+                    </button>
+                  </div>
+                  <p className="text-sm text-ink leading-relaxed">{c.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+
+
+        {/* Tags */}
+        {article.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-2">
+            {article.tags.map((t) => (
+              <span
+                key={t}
+                className="px-3 py-1 rounded-full bg-surface border border-border text-xs font-medium text-muted"
+              >
+                #{t}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* 5.3 Suggested Articles based on tags */}
+        {article.suggestedArticles?.length > 0 && (
+          <section id="article-related" className="space-y-3 pt-4 border-t border-border">
+            <h2 className="font-display font-bold text-lg text-ink">Suggested Articles</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {article.suggestedArticles.map((sug) => (
+                <Link
+                  key={sug._id}
+                  to={`/article/${sug.slug}`}
+                  className="rounded-xl bg-white border border-border hover:border-brand transition-colors overflow-hidden flex flex-col justify-between group"
+                >
+                  <div className="h-36 bg-surface overflow-hidden">
+                    {sug.featuredImage ? (
+                      <img
+                        src={sug.featuredImage}
+                        alt={sug.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-brand-light">
+                        <ImageIcon className="w-7 h-7" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-4 flex flex-col justify-between gap-2 flex-1">
+                    <div>
+                      {sug.categoryId && (
+                        <span className="text-[11px] font-semibold text-brand">
+                          {sug.categoryId.name}
+                        </span>
+                      )}
+                      <h3 className="font-display font-semibold text-sm text-ink mt-0.5 line-clamp-2 group-hover:text-brand transition-colors">
+                        {sug.title}
+                      </h3>
+                    </div>
+                    <span className="text-xs text-caption">
+                      {new Date(sug.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Bottom Report Abuse */}
+        <div className="pt-4 border-t border-border flex justify-end">
+          <button
+            type="button"
+            onClick={() => setReportTarget({ targetType: 'article', targetId: article._id })}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-border text-xs font-semibold text-ink hover:border-accent transition-colors"
+          >
+            <Flag className="w-3.5 h-3.5 text-accent" /> Report Abuse
+          </button>
+        </div>
+      </article>
+
+      {/* Share & Embed Modal */}
+      <ShareEmbedModal
+        open={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        poll={poll}
+        articleUrl={window.location.href}
+      />
+
+      {/* Report Abuse Modal */}
+      {reportTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+          <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 space-y-4">
+            <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+              <Flag className="w-4 h-4 text-accent" />
+              Report Abuse
+            </h3>
+            <form onSubmit={handleReportSubmit} className="space-y-3">
+              <textarea
+                rows={3}
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                placeholder="Describe why you are reporting this content…"
+                required
+                className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand resize-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setReportTarget(null); setReportReason(''); }}
+                  className="px-4 py-2 rounded-md bg-surface text-xs font-medium text-muted hover:text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reporting || !reportReason.trim()}
+                  className="px-4 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {reporting ? 'Submitting…' : 'Submit Report'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </PublicLayout>
+  );
+}
