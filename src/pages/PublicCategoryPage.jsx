@@ -55,24 +55,57 @@ export default function PublicCategoryPage() {
         page: 1,
         limit: 5,
       }),
+      api.siteConfig.getHomepage().catch(() => null),
     ])
-      .then(([cat, popRes]) => {
+      .then(async ([cat, popRes, siteCfg]) => {
         setCategory(cat);
-        const top5 = popRes.items || [];
-        setBannerArticles(top5);
-        const ids = top5.map((a) => a._id).join(',');
+        const catId = String(cat._id);
 
-        return api.articles.list({
+        const cfgHeroEntry = (siteCfg?.categoryHighlights || []).find(
+          (ch) => String(ch.categoryId) === catId
+        );
+        const pinnedHero = (cfgHeroEntry?.articles || []).filter(Boolean);
+        const autoHero = (popRes.items || []).filter(
+          (a) => !pinnedHero.some((p) => p._id === a._id)
+        );
+        const top5 = [...pinnedHero, ...autoHero].slice(0, 5);
+        setBannerArticles(top5);
+
+        const ids = top5.map((a) => a._id).join(',');
+        const popExRes = await api.articles.list({
           status: 'Published',
           categorySlug: slug,
           sort: 'popular',
           excludeIds: ids,
           page: 1,
-          limit: SUB_LIMIT,
+          limit: 6,
         });
-      })
-      .then((popExRes) => {
-        setPopularArticles(popExRes.items || []);
+
+        const cfgPopEntry = (siteCfg?.categoryPopular || []).find(
+          (ch) => String(ch.categoryId) === catId
+        );
+        const pinnedPop = cfgPopEntry?.articles || [];
+        const autoPop = popExRes.items || [];
+        const mergedPop = new Array(SUB_LIMIT).fill(null);
+        const seen = new Set();
+        for (let i = 0; i < Math.min(pinnedPop.length, SUB_LIMIT); i++) {
+          if (pinnedPop[i] && !seen.has(pinnedPop[i]._id)) {
+            mergedPop[i] = pinnedPop[i];
+            seen.add(pinnedPop[i]._id);
+          }
+        }
+        let fbIdx = 0;
+        for (let i = 0; i < SUB_LIMIT; i++) {
+          if (!mergedPop[i]) {
+            while (fbIdx < autoPop.length && seen.has(autoPop[fbIdx]._id)) fbIdx++;
+            if (fbIdx < autoPop.length) {
+              mergedPop[i] = autoPop[fbIdx];
+              seen.add(autoPop[fbIdx]._id);
+              fbIdx++;
+            }
+          }
+        }
+        setPopularArticles(mergedPop.filter(Boolean));
       })
       .catch(() => setNotFound(true));
   }, [slug]);

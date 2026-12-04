@@ -697,7 +697,7 @@ export default function PublicArticlePage() {
         {article.suggestedArticles?.length > 0 && (
           <section id="article-related" className="space-y-3 pt-4 border-t border-border">
             <h2 className="font-display font-bold text-lg text-ink">Suggested Articles</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {article.suggestedArticles.map((sug) => (
                 <Link
                   key={sug._id}
@@ -737,17 +737,6 @@ export default function PublicArticlePage() {
             </div>
           </section>
         )}
-
-        {/* Bottom Report Abuse */}
-        <div className="pt-4 border-t border-border flex justify-end">
-          <button
-            type="button"
-            onClick={() => setReportTarget({ targetType: 'article', targetId: article._id })}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-border text-xs font-semibold text-ink hover:border-accent transition-colors"
-          >
-            <Flag className="w-3.5 h-3.5 text-accent" /> Report Abuse
-          </button>
-        </div>
       </article>
 
       {/* Share & Embed Modal */}

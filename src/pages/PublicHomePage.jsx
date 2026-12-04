@@ -47,23 +47,29 @@ export default function PublicHomePage() {
         const configuredRhs = siteCfg?.rhsArticles || [];
 
         const fillSlots = (selected, fallbackList, limit, excludeSet = new Set()) => {
-          const result = [];
+          const result = new Array(limit).fill(null);
           const seen = new Set(excludeSet);
-          for (const item of selected) {
-            if (result.length >= limit) break;
-            if (!seen.has(item._id)) {
+          for (let i = 0; i < Math.min(selected.length, limit); i++) {
+            const item = selected[i];
+            if (item && item._id && !seen.has(item._id)) {
+              result[i] = item;
               seen.add(item._id);
-              result.push(item);
             }
           }
-          for (const item of fallbackList) {
-            if (result.length >= limit) break;
-            if (!seen.has(item._id)) {
-              seen.add(item._id);
-              result.push(item);
+          let fbIdx = 0;
+          for (let i = 0; i < limit; i++) {
+            if (!result[i]) {
+              while (fbIdx < fallbackList.length && seen.has(fallbackList[fbIdx]._id)) {
+                fbIdx++;
+              }
+              if (fbIdx < fallbackList.length) {
+                result[i] = fallbackList[fbIdx];
+                seen.add(fallbackList[fbIdx]._id);
+                fbIdx++;
+              }
             }
           }
-          return result;
+          return result.filter(Boolean);
         };
 
         const topPop = fillSlots(configuredHero, popRes.items || [], heroLimit);
@@ -106,20 +112,21 @@ export default function PublicHomePage() {
         const blocks = await Promise.all(
           activeCats.slice(0, 5).map(async (cat) => {
             const customList = highlightMap.get(String(cat._id)) || [];
-            if (customList.length >= 4) {
+            const filledCount = customList.filter(Boolean).length;
+            if (filledCount >= 4) {
               return {
                 category: cat,
                 lead: customList[0] || null,
                 others: customList.slice(1, 4),
               };
             }
-            if (customList.length > 0) {
+            if (filledCount > 0) {
               const catFillRes = await api.articles.list({
                 status: 'Published',
                 categoryId: cat._id,
                 page: 1,
                 limit: 6,
-                excludeIds: customList.map((a) => a._id).join(','),
+                excludeIds: customList.filter(Boolean).map((a) => a._id).join(','),
               });
               const merged = fillSlots(customList, catFillRes.items || [], 4);
               return {
