@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   ArrowRight,
   Check,
+  CheckCircle2,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -18,6 +19,8 @@ import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import { getCardDisplayTitle } from '../utils/articleDisplay';
+import { getPollOptionColor } from '../utils/pollColors';
 
 const FEED_LIMIT = 5;
 
@@ -243,6 +246,8 @@ export default function PublicHomePage() {
               resultsHidden: updated.resultsHidden,
               chartsVisible: updated.chartsVisible,
               chartsHidden: updated.chartsHidden,
+              isAnswerRevealed: updated.isAnswerRevealed,
+              correctAnswerConfig: updated.correctAnswerConfig,
               userVoteOptionId: updated.userVoteOptionId || optionId,
               options: (updated.options || []).map((o) => ({
                 ...o,
@@ -353,39 +358,52 @@ export default function PublicHomePage() {
                             return (
                               <div className="space-y-2 pt-1">
                                 {activeSlide.pollId.options.slice(0, 4).map((opt, idx) => {
-                                  const barColor =
-                                    idx === 0
-                                      ? 'bg-brand'
-                                      : idx === 1
-                                      ? 'bg-accent'
-                                      : 'bg-brand-light';
+                                  const color = getPollOptionColor(idx);
                                   const pct = opt.percentage ?? 0;
                                   const isUserChoice =
                                     String(opt._id) === String(votedOptionId);
+                                  const isCorrect =
+                                    activeSlide.pollId.isAnswerRevealed &&
+                                    String(opt._id) ===
+                                      String(activeSlide.pollId.correctAnswerConfig?.correctOptionId);
                                   return (
                                     <div
                                       key={opt._id || idx}
                                       className={`space-y-1.5 rounded-xl px-3 py-2 border transition-colors ${
-                                        isUserChoice
-                                          ? 'bg-brand-wash/60 border-brand-border'
-                                          : 'bg-surface/50 border-transparent'
+                                        isCorrect
+                                          ? 'bg-brand-wash/75 border-brand'
+                                          : isUserChoice
+                                            ? 'bg-brand-wash/60 border-brand-border'
+                                            : 'bg-surface/50 border-transparent'
                                       }`}
                                     >
                                       <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
-                                        <span className="flex items-center gap-1.5 min-w-0">
+                                        <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                          <span
+                                            className="w-2 h-2 rounded-full shrink-0"
+                                            style={{ backgroundColor: color }}
+                                          />
                                           {isUserChoice && (
                                             <Check className="w-3.5 h-3.5 text-brand shrink-0" />
                                           )}
                                           <span
                                             className={`truncate ${
-                                              isUserChoice ? 'font-semibold text-brand-dark' : ''
+                                              isUserChoice || isCorrect
+                                                ? 'font-semibold text-brand-dark'
+                                                : ''
                                             }`}
                                           >
                                             {opt.text}
                                           </span>
                                           {isUserChoice && (
-                                            <span className="px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
+                                            <span className="px-1.5 py-0.5 rounded-full bg-brand-wash border border-brand-border text-brand-dark text-[10px] font-semibold shrink-0">
                                               Your vote
+                                            </span>
+                                          )}
+                                          {isCorrect && (
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
+                                              <CheckCircle2 className="w-3 h-3" />
+                                              Correct
                                             </span>
                                           )}
                                         </span>
@@ -398,8 +416,11 @@ export default function PublicHomePage() {
                                       {showPct && (
                                         <div className="w-full h-2 rounded-full bg-white overflow-hidden">
                                           <div
-                                            className={`h-full rounded-full ${barColor} transition-all`}
-                                            style={{ width: `${Math.max(pct, 4)}%` }}
+                                            className="h-full rounded-full transition-all"
+                                            style={{
+                                              width: `${Math.max(pct, 4)}%`,
+                                              backgroundColor: color,
+                                            }}
                                           />
                                         </div>
                                       )}
@@ -566,7 +587,7 @@ export default function PublicHomePage() {
                       {art.featuredImage ? (
                         <img
                           src={art.featuredImage}
-                          alt={art.pollId?.question || art.title}
+                          alt={getCardDisplayTitle(art)}
                           loading="lazy"
                           decoding="async"
                           className="w-full h-full object-cover"
@@ -578,7 +599,7 @@ export default function PublicHomePage() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-semibold text-ink group-hover:text-brand line-clamp-3 leading-snug">
-                          {art.pollId?.question || art.title}
+                          {getCardDisplayTitle(art)}
                         </p>
                         {art.pollId && (
                           <BarChart3 className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
@@ -637,7 +658,7 @@ export default function PublicHomePage() {
                         {art.featuredImage ? (
                           <img
                             src={art.featuredImage}
-                            alt={art.pollId?.question || art.title}
+                            alt={getCardDisplayTitle(art)}
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-cover"
@@ -648,7 +669,7 @@ export default function PublicHomePage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink group-hover:text-brand transition-colors line-clamp-3 leading-snug">
-                          {art.pollId?.question || art.title}
+                          {getCardDisplayTitle(art)}
                         </p>
                         <p className="text-xs text-caption mt-1">
                           {art.categoryId?.name} ·{' '}
@@ -706,7 +727,7 @@ export default function PublicHomePage() {
                         {art.featuredImage ? (
                           <img
                             src={art.featuredImage}
-                            alt={art.pollId?.question || art.title}
+                            alt={getCardDisplayTitle(art)}
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-cover"
@@ -717,7 +738,7 @@ export default function PublicHomePage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink group-hover:text-brand transition-colors line-clamp-3 leading-snug">
-                          {art.pollId?.question || art.title}
+                          {getCardDisplayTitle(art)}
                         </p>
                         <p className="text-xs text-caption mt-1">
                           {art.categoryId?.name} · {art.views || 0} views
@@ -789,7 +810,7 @@ export default function PublicHomePage() {
                     {lead.featuredImage ? (
                       <img
                         src={lead.featuredImage}
-                        alt={lead.pollId?.question || lead.title}
+                        alt={getCardDisplayTitle(lead)}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-cover"
@@ -808,7 +829,7 @@ export default function PublicHomePage() {
                         : `${lead.views || 0} views`}
                     </p>
                     <h3 className="font-display font-semibold text-sm text-ink group-hover:text-brand transition-colors line-clamp-5 leading-snug">
-                      {lead.pollId?.question || lead.title}
+                      {getCardDisplayTitle(lead)}
                     </h3>
                   </div>
                 </Link>
@@ -824,7 +845,7 @@ export default function PublicHomePage() {
                     {art.featuredImage ? (
                       <img
                         src={art.featuredImage}
-                        alt={art.pollId?.question || art.title}
+                        alt={getCardDisplayTitle(art)}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-cover"
@@ -843,7 +864,7 @@ export default function PublicHomePage() {
                         : `${art.views || 0} views`}
                     </p>
                     <h3 className="font-display font-semibold text-sm text-ink group-hover:text-brand transition-colors line-clamp-5 leading-snug">
-                      {art.pollId?.question || art.title}
+                      {getCardDisplayTitle(art)}
                     </h3>
                   </div>
                 </Link>

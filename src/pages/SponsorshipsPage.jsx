@@ -17,6 +17,7 @@ import { useToast } from '../components/ToastContext';
 import Pagination from '../components/Pagination';
 import CustomSelect from '../components/CustomSelect';
 import ModalPortal from '../components/ModalPortal';
+import { getCardDisplayTitle } from '../utils/articleDisplay';
 
 function normalizeSlots(arr, size) {
   const safe = Array.isArray(arr) ? arr : [];
@@ -144,7 +145,7 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink truncate">
-                      {art.pollId?.question || art.title}
+                      {getCardDisplayTitle(art)}
                     </p>
                     <p className="text-xs text-caption truncate">
                       {art.categoryId?.name || 'Uncategorized'} · {art.views || 0} views
@@ -474,7 +475,7 @@ function HomepagePlacementsSection({ categories }) {
                 </span>
                 <p className="text-sm font-bold text-ink truncate">
                   {activeNavCatItems[0]
-                    ? `★ ${activeNavCatItems[0].pollId?.question || activeNavCatItems[0].title}`
+                    ? `★ ${getCardDisplayTitle(activeNavCatItems[0])}`
                     : 'Auto top poll / click to assign Slot 1'}
                 </p>
               </button>
@@ -501,7 +502,7 @@ function HomepagePlacementsSection({ categories }) {
                         }
                         className="w-full text-left px-3 py-1.5 rounded-lg bg-white/85 hover:bg-white text-[11px] font-medium text-ink truncate transition-colors"
                       >
-                        {idx + 1}. {art ? art.pollId?.question || art.title : `Auto Popular · click to edit`}
+                        {idx + 1}. {art ? getCardDisplayTitle(art) : `Auto Popular · click to edit`}
                       </button>
                     );
                   })}
@@ -535,7 +536,7 @@ function HomepagePlacementsSection({ categories }) {
                       {idx === 0 ? 'Lead Card' : `Slot ${idx + 1}`}
                     </span>
                     <span className="text-[11px] font-medium text-ink line-clamp-2">
-                      {art ? art.pollId?.question || art.title : 'Auto / click to assign'}
+                      {art ? getCardDisplayTitle(art) : 'Auto / click to assign'}
                     </span>
                   </button>
                 );
@@ -562,7 +563,7 @@ function HomepagePlacementsSection({ categories }) {
               {heroArticles.length > 0 ? (
                 heroArticles.slice(0, 3).map((art, i) => (
                   <p key={art._id} className="text-xs font-medium text-brand-dark truncate">
-                    {i + 1}. {art.pollId?.question || art.title}
+                    {i + 1}. {getCardDisplayTitle(art)}
                   </p>
                 ))
               ) : (
@@ -605,7 +606,7 @@ function HomepagePlacementsSection({ categories }) {
                     className="w-full text-left px-3 py-2 rounded-xl bg-brand/15 hover:bg-brand/25 border border-brand/15 transition-colors flex items-center justify-between gap-2"
                   >
                     <span className="text-[11px] font-medium text-brand-dark truncate">
-                      {item ? `${slotIdx + 1}. ${item.pollId?.question || item.title}` : `Slot ${slotIdx + 1} · Auto`}
+                      {item ? `${slotIdx + 1}. ${getCardDisplayTitle(item)}` : `Slot ${slotIdx + 1} · Auto`}
                     </span>
                   </button>
                 );
@@ -662,7 +663,7 @@ function HomepagePlacementsSection({ categories }) {
               <span className="text-[11px] font-semibold text-ink/80">Lead Card (Wider)</span>
               <span className="text-xs font-medium text-ink truncate">
                 {activePreviewItems[0]
-                  ? `★ ${activePreviewItems[0].pollId?.question || activePreviewItems[0].title}`
+                  ? `★ ${getCardDisplayTitle(activePreviewItems[0])}`
                   : 'Auto popular / click to assign'}
               </span>
             </button>
@@ -689,7 +690,7 @@ function HomepagePlacementsSection({ categories }) {
                   >
                     <span className="text-[10px] font-semibold text-brand-dark">Slot {idx + 1}</span>
                     <span className="text-[11px] font-medium text-brand-dark line-clamp-2">
-                      {art ? art.pollId?.question || art.title : 'Auto'}
+                      {art ? getCardDisplayTitle(art) : 'Auto'}
                     </span>
                   </button>
                 );
@@ -832,7 +833,7 @@ function HomepagePlacementsSection({ categories }) {
                     <div key={`${art._id}-${idx}`} className="p-3 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-ink truncate">
                         {idx === 0 ? '★ Slot 1: ' : `Slot ${idx + 1}: `}
-                        {art.pollId?.question || art.title}
+                        {getCardDisplayTitle(art)}
                       </span>
                       <button
                         type="button"
@@ -891,7 +892,7 @@ function HomepagePlacementsSection({ categories }) {
                   art ? (
                     <div key={`${art._id}-${idx}`} className="p-3 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-ink truncate">
-                        Slot {idx + 1}: {art.pollId?.question || art.title}
+                        Slot {idx + 1}: {getCardDisplayTitle(art)}
                       </span>
                       <button
                         type="button"
@@ -972,7 +973,7 @@ function HomepagePlacementsSection({ categories }) {
                 <div key={art._id} className="p-3 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-ink truncate">
-                      {idx + 1}. {art.pollId?.question || art.title}
+                      {idx + 1}. {getCardDisplayTitle(art)}
                     </p>
                     <p className="text-[11px] text-caption">{art.categoryId?.name}</p>
                   </div>
@@ -1046,7 +1047,7 @@ function HomepagePlacementsSection({ categories }) {
                   <div key={`${art._id}-${idx}`} className="p-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-ink truncate">
-                        Slot {idx + 1}: {art.pollId?.question || art.title}
+                        Slot {idx + 1}: {getCardDisplayTitle(art)}
                       </p>
                       <p className="text-[11px] text-caption">{art.categoryId?.name}</p>
                     </div>
@@ -1144,7 +1145,7 @@ function HomepagePlacementsSection({ categories }) {
                         >
                           <span className="text-xs font-medium text-ink truncate">
                             {idx === 0 ? '★ Slot 1: ' : `Slot ${idx + 1}: `}
-                            {art.pollId?.question || art.title}
+                            {getCardDisplayTitle(art)}
                           </span>
                           <button
                             type="button"

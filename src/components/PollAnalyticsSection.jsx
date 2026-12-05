@@ -15,17 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../api/client';
-
-const OPTION_COLORS = [
-  '#6C63F5',
-  '#F28C28',
-  '#10B981',
-  '#0EA5E9',
-  '#EC4899',
-  '#8B85FC',
-  '#14B8A6',
-  '#EAB308',
-];
+import { getPollOptionColor } from '../utils/pollColors';
 
 function formatShortDate(dateKey) {
   if (!dateKey) return '';
@@ -92,7 +82,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
   const optionColorMap = useMemo(() => {
     const map = new Map();
     options.forEach((opt, idx) => {
-      map.set(opt._id, OPTION_COLORS[idx % OPTION_COLORS.length]);
+      map.set(opt._id, getPollOptionColor(idx));
     });
     return map;
   }, [options]);

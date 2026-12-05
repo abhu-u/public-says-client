@@ -26,6 +26,8 @@ import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import { getCardDisplayTitle } from '../utils/articleDisplay';
+import { getPollOptionColor } from '../utils/pollColors';
 
 export default function PublicArticlePage() {
   const { slug } = useParams();
@@ -298,7 +300,7 @@ export default function PublicArticlePage() {
             </>
           )}
           <span className="text-ink truncate max-w-md">
-            {poll?.question || article.pollId?.question || article.title}
+            {getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
           </span>
         </div>
 
@@ -327,7 +329,7 @@ export default function PublicArticlePage() {
               </div>
 
               <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight leading-tight">
-                {poll?.question || article.pollId?.question || article.title}
+                {getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
               </h1>
 
               {article.excerpt && (
@@ -533,15 +535,24 @@ export default function PublicArticlePage() {
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
-                                  {poll.options.map((opt) => {
+                                  {poll.options.map((opt, idx) => {
                                     const votes = opt.votes || 0;
                                     const pct =
                                       poll.totalVotes > 0
                                         ? Math.round((votes / poll.totalVotes) * 100)
                                         : 0;
+                                    const color = getPollOptionColor(idx);
                                     return (
                                       <tr key={opt._id}>
-                                        <td className="py-2.5 px-4 font-medium text-ink">{opt.text}</td>
+                                        <td className="py-2.5 px-4 font-medium text-ink">
+                                          <span className="inline-flex items-center gap-2">
+                                            <span
+                                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                                              style={{ backgroundColor: color }}
+                                            />
+                                            {opt.text}
+                                          </span>
+                                        </td>
                                         <td className="py-2.5 px-4 text-right text-muted">{votes}</td>
                                         <td className="py-2.5 px-4 text-right font-semibold text-ink">
                                           {pct}%
@@ -554,7 +565,7 @@ export default function PublicArticlePage() {
                             </div>
                           ) : (
                             <div className="space-y-2.5">
-                              {poll.options.map((opt) => {
+                              {poll.options.map((opt, idx) => {
                                 const votes = opt.votes || 0;
                                 const pct =
                                   poll.totalVotes > 0
@@ -564,6 +575,7 @@ export default function PublicArticlePage() {
                                 const isCorrect =
                                   poll.isAnswerRevealed &&
                                   String(opt._id) === String(poll.correctAnswerConfig?.correctOptionId);
+                                const color = getPollOptionColor(idx);
                                 return (
                                   <div
                                     key={opt._id}
@@ -576,7 +588,11 @@ export default function PublicArticlePage() {
                                     }`}
                                   >
                                     <div className="flex items-center justify-between text-sm mb-1.5">
-                                      <span className="font-medium text-ink flex items-center gap-2">
+                                      <span className="font-medium text-ink flex items-center gap-2 flex-wrap">
+                                        <span
+                                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                                          style={{ backgroundColor: color }}
+                                        />
                                         {opt.text}
                                         {isUserChoice && (
                                           <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
@@ -595,8 +611,11 @@ export default function PublicArticlePage() {
                                     </div>
                                     <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
                                       <div
-                                        className="h-full bg-brand rounded-full transition-all"
-                                        style={{ width: `${pct}%` }}
+                                        className="h-full rounded-full transition-all"
+                                        style={{
+                                          width: `${pct}%`,
+                                          backgroundColor: color,
+                                        }}
                                       />
                                     </div>
                                   </div>

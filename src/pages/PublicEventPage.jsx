@@ -18,6 +18,7 @@ import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
+import { getPollOptionColor } from '../utils/pollColors';
 
 function EventPollCard({ initialPoll, onVoted }) {
   const { user, openAuthModal } = useAuth();
@@ -169,18 +170,26 @@ function EventPollCard({ initialPoll, onVoted }) {
           <div className="space-y-2">
             {poll.options?.map((opt, idx) => {
               const pct = opt.percentage ?? 0;
-              const barColor =
-                idx === 0 ? 'bg-brand' : idx === 1 ? 'bg-accent' : 'bg-brand-light';
+              const color = getPollOptionColor(idx);
               return (
                 <div key={opt._id} className="space-y-1">
                   <div className="flex justify-between text-xs font-medium text-ink">
-                    <span>{opt.text}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: color }}
+                      />
+                      {opt.text}
+                    </span>
                     <span className="font-semibold">{pct}%</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${barColor}`}
-                      style={{ width: `${Math.max(pct, 4)}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(pct, 4)}%`,
+                        backgroundColor: color,
+                      }}
                     />
                   </div>
                 </div>

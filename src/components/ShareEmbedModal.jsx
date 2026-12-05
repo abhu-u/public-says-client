@@ -7,6 +7,7 @@ import {
   loadPublicSaysLogo,
   wrapText,
 } from '../utils/brandCanvas';
+import { POLL_OPTION_COLORS } from '../utils/pollColors';
 
 async function generateResultCardPng(poll, shareUrl) {
   const logoImg = await loadPublicSaysLogo();
@@ -97,7 +98,7 @@ async function generateResultCardPng(poll, shareUrl) {
   // Option bars (up to 4)
   const options = (poll.options || []).slice(0, 4);
   const maxVotes = Math.max(0, ...options.map((o) => o.votes || 0));
-  const barColors = ['#6C63F5', '#F28C28', '#8B85FC', '#5149D6'];
+  const barColors = POLL_OPTION_COLORS;
 
   const startY = qLines.length > 1 ? y + 10 : y + 20;
   const availableH = 516 - startY;
@@ -176,7 +177,7 @@ async function generateResultCardPng(poll, shareUrl) {
   return canvas.toDataURL('image/png');
 }
 
-export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
+export default function ShareEmbedModal({ open, onClose, poll, articleUrl, articleTitle = '' }) {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [showEmbed, setShowEmbed] = useState(false);
@@ -198,18 +199,27 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
         .catch(() => {
           if (active) setCardImageUrl('');
         });
+    } else {
+      setCardImageUrl('');
     }
     return () => {
       active = false;
     };
   }, [open, poll, shareUrl]);
 
-  if (!open || !poll) return null;
+  if (!open || (!poll && !articleTitle)) return null;
 
-  const embedUrl = `${window.location.origin}/embed/poll/${poll._id}`;
-  const embedCode = `<iframe src="${embedUrl}" width="100%" height="380" style="border:1px solid #E5E7EB;border-radius:14px;" title="${poll.question}"></iframe>\n<p style="font-size:12px;">Powered by <a href="${window.location.origin}" target="_blank" rel="noopener">Public Says</a></p>`;
+  const embedUrl = poll ? `${window.location.origin}/embed/poll/${poll._id}` : '';
+  const embedCode = poll
+    ? `<iframe src="${embedUrl}" width="100%" height="380" style="border:1px solid #E5E7EB;border-radius:14px;" title="${poll.question}"></iframe>\n<p style="font-size:12px;">Powered by <a href="${window.location.origin}" target="_blank" rel="noopener">Public Says</a></p>`
+    : '';
 
-  const shareText = encodeURIComponent(`${poll.question} — Vote now on Public Says: ${shareUrl}`);
+  const headline = poll?.question || articleTitle;
+  const shareText = encodeURIComponent(
+    poll
+      ? `${headline} — Vote now on Public Says: ${shareUrl}`
+      : `${headline} — Read on Public Says: ${shareUrl}`
+  );
   const whatsappUrl = `https://wa.me/?text=${shareText}`;
   const xUrl = `https://twitter.com/intent/tweet?text=${shareText}`;
 
@@ -230,7 +240,7 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
         <div className="flex items-center justify-between">
           <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
             <Share2 className="w-5 h-5 text-brand" />
-            Share Result Card
+            {poll ? 'Share Result Card' : 'Share Article'}
           </h2>
           <button
             type="button"
@@ -280,61 +290,63 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl }) {
           </button>
         </div>
 
-        {/* Download & Embed Action Row */}
-        <div className="pt-3 border-t border-border space-y-3">
-          <div className={`grid gap-2.5 ${cardImageUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            <button
-              type="button"
-              onClick={() => setShowEmbed((v) => !v)}
-              aria-expanded={showEmbed}
-              className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md border text-xs font-semibold transition-colors ${
-                showEmbed
-                  ? 'bg-brand-wash border-brand text-brand-dark'
-                  : 'bg-surface border-border text-ink hover:border-brand hover:text-brand'
-              }`}
-            >
-              <Code2 className="w-4 h-4 text-brand shrink-0" />
-              <span>Embed Code</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-caption transition-transform duration-150 ${
-                  showEmbed ? 'rotate-180 text-brand' : ''
+        {/* Download & Embed Action Row (for poll-linked articles) */}
+        {poll && (
+          <div className="pt-3 border-t border-border space-y-3">
+            <div className={`grid gap-2.5 ${cardImageUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <button
+                type="button"
+                onClick={() => setShowEmbed((v) => !v)}
+                aria-expanded={showEmbed}
+                className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md border text-xs font-semibold transition-colors ${
+                  showEmbed
+                    ? 'bg-brand-wash border-brand text-brand-dark'
+                    : 'bg-surface border-border text-ink hover:border-brand hover:text-brand'
                 }`}
-              />
-            </button>
-
-            {cardImageUrl && (
-              <a
-                href={cardImageUrl}
-                download={`public-says-poll-${poll._id}.png`}
-                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors shadow-sm"
               >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>Download PNG</span>
-              </a>
+                <Code2 className="w-4 h-4 text-brand shrink-0" />
+                <span>Embed Code</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-caption transition-transform duration-150 ${
+                    showEmbed ? 'rotate-180 text-brand' : ''
+                  }`}
+                />
+              </button>
+
+              {cardImageUrl && (
+                <a
+                  href={cardImageUrl}
+                  download={`public-says-poll-${poll._id}.png`}
+                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors shadow-sm"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Download PNG</span>
+                </a>
+              )}
+            </div>
+
+            {showEmbed && (
+              <div className="rounded-md bg-surface border border-border p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">
+                    Embed on Partner Sites
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(embedCode, setCopiedEmbed)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-white border border-border text-[11px] font-semibold text-brand hover:border-brand transition-colors"
+                  >
+                    {copiedEmbed ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {copiedEmbed ? 'Copied!' : 'Copy Code'}
+                  </button>
+                </div>
+                <pre className="p-2.5 rounded-sm bg-white border border-border text-[11px] text-muted overflow-x-auto">
+                  {embedCode}
+                </pre>
+              </div>
             )}
           </div>
-
-          {showEmbed && (
-            <div className="rounded-md bg-surface border border-border p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-ink">
-                  Embed on Partner Sites
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyText(embedCode, setCopiedEmbed)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-white border border-border text-[11px] font-semibold text-brand hover:border-brand transition-colors"
-                >
-                  {copiedEmbed ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  {copiedEmbed ? 'Copied!' : 'Copy Code'}
-                </button>
-              </div>
-              <pre className="p-2.5 rounded-sm bg-white border border-border text-[11px] text-muted overflow-x-auto">
-                {embedCode}
-              </pre>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
     </ModalPortal>

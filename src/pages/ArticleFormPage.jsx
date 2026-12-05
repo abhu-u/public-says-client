@@ -10,12 +10,17 @@ import {
   Check,
   Unlink,
   Pencil,
+  Copy,
+  ExternalLink,
+  Link2,
+  Share2,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import RichTextEditor from '../components/RichTextEditor';
 import PollForm from '../components/PollForm';
 import PollSelectorModal from '../components/PollSelectorModal';
+import ShareEmbedModal from '../components/ShareEmbedModal';
 import CustomSelect from '../components/CustomSelect';
 import DateTimePicker from '../components/DateTimePicker';
 import ModalPortal from '../components/ModalPortal';
@@ -50,6 +55,11 @@ export default function ArticleFormPage() {
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
   const [status, setStatus] = useState('Draft');
+  const [slug, setSlug] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [sharePollData, setSharePollData] = useState(null);
+  const [loadingShare, setLoadingShare] = useState(false);
   const [scheduledAt, setScheduledAt] = useState('');
 
   // Linked poll (max 1 poll per article)
@@ -85,6 +95,7 @@ export default function ArticleFormPage() {
         setCategoryId(art.categoryId?._id || art.categoryId || '');
         setTags(art.tags || []);
         setStatus(art.status || 'Draft');
+        setSlug(art.slug || '');
         setScheduledAt(toLocalInputValue(art.scheduledAt));
         setSelectedPoll(art.pollId || null);
       })
@@ -571,7 +582,84 @@ export default function ArticleFormPage() {
             </div>
           </div>
         </div>
+
+        {/* Published Article Link (at the end of Edit Article) */}
+        {isEdit && status === 'Published' && slug && (
+          <div className="lg:col-span-3 bg-white border border-border rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3 className="font-display font-semibold text-base text-ink flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-brand shrink-0" />
+                Published Article Link
+              </h3>
+              <p className="text-xs text-caption truncate font-mono bg-surface border border-border rounded-md px-3 py-2">
+                {`${window.location.origin}/article/${slug}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={loadingShare}
+                onClick={async () => {
+                  if (selectedPoll?._id) {
+                    setLoadingShare(true);
+                    try {
+                      const fullPoll = await api.polls.get(selectedPoll._id);
+                      setSharePollData(fullPoll);
+                    } catch {
+                      setSharePollData(selectedPoll);
+                    } finally {
+                      setLoadingShare(false);
+                    }
+                  } else {
+                    setSharePollData(null);
+                  }
+                  setShowShareModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                {loadingShare ? 'Loading...' : 'Share'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = `${window.location.origin}/article/${slug}`;
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    setCopiedLink(true);
+                    addToast('Article link copied');
+                    setTimeout(() => setCopiedLink(false), 2000);
+                  } catch {
+                    addToast('Unable to copy automatically — please copy from the box', 'warning');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors"
+              >
+                {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedLink ? 'Copied!' : 'Copy Link'}
+              </button>
+              <Link
+                to={`/article/${slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand text-xs font-semibold transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Open
+              </Link>
+            </div>
+          </div>
+        )}
       </form>
+
+      {/* Share & Embed Modal (matches user side) */}
+      <ShareEmbedModal
+        open={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        poll={sharePollData}
+        articleUrl={slug ? `${window.location.origin}/article/${slug}` : window.location.href}
+        articleTitle={title}
+      />
 
       {/* Paginated Poll Selector Modal (handles 100+ polls) */}
       <PollSelectorModal

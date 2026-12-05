@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Calendar, Flame } from 'lucide-react';
+import { Flame } from 'lucide-react';
 
 const SHORT_MONTHS = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -25,13 +24,12 @@ function getTileClasses(count, isFuture) {
   return 'bg-[#F2F2F8] border-[#E6E5F2]';
 }
 
-export default function VotingTimelineChart({ opinionHistory = [], timelineEvents = [] }) {
+export default function VotingTimelineChart({ opinionHistory = [] }) {
   const [hoveredDay, setHoveredDay] = useState(null);
 
   const {
     weeks,
     monthLabels,
-    eventMarkers,
     totalWindowVotes,
     activeDaysCount,
     todayKey,
@@ -40,9 +38,8 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
     today.setHours(0, 0, 0, 0);
     const tKey = dayKey(today);
 
-    // End on the Saturday of (today + 14 days) so upcoming events also appear
+    // End on the Saturday of the current week
     const end = new Date(today);
-    end.setDate(end.getDate() + 14);
     const daysToSat = 6 - end.getDay();
     end.setDate(end.getDate() + daysToSat);
 
@@ -58,20 +55,6 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
       voteCountsByDay.set(k, (voteCountsByDay.get(k) || 0) + 1);
     }
 
-    const eventsByDay = new Map();
-    const markers = [];
-    for (const ev of timelineEvents) {
-      if (!ev.eventDate) continue;
-      const evDate = new Date(ev.eventDate);
-      evDate.setHours(0, 0, 0, 0);
-      if (evDate >= start && evDate <= end) {
-        const k = dayKey(evDate);
-        if (!eventsByDay.has(k)) eventsByDay.set(k, []);
-        eventsByDay.get(k).push(ev);
-        markers.push({ ...ev, key: k });
-      }
-    }
-
     const weekCols = [];
     const mLabels = [];
     let lastMonth = -1;
@@ -85,7 +68,6 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
         cellDate.setDate(start.getDate() + w * 7 + d);
         const k = dayKey(cellDate);
         const count = voteCountsByDay.get(k) || 0;
-        const events = eventsByDay.get(k) || [];
         const isFuture = cellDate > today;
 
         votesSum += count;
@@ -95,7 +77,6 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
           key: k,
           date: cellDate,
           count,
-          events,
           isToday: k === tKey,
           isFuture,
         });
@@ -116,12 +97,11 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
     return {
       weeks: weekCols,
       monthLabels: mLabels,
-      eventMarkers: markers,
       totalWindowVotes: votesSum,
       activeDaysCount: activeDays,
       todayKey: tKey,
     };
-  }, [opinionHistory, timelineEvents]);
+  }, [opinionHistory]);
 
   const monthByWeek = useMemo(
     () => new Map(monthLabels.map((m) => [m.weekIdx, m.label])),
@@ -134,10 +114,10 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
         <div>
           <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
             <Flame className="w-4 h-4 text-brand" />
-            Voting Activity &amp; Event Heatmap
+            Voting Activity Heatmap
           </h2>
           <p className="text-xs text-caption mt-0.5">
-            Each square is a day—darker purple shows more votes, and orange rings mark event start dates.
+            Each square is a day—darker purple indicates more votes cast.
           </p>
         </div>
 
@@ -184,7 +164,6 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
               {weeks.map((col, wIdx) => (
                 <div key={wIdx} className="grid grid-rows-7 gap-[3px]">
                   {col.map((cell) => {
-                    const hasEvents = cell.events.length > 0;
                     const isHovered = hoveredDay?.key === cell.key;
                     const formattedDate = cell.date.toLocaleDateString(undefined, {
                       weekday: 'short',
@@ -200,24 +179,14 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
                         onMouseEnter={() => setHoveredDay(cell)}
                         onFocus={() => setHoveredDay(cell)}
                         onClick={() => setHoveredDay(cell)}
-                        aria-label={`${formattedDate}: ${cell.count} votes${
-                          hasEvents ? `, ${cell.events.length} event(s)` : ''
-                        }`}
+                        aria-label={`${formattedDate}: ${cell.count} votes`}
                         className={`relative w-[14px] h-[14px] rounded-[3px] border transition-transform ${getTileClasses(
                           cell.count,
                           cell.isFuture
                         )} ${
-                          hasEvents
-                            ? 'ring-2 ring-accent ring-offset-1'
-                            : cell.isToday
-                              ? 'ring-1 ring-ink/50 ring-offset-1'
-                              : ''
+                          cell.isToday ? 'ring-1 ring-ink/50 ring-offset-1' : ''
                         } ${isHovered ? 'scale-125 z-10' : 'hover:scale-110'}`}
-                      >
-                        {hasEvents && cell.count === 0 && (
-                          <span className="absolute inset-0 m-auto w-1.5 h-1.5 rounded-full bg-accent" />
-                        )}
-                      </button>
+                      />
                     );
                   })}
                 </div>
@@ -249,20 +218,10 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
                     ? 'Upcoming day'
                     : 'No votes'}
               </span>
-              {hoveredDay.events.map((ev) => (
-                <Link
-                  key={ev._id}
-                  to={`/event/${ev.slug}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/15 text-ink font-semibold hover:bg-accent/25 transition-colors"
-                >
-                  <Calendar className="w-3 h-3 text-accent" />
-                  {ev.customTitle || ev.name}
-                </Link>
-              ))}
             </div>
           ) : (
             <span className="text-caption">
-              Hover or tap any day tile to see votes and event details.
+              Hover or tap any day tile to see votes cast on that day.
             </span>
           )}
         </div>
@@ -277,37 +236,8 @@ export default function VotingTimelineChart({ opinionHistory = [], timelineEvent
             <span className="w-3 h-3 rounded-[3px] bg-[#5149D6] border border-[#423AC0] inline-block" />
             <span>More</span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-[3px] bg-[#FAFAFE] ring-2 ring-accent inline-block" />
-            <span>Event</span>
-          </span>
         </div>
       </div>
-
-      {/* Quick clickable chips for timeline events */}
-      {eventMarkers.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          {eventMarkers.map((ev) => (
-            <Link
-              key={ev._id}
-              to={`/event/${ev.slug}`}
-              onMouseEnter={() => {
-                for (const col of weeks) {
-                  const found = col.find((c) => c.key === ev.key);
-                  if (found) {
-                    setHoveredDay(found);
-                    break;
-                  }
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/15 text-ink text-[11px] font-semibold hover:bg-accent/25 transition-colors"
-            >
-              <span className="w-2 h-2 rounded-full bg-accent" />
-              {ev.customTitle || ev.name}
-            </Link>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
+  CheckCircle2,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -19,8 +20,10 @@ import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import { getCardDisplayTitle } from '../utils/articleDisplay';
+import { getPollOptionColor } from '../utils/pollColors';
 
-const LIST_LIMIT = 9;
+const LIST_LIMIT = 11;
 const SUB_LIMIT = 3;
 
 export default function PublicCategoryPage() {
@@ -180,6 +183,8 @@ export default function PublicCategoryPage() {
               resultsHidden: updated.resultsHidden,
               chartsVisible: updated.chartsVisible,
               chartsHidden: updated.chartsHidden,
+              isAnswerRevealed: updated.isAnswerRevealed,
+              correctAnswerConfig: updated.correctAnswerConfig,
               userVoteOptionId: updated.userVoteOptionId || optionId,
               options: (updated.options || []).map((o) => ({
                 ...o,
@@ -316,32 +321,37 @@ export default function PublicCategoryPage() {
                               return (
                                 <div className="space-y-1.5 pt-1">
                                   {activeSlide.pollId.options.slice(0, 4).map((opt, idx) => {
-                                    const barColor =
-                                      idx === 0
-                                        ? 'bg-brand'
-                                        : idx === 1
-                                        ? 'bg-accent'
-                                        : 'bg-brand-light';
+                                    const color = getPollOptionColor(idx);
                                     const pct = opt.percentage ?? 0;
                                     const isUserChoice =
                                       String(opt._id) === String(votedOptionId);
+                                    const isCorrect =
+                                      activeSlide.pollId.isAnswerRevealed &&
+                                      String(opt._id) ===
+                                        String(activeSlide.pollId.correctAnswerConfig?.correctOptionId);
                                     return (
                                       <div
                                         key={opt._id || idx}
                                         className={`space-y-1 rounded-md px-2.5 py-1.5 border transition-colors ${
-                                          isUserChoice
-                                            ? 'bg-brand-wash/60 border-brand-border'
-                                            : 'bg-surface/50 border-transparent'
+                                          isCorrect
+                                            ? 'bg-brand-wash/75 border-brand'
+                                            : isUserChoice
+                                              ? 'bg-brand-wash/60 border-brand-border'
+                                              : 'bg-surface/50 border-transparent'
                                         }`}
                                       >
                                         <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
-                                          <span className="flex items-center gap-1.5 min-w-0">
+                                          <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                            <span
+                                              className="w-2 h-2 rounded-full shrink-0"
+                                              style={{ backgroundColor: color }}
+                                            />
                                             {isUserChoice && (
                                               <Check className="w-3 h-3 text-brand shrink-0" />
                                             )}
                                             <span
                                               className={`truncate ${
-                                                isUserChoice
+                                                isUserChoice || isCorrect
                                                   ? 'font-semibold text-brand-dark'
                                                   : ''
                                               }`}
@@ -349,8 +359,14 @@ export default function PublicCategoryPage() {
                                               {opt.text}
                                             </span>
                                             {isUserChoice && (
-                                              <span className="px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
+                                              <span className="px-1.5 py-0.5 rounded-full bg-brand-wash border border-brand-border text-brand-dark text-[10px] font-semibold shrink-0">
                                                 Your vote
+                                              </span>
+                                            )}
+                                            {isCorrect && (
+                                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
+                                                <CheckCircle2 className="w-3 h-3" />
+                                                Correct
                                               </span>
                                             )}
                                           </span>
@@ -363,8 +379,11 @@ export default function PublicCategoryPage() {
                                         {showPct && (
                                           <div className="w-full h-1.5 rounded-full bg-white overflow-hidden">
                                             <div
-                                              className={`h-full rounded-full ${barColor}`}
-                                              style={{ width: `${Math.max(pct, 4)}%` }}
+                                              className="h-full rounded-full transition-all"
+                                              style={{
+                                                width: `${Math.max(pct, 4)}%`,
+                                                backgroundColor: color,
+                                              }}
                                             />
                                           </div>
                                         )}
@@ -520,7 +539,7 @@ export default function PublicCategoryPage() {
                           {art.featuredImage ? (
                             <img
                               src={art.featuredImage}
-                              alt={art.pollId?.question || art.title}
+                              alt={getCardDisplayTitle(art)}
                               loading="lazy"
                               decoding="async"
                               className="w-full h-full object-cover"
@@ -531,7 +550,7 @@ export default function PublicCategoryPage() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-ink group-hover:text-brand line-clamp-3 leading-snug">
-                            {art.pollId?.question || art.title}
+                            {getCardDisplayTitle(art)}
                           </p>
                           <span className="text-xs text-caption mt-1 block">
                             {art.views || 0} views
@@ -553,7 +572,7 @@ export default function PublicCategoryPage() {
 
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 animate-pulse">
-                {Array.from({ length: 7 }).map((_, idx) => {
+                {Array.from({ length: 11 }).map((_, idx) => {
                   const isFirstLead = page === 1 && idx === 0;
                   return (
                     <div
@@ -602,7 +621,7 @@ export default function PublicCategoryPage() {
                           {art.featuredImage ? (
                             <img
                               src={art.featuredImage}
-                              alt={art.pollId?.question || art.title}
+                              alt={getCardDisplayTitle(art)}
                               loading="lazy"
                               decoding="async"
                               className="w-full h-full object-cover"
@@ -627,7 +646,7 @@ export default function PublicCategoryPage() {
                                 isFirstLead ? 'text-xl' : 'text-base'
                               }`}
                             >
-                              {art.pollId?.question || art.title}
+                              {getCardDisplayTitle(art)}
                             </h3>
                           </Link>
                           {art.excerpt && (
