@@ -164,7 +164,9 @@ export default function PublicEventsListPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {events.map((ev) => {
               const pollsCount = ev.polls?.length || 0;
-              const isUpcoming = new Date(ev.endDate || ev.eventDate) >= new Date();
+              const now = new Date();
+              const isUpcoming = new Date(ev.endDate || ev.eventDate) >= now;
+              const isOngoing = isUpcoming && new Date(ev.eventDate) <= now;
               return (
                 <Link
                   key={ev._id}
@@ -172,8 +174,14 @@ export default function PublicEventsListPage() {
                   className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.2)] transition-all duration-200 flex flex-col justify-between group"
                 >
                   <div>
-                    {ev.heroImage ? (
-                      <div className="h-44 bg-surface overflow-hidden">
+                    <div
+                      className={`relative overflow-hidden ${
+                        ev.heroImage
+                          ? 'h-44 bg-surface'
+                          : 'h-24 bg-gradient-to-br from-brand-wash/70 to-surface flex items-center justify-center text-brand-light'
+                      }`}
+                    >
+                      {ev.heroImage ? (
                         <img
                           src={ev.heroImage}
                           alt={ev.customTitle || ev.name}
@@ -181,34 +189,35 @@ export default function PublicEventsListPage() {
                           decoding="async"
                           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                         />
-                      </div>
-                    ) : (
-                      <div className="h-24 bg-gradient-to-br from-brand-wash/70 to-surface flex items-center justify-center text-brand-light">
+                      ) : (
                         <ImageIcon className="w-7 h-7" />
-                      </div>
-                    )}
+                      )}
+                      {isUpcoming && (
+                        <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shadow-sm">
+                          {isOngoing && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          {isOngoing ? 'Ongoing' : 'Upcoming'}
+                        </span>
+                      )}
+                    </div>
 
                     <div className="p-4 space-y-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {isUpcoming && (
-                          <span className="px-2 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold">
-                            Upcoming
-                          </span>
-                        )}
-                        {ev.categoryIds?.map((cat) => (
-                          <span
-                            key={cat._id}
-                            className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold"
-                          >
-                            {cat.name}
-                          </span>
-                        ))}
-                        {pollsCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-accent/15 text-ink text-[10px] font-semibold">
-                            {pollsCount} poll{pollsCount === 1 ? '' : 's'}
-                          </span>
-                        )}
-                      </div>
+                      {(ev.categoryIds?.length > 0 || pollsCount > 0) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {ev.categoryIds?.map((cat) => (
+                            <span
+                              key={cat._id}
+                              className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold"
+                            >
+                              {cat.name}
+                            </span>
+                          ))}
+                          {pollsCount > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-accent/15 text-ink text-[10px] font-semibold">
+                              {pollsCount} poll{pollsCount === 1 ? '' : 's'}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       <h2 className="font-display font-bold text-base text-ink group-hover:text-brand transition-colors line-clamp-3">
                         {ev.customTitle || ev.name}

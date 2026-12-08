@@ -47,7 +47,7 @@ export default function PublicHomePage() {
       api.siteConfig.getHomepage().catch(() => null),
       api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 12 }),
       api.articles.list({ status: 'Published', page: 1, limit: 12 }),
-      api.events.list({ hasPolls: 'true', upcoming: 'true', sort: 'upcoming', page: 1, limit: 8 }),
+      api.events.list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 8 }),
       api.categories.list({ activeOnly: 'true' }),
     ])
       .then(async ([siteCfg, popRes, latRes, evRes, catsRes]) => {
@@ -1019,13 +1019,15 @@ export default function PublicHomePage() {
           ))
         )}
 
-        {/* ─── UPCOMING EVENTS (Max 8 latest events with at least 1 poll assigned) ─── */}
+        {/* ─── UPCOMING & ONGOING EVENTS (Max 8 events) ─── */}
         {events.length > 0 && (
           <section id="events-section" className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-accent to-brand shrink-0" />
-                <h2 className="font-display font-bold text-xl text-ink">Upcoming Events</h2>
+                <h2 className="font-display font-bold text-xl text-ink">
+                  Upcoming &amp; Ongoing Events
+                </h2>
               </div>
               <Link
                 to="/events"
@@ -1035,39 +1037,51 @@ export default function PublicHomePage() {
               </Link>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {events.slice(0, 8).map((ev) => (
-                <Link
-                  key={ev._id}
-                  to={`/event/${ev.slug}`}
-                  className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.18)] transition-all duration-200 group"
-                >
-                  <div className="shrink-0 w-12 text-center rounded-xl bg-gradient-to-b from-brand-wash to-white border border-brand-border px-2 py-2 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase text-brand-dark">
-                      {new Date(ev.eventDate).toLocaleDateString(undefined, { month: 'short' })}
-                    </p>
-                    <p className="text-lg font-display font-bold text-ink leading-none mt-0.5">
-                      {new Date(ev.eventDate).getDate()}
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-display font-semibold text-sm text-ink group-hover:text-brand transition-colors line-clamp-3 leading-snug">
-                      {ev.customTitle || ev.name}
-                    </h3>
-                    <p className="text-[11px] text-brand-dark font-semibold mt-1.5">
-                      {ev.polls?.length || 1} poll{(ev.polls?.length || 1) === 1 ? '' : 's'}
-                    </p>
-                    {ev.hasTime !== false && (
-                      <p className="text-[11px] text-caption mt-0.5 inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {new Date(ev.eventDate).toLocaleTimeString(undefined, {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+              {events.slice(0, 8).map((ev) => {
+                const isOngoing = new Date(ev.eventDate) <= new Date();
+                const pollCount = ev.polls?.length || 0;
+                return (
+                  <Link
+                    key={ev._id}
+                    to={`/event/${ev.slug}`}
+                    className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.18)] transition-all duration-200 group"
+                  >
+                    <div className="shrink-0 w-12 text-center rounded-xl bg-gradient-to-b from-brand-wash to-white border border-brand-border px-2 py-2 shadow-sm">
+                      <p className="text-[10px] font-bold uppercase text-brand-dark">
+                        {new Date(ev.eventDate).toLocaleDateString(undefined, { month: 'short' })}
                       </p>
-                    )}
-                  </div>
-                </Link>
-              ))}
+                      <p className="text-lg font-display font-bold text-ink leading-none mt-0.5">
+                        {new Date(ev.eventDate).getDate()}
+                      </p>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      {isOngoing && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-wash border border-brand-border/70 text-brand-dark text-[10px] font-semibold mb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand" />
+                          Ongoing
+                        </span>
+                      )}
+                      <h3 className="font-display font-semibold text-sm text-ink group-hover:text-brand transition-colors line-clamp-3 leading-snug">
+                        {ev.customTitle || ev.name}
+                      </h3>
+                      {pollCount > 0 && (
+                        <p className="text-[11px] text-brand-dark font-semibold mt-1.5">
+                          {pollCount} poll{pollCount === 1 ? '' : 's'}
+                        </p>
+                      )}
+                      {ev.hasTime !== false && (
+                        <p className="text-[11px] text-caption mt-0.5 inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {new Date(ev.eventDate).toLocaleTimeString(undefined, {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}

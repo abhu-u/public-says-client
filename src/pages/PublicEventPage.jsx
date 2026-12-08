@@ -400,22 +400,30 @@ export default function PublicEventPage() {
     );
   }
 
-  const startStr = new Date(event.eventDate).toLocaleDateString(undefined, {
+  const startDateObj = new Date(event.eventDate);
+  const endDateObj = event.endDate ? new Date(event.endDate) : null;
+  const startStr = startDateObj.toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
-  const endStr = event.endDate
-    ? new Date(event.endDate).toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : null;
+  const isSameCalendarDay =
+    endDateObj &&
+    startDateObj.getFullYear() === endDateObj.getFullYear() &&
+    startDateObj.getMonth() === endDateObj.getMonth() &&
+    startDateObj.getDate() === endDateObj.getDate();
+  const endStr =
+    endDateObj && !isSameCalendarDay
+      ? endDateObj.toLocaleDateString(undefined, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })
+      : null;
   const timeStr =
     event.hasTime !== false
-      ? new Date(event.eventDate).toLocaleTimeString(undefined, {
+      ? startDateObj.toLocaleTimeString(undefined, {
           hour: '2-digit',
           minute: '2-digit',
         })
@@ -472,10 +480,6 @@ export default function PublicEventPage() {
                     {timeStr}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-brand-border/80 shadow-sm">
-                  <BarChart3 className="w-3.5 h-3.5 text-accent" />
-                  {event.polls?.length || 0} {(event.polls?.length || 0) === 1 ? 'poll' : 'polls'}
-                </span>
               </div>
             </div>
 
