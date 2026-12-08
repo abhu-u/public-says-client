@@ -218,7 +218,7 @@ export default function CustomSelect({
             role="listbox"
             aria-labelledby={controlId}
             style={menuStyle}
-            className="bg-white border border-border rounded-md shadow-[0_12px_32px_-8px_rgba(15,13,30,0.16)] py-1.5 overflow-y-auto"
+            className="bg-white border border-border rounded-md shadow-[0_12px_32px_-8px_rgba(0,26,77,0.16)] py-1.5 overflow-y-auto"
           >
             {options.length === 0 ? (
               <div className={`px-3.5 py-2 text-caption ${optionTextClass}`}>

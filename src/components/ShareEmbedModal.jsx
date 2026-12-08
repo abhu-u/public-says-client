@@ -18,20 +18,20 @@ async function generateResultCardPng(poll, shareUrl) {
 
   // Soft branded gradient background
   const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
-  bgGrad.addColorStop(0, '#F1F0FE');
-  bgGrad.addColorStop(0.55, '#F8F8FC');
-  bgGrad.addColorStop(1, '#FFF5EB');
+  bgGrad.addColorStop(0, '#FFF2EB');
+  bgGrad.addColorStop(0.55, '#F7F8FC');
+  bgGrad.addColorStop(1, '#FFEFF5');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
 
   // Subtle decorative ambient glows
   ctx.save();
   ctx.globalAlpha = 0.08;
-  ctx.fillStyle = '#6C63F5';
+  ctx.fillStyle = '#FF5A00';
   ctx.beginPath();
   ctx.arc(1120, 90, 180, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#F28C28';
+  ctx.fillStyle = '#FF2F75';
   ctx.beginPath();
   ctx.arc(80, 560, 150, 0, Math.PI * 2);
   ctx.fill();
@@ -39,7 +39,7 @@ async function generateResultCardPng(poll, shareUrl) {
 
   // Elevated white card with soft drop shadow
   ctx.save();
-  ctx.shadowColor = 'rgba(15, 13, 30, 0.10)';
+  ctx.shadowColor = 'rgba(0, 26, 77, 0.10)';
   ctx.shadowBlur = 32;
   ctx.shadowOffsetY = 12;
   drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
@@ -49,7 +49,7 @@ async function generateResultCardPng(poll, shareUrl) {
 
   drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#E0DEFB';
+  ctx.strokeStyle = '#E4E8F2';
   ctx.stroke();
 
   // Top brand accent ribbon (clipped to card corners)
@@ -57,9 +57,9 @@ async function generateResultCardPng(poll, shareUrl) {
   drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
   ctx.clip();
   const barGrad = ctx.createLinearGradient(44, 38, 1156, 38);
-  barGrad.addColorStop(0, '#6C63F5');
-  barGrad.addColorStop(0.75, '#8B85FC');
-  barGrad.addColorStop(1, '#F28C28');
+  barGrad.addColorStop(0, '#FF5A00');
+  barGrad.addColorStop(0.5, '#FD4040');
+  barGrad.addColorStop(1, '#FF2F75');
   ctx.fillStyle = barGrad;
   ctx.fillRect(44, 38, 1112, 10);
   ctx.restore();
@@ -76,17 +76,17 @@ async function generateResultCardPng(poll, shareUrl) {
   const pillW = metaTextWidth + 36;
   const pillX = 1116 - pillW;
   drawRoundedRect(ctx, pillX, 74, pillW, 38, 19);
-  ctx.fillStyle = '#F1F0FE';
+  ctx.fillStyle = '#FFF2EB';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#E0DEFB';
+  ctx.strokeStyle = '#FFD6BF';
   ctx.stroke();
 
-  ctx.fillStyle = '#5149D6';
+  ctx.fillStyle = '#D94400';
   ctx.fillText(metaText, pillX + 18, 99);
 
   // Poll Question
-  ctx.fillStyle = '#0F0D1E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = 'bold 34px "Outfit", "DM Sans", sans-serif';
   const qLines = wrapText(ctx, poll.question, 1024).slice(0, 2);
   let y = 166;
@@ -112,14 +112,14 @@ async function generateResultCardPng(poll, shareUrl) {
     const isLeader = !poll.chartsHidden && totalVotes > 0 && votes === maxVotes;
 
     drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
-    ctx.fillStyle = isLeader ? '#F6F5FF' : '#F8F8FC';
+    ctx.fillStyle = isLeader ? '#FFF7F2' : '#F7F8FC';
     ctx.fill();
     ctx.lineWidth = isLeader ? 2 : 1.5;
-    ctx.strokeStyle = isLeader ? '#B8B3FA' : '#E8E7F0';
+    ctx.strokeStyle = isLeader ? '#FF8533' : '#E4E8F2';
     ctx.stroke();
 
     // Option text
-    ctx.fillStyle = '#0F0D1E';
+    ctx.fillStyle = '#001A4D';
     ctx.font = `${isLeader ? '700' : '600'} 20px "DM Sans", sans-serif`;
     const labelText = String(opt.text || '').slice(0, 56);
     ctx.fillText(labelText, 108, rowY + (poll.chartsHidden ? rowH / 2 + 7 : 28));
@@ -127,28 +127,28 @@ async function generateResultCardPng(poll, shareUrl) {
     if (!poll.chartsHidden) {
       const pctLabel = `${pct}%`;
       ctx.font = '700 20px "Outfit", "DM Sans", sans-serif';
-      ctx.fillStyle = isLeader ? '#5149D6' : '#0F0D1E';
+      ctx.fillStyle = isLeader ? '#D94400' : '#001A4D';
       const pw = ctx.measureText(pctLabel).width;
       ctx.fillText(pctLabel, 1092 - pw, rowY + 28);
 
       // Progress track
       const trackY = rowY + rowH - 22;
       drawRoundedRect(ctx, 108, trackY, 984, 10, 5);
-      ctx.fillStyle = '#E8E7F0';
+      ctx.fillStyle = '#E4E8F2';
       ctx.fill();
 
       // Progress fill
       if (pct > 0) {
         const fillW = Math.max(14, Math.round((984 * pct) / 100));
         drawRoundedRect(ctx, 108, trackY, fillW, 10, 5);
-        ctx.fillStyle = isLeader ? '#6C63F5' : barColors[idx % barColors.length];
+        ctx.fillStyle = barColors[idx % barColors.length];
         ctx.fill();
       }
     }
   });
 
   // Footer divider & CTA
-  ctx.strokeStyle = '#E8E7F0';
+  ctx.strokeStyle = '#E4E8F2';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(84, 526);
@@ -159,7 +159,7 @@ async function generateResultCardPng(poll, shareUrl) {
   const maxUrlText =
     cleanUrl.length > 58 ? `${cleanUrl.slice(0, 55)}…` : cleanUrl;
 
-  ctx.fillStyle = '#6B6890';
+  ctx.fillStyle = '#5C6D91';
   ctx.font = '500 17px "DM Sans", sans-serif';
   ctx.fillText(`Vote & join the discussion · ${maxUrlText}`, 84, 562);
 
@@ -169,7 +169,11 @@ async function generateResultCardPng(poll, shareUrl) {
   const ctaW = ctx.measureText(ctaLabel).width + 32;
   const ctaX = 1116 - ctaW;
   drawRoundedRect(ctx, ctaX, 539, ctaW, 34, 17);
-  ctx.fillStyle = '#6C63F5';
+  const ctaGrad = ctx.createLinearGradient(ctaX, 539, ctaX + ctaW, 539);
+  ctaGrad.addColorStop(0, '#FF5A00');
+  ctaGrad.addColorStop(0.5, '#FD4040');
+  ctaGrad.addColorStop(1, '#FF2F75');
+  ctx.fillStyle = ctaGrad;
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(ctaLabel, ctaX + 16, 561);

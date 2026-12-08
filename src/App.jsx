@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './components/ToastContext';
 import { AuthProvider } from './components/AuthContext';
+import { AdminAuthProvider, useAdminAuth } from './components/AdminAuthContext';
 import AuthModal from './components/AuthModal';
 import AdminLayout from './components/AdminLayout';
 import DashboardPage from './pages/DashboardPage';
@@ -13,6 +14,10 @@ import PollFormPage from './pages/PollFormPage';
 import ModerationPage from './pages/ModerationPage';
 import EventsPage from './pages/EventsPage';
 import SponsorshipsPage from './pages/SponsorshipsPage';
+import AdminTeamPage from './pages/AdminTeamPage';
+import AdminLoginPage from './pages/AdminLoginPage';
+import SuperAdminLoginPage from './pages/SuperAdminLoginPage';
+import SuperAdminPage from './pages/SuperAdminPage';
 import PublicHomePage from './pages/PublicHomePage';
 import PublicCategoryPage from './pages/PublicCategoryPage';
 import PublicArticlePage from './pages/PublicArticlePage';
@@ -38,24 +43,65 @@ function ScrollToTop() {
   return null;
 }
 
+function RequireAdmin({ children }) {
+  const { adminUser, adminLoading } = useAdminAuth();
+  const location = useLocation();
+  if (adminLoading) {
+    return (
+      <div className="min-h-screen bg-surface flex items-center justify-center text-xs font-semibold text-caption">
+        Verifying admin session…
+      </div>
+    );
+  }
+  if (!adminUser) {
+    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+  }
+  return children;
+}
+
+function RequireSuperAdmin({ children }) {
+  const { adminUser, adminLoading } = useAdminAuth();
+  if (adminLoading) {
+    return (
+      <div className="min-h-screen bg-[#001236] flex items-center justify-center text-xs font-semibold text-white/75">
+        Verifying Super Admin session…
+      </div>
+    );
+  }
+  if (!adminUser || adminUser.role !== 'super_admin') {
+    return <Navigate to="/super-admin/login" replace />;
+  }
+  return children;
+}
+
 function AdminRoutes() {
   return (
-    <AdminLayout>
-      <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/categories" element={<CategoriesPage />} />
-        <Route path="/articles" element={<ArticlesPage />} />
-        <Route path="/articles/new" element={<ArticleFormPage />} />
-        <Route path="/articles/:id/edit" element={<ArticleFormPage />} />
-        <Route path="/polls" element={<PollsPage />} />
-        <Route path="/polls/new" element={<PollFormPage />} />
-        <Route path="/polls/:id/edit" element={<PollFormPage />} />
-        <Route path="/moderation" element={<ModerationPage />} />
-        <Route path="/events" element={<EventsPage />} />
-        <Route path="/sponsorships" element={<SponsorshipsPage />} />
-        <Route path="*" element={<Navigate to="/admin" replace />} />
-      </Routes>
-    </AdminLayout>
+    <RequireAdmin>
+      <AdminLayout>
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/articles" element={<ArticlesPage />} />
+          <Route path="/articles/new" element={<ArticleFormPage />} />
+          <Route path="/articles/:id/edit" element={<ArticleFormPage />} />
+          <Route path="/polls" element={<PollsPage />} />
+          <Route path="/polls/new" element={<PollFormPage />} />
+          <Route path="/polls/:id/edit" element={<PollFormPage />} />
+          <Route path="/moderation" element={<ModerationPage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/sponsorships" element={<SponsorshipsPage />} />
+          <Route
+            path="/admins"
+            element={
+              <RequireSuperAdmin>
+                <AdminTeamPage />
+              </RequireSuperAdmin>
+            }
+          />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </AdminLayout>
+    </RequireAdmin>
   );
 }
 
@@ -63,26 +109,40 @@ export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            {/* Public Site */}
-            <Route path="/" element={<PublicHomePage />} />
-            <Route path="/category/:slug" element={<PublicCategoryPage />} />
-            <Route path="/article/:slug" element={<PublicArticlePage />} />
-            <Route path="/events" element={<PublicEventsListPage />} />
-            <Route path="/event/:slug" element={<PublicEventPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/embed/poll/:id" element={<EmbedPollPage />} />
+        <AdminAuthProvider>
+          <BrowserRouter>
+            <ScrollToTop />
+            <Routes>
+              {/* Public Site */}
+              <Route path="/" element={<PublicHomePage />} />
+              <Route path="/category/:slug" element={<PublicCategoryPage />} />
+              <Route path="/article/:slug" element={<PublicArticlePage />} />
+              <Route path="/events" element={<PublicEventsListPage />} />
+              <Route path="/event/:slug" element={<PublicEventPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/embed/poll/:id" element={<EmbedPollPage />} />
 
-            {/* Admin Panel */}
-            <Route path="/admin/*" element={<AdminRoutes />} />
+              {/* Super Admin Portal */}
+              <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
+              <Route
+                path="/super-admin"
+                element={
+                  <RequireSuperAdmin>
+                    <SuperAdminPage />
+                  </RequireSuperAdmin>
+                }
+              />
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          <AuthModal />
-        </BrowserRouter>
+              {/* Admin Panel */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin/*" element={<AdminRoutes />} />
+
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <AuthModal />
+          </BrowserRouter>
+        </AdminAuthProvider>
       </AuthProvider>
     </ToastProvider>
   );

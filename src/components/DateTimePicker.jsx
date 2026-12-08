@@ -416,7 +416,7 @@ export default function DateTimePicker({
             role="dialog"
             aria-label={ariaLabel || defaultPlaceholder}
             style={popoverStyle}
-            className="bg-white border border-border rounded-lg shadow-[0_14px_36px_-8px_rgba(15,13,30,0.18)] flex flex-col overflow-hidden"
+            className="bg-white border border-border rounded-lg shadow-[0_14px_36px_-8px_rgba(0,26,77,0.18)] flex flex-col overflow-hidden"
           >
             {/* Body: side-by-side Calendar + Time when mode === 'datetime' */}
             <div

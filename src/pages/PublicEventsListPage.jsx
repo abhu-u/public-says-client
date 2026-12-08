@@ -6,6 +6,7 @@ import PublicLayout from '../components/PublicLayout';
 import Pagination from '../components/Pagination';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import CustomSelect from '../components/CustomSelect';
+import { EventHeroCardVectors, EventHeroOuterVectors } from '../components/HeroVectors';
 
 const LIMIT = 12;
 
@@ -67,25 +68,38 @@ export default function PublicEventsListPage() {
       <div className="space-y-6">
         <SponsoredSpotlight placement="Events Page" />
 
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
-              <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
-                All Events
-              </h1>
+        {/* Events Directory Header Card */}
+        <div className="relative">
+          <EventHeroOuterVectors />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/12 via-[#FD4040]/8 to-[#FF2F75]/12 blur-xl opacity-75"
+          />
+          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF9F6]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_6px_18px_-12px_rgba(255,90,0,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
+            <EventHeroCardVectors />
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand">
+                  <span className="w-2 h-2 rounded-full bg-brand ring-4 ring-brand/15 shrink-0" />
+                  Civic Calendar &amp; Live Polls
+                </span>
+                <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
+                  All Events
+                </h1>
+                <p className="text-sm text-muted max-w-2xl">
+                  Browse upcoming events in chronological order first, followed by past events.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm shrink-0 self-start sm:self-end">
+                <Calendar className="w-3.5 h-3.5 text-brand" />
+                {total} event{total === 1 ? '' : 's'}
+              </span>
             </div>
-            <p className="text-sm text-muted pl-4">
-              Browse upcoming events in chronological order first, followed by past events.
-            </p>
-          </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-white/90 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm shrink-0">
-            {total} event{total === 1 ? '' : 's'}
-          </span>
+          </section>
         </div>
 
         {/* Search & Category Filter */}
-        <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)]">
+        <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(0,26,77,0.08)]">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="relative sm:col-span-2">
               <Search className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -171,7 +185,7 @@ export default function PublicEventsListPage() {
                 <Link
                   key={ev._id}
                   to={`/event/${ev.slug}`}
-                  className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.2)] transition-all duration-200 flex flex-col justify-between group"
+                  className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(0,26,77,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(255,90,0,0.2)] transition-all duration-200 flex flex-col justify-between group"
                 >
                   <div>
                     <div

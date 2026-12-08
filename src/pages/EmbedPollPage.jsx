@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { BarChart3 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import BrandLogo from '../components/BrandLogo';
 
 export default function EmbedPollPage() {
   const { id } = useParams();
@@ -54,10 +54,11 @@ export default function EmbedPollPage() {
     <div className="p-4 bg-white min-h-screen flex flex-col justify-between">
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1 font-display font-bold text-brand">
-            <BarChart3 className="w-4 h-4" /> Public Says Poll
+          <span className="inline-flex items-center gap-2 font-display font-bold text-ink">
+            <BrandLogo variant="icon" compact />
+            <span>Public Says Poll</span>
           </span>
-          <span className="text-caption">{poll.status}</span>
+          <span className="text-caption font-medium">{poll.status}</span>
         </div>
 
         <h1 className="font-display font-bold text-lg text-ink leading-snug">
@@ -122,7 +123,7 @@ export default function EmbedPollPage() {
             <button
               type="submit"
               disabled={voting || !selectedOptionId}
-              className="w-full py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark disabled:opacity-50"
+              className="w-full py-2 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
             >
               {voting ? 'Saving…' : 'Vote'}
             </button>

@@ -332,28 +332,6 @@ export default function PublicArticlePage() {
   return (
     <PublicLayout>
       <article className="max-w-6xl mx-auto space-y-8">
-        {/* Top Bar with Breadcrumb */}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-caption">
-          <Link to="/" className="text-brand font-semibold hover:underline">
-            Home
-          </Link>
-          <span>&gt;</span>
-          {article.categoryId && (
-            <>
-              <Link
-                to={`/category/${article.categoryId.slug}`}
-                className="text-brand font-semibold hover:underline"
-              >
-                {article.categoryId.name}
-              </Link>
-              <span>&gt;</span>
-            </>
-          )}
-          <span className="text-ink truncate max-w-md">
-            {getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
-          </span>
-        </div>
-
         {/* Two-Column Hero: LHS (Header + Excerpt + Hero Image + Tabs) | RHS (Reader Poll) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LHS */}
@@ -512,7 +490,12 @@ export default function PublicArticlePage() {
 
           {/* RHS: Reader Poll */}
           {poll && (
-            <section className="lg:col-span-5 bg-white border border-border rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="lg:col-span-5 relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-br from-[#FF5A00]/12 via-[#FD4040]/8 to-[#FF2F75]/12 blur-lg opacity-85"
+              />
+              <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,90,0,0.08)] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand text-white text-xs font-semibold">
                   <BarChart3 className="w-3.5 h-3.5" />
@@ -547,10 +530,10 @@ export default function PublicArticlePage() {
                       {poll.options.map((opt) => (
                         <label
                           key={opt._id}
-                          className={`flex items-center gap-3 px-4 py-3 rounded-full border cursor-pointer transition-colors ${
+                          className={`flex items-center gap-3 px-4 py-3 rounded-full border cursor-pointer transition-all ${
                             selectedOptionId === String(opt._id)
-                              ? 'bg-brand-wash border-brand'
-                              : 'bg-white border-border hover:border-brand-border'
+                              ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                              : 'bg-white border-border hover:border-brand/50 hover:-translate-y-px hover:shadow-[0_6px_14px_-10px_rgba(0,26,77,0.14)]'
                           }`}
                         >
                           <input
@@ -583,7 +566,7 @@ export default function PublicArticlePage() {
                       <button
                         type="submit"
                         disabled={voting || !selectedOptionId}
-                        className="px-6 py-2.5 rounded-full bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
+                        className="px-6 py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50 disabled:shadow-none"
                       >
                         {voting
                           ? 'Saving…'
@@ -826,6 +809,7 @@ export default function PublicArticlePage() {
                 )
               )}
             </section>
+            </div>
           )}
         </div>
 

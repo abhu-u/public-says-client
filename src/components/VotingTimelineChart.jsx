@@ -16,12 +16,12 @@ function dayKey(d) {
 }
 
 function getTileClasses(count, isFuture) {
-  if (count >= 5) return 'bg-[#5149D6] border-[#423AC0]';
-  if (count >= 3) return 'bg-[#6C63F5] border-[#5B52E8]';
-  if (count === 2) return 'bg-[#ACA7FB] border-[#9690F8]';
-  if (count === 1) return 'bg-[#DCD9FD] border-[#C9C4FA]';
-  if (isFuture) return 'bg-[#FAFAFE] border-dashed border-[#E4E3F0]';
-  return 'bg-[#F2F2F8] border-[#E6E5F2]';
+  if (count >= 5) return 'bg-[#FF2F75] border-[#D91B5C]';
+  if (count >= 3) return 'bg-[#FF5A00] border-[#D94400]';
+  if (count === 2) return 'bg-[#FFA770] border-[#FF8533]';
+  if (count === 1) return 'bg-[#FFE3D1] border-[#FFC7A3]';
+  if (isFuture) return 'bg-[#FAFBFD] border-dashed border-[#E4E8F2]';
+  return 'bg-[#F3F5FA] border-[#E4E8F2]';
 }
 
 export default function VotingTimelineChart({ opinionHistory = [] }) {
@@ -117,7 +117,7 @@ export default function VotingTimelineChart({ opinionHistory = [] }) {
             Voting Activity Heatmap
           </h2>
           <p className="text-xs text-caption mt-0.5">
-            Each square is a day—darker purple indicates more votes cast.
+            Each square is a day—richer color intensity indicates more votes cast.
           </p>
         </div>
 
@@ -229,11 +229,11 @@ export default function VotingTimelineChart({ opinionHistory = [] }) {
         <div className="flex items-center gap-3 text-[11px] text-caption shrink-0">
           <span className="inline-flex items-center gap-1.5">
             <span>Less</span>
-            <span className="w-3 h-3 rounded-[3px] bg-[#F2F2F8] border border-[#E6E5F2] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#DCD9FD] border border-[#C9C4FA] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#ACA7FB] border border-[#9690F8] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#6C63F5] border border-[#5B52E8] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#5149D6] border border-[#423AC0] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#F3F5FA] border border-[#E4E8F2] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#FFE3D1] border border-[#FFC7A3] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#FFA770] border border-[#FF8533] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#FF5A00] border border-[#D94400] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#FF2F75] border border-[#D91B5C] inline-block" />
             <span>More</span>
           </span>
         </div>

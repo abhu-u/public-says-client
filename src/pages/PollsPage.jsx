@@ -102,7 +102,7 @@ export default function PollsPage() {
 
         <Link
           to="/admin/polls/new"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
         >
           <Plus className="w-4 h-4" />
           Create Poll

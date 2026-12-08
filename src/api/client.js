@@ -2,10 +2,12 @@ const API_BASE = '/api';
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('public_says_token');
+  const adminToken = localStorage.getItem('public_says_admin_token');
   const res = await fetch(`${API_BASE}${path}`, {
     headers: {
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(adminToken ? { 'X-Admin-Authorization': `Bearer ${adminToken}` } : {}),
       ...options.headers,
     },
     ...options,
@@ -201,6 +203,46 @@ export const api = {
     me: () => request('/auth/me'),
     updateMe: (body) =>
       request('/auth/me', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  adminAuth: {
+    bootstrapStatus: () => request('/admin-auth/bootstrap-status'),
+    setupInitialSuperAdmin: (body) =>
+      request('/admin-auth/setup-initial-super-admin', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    login: (body) =>
+      request('/admin-auth/login', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    me: () => request('/admin-auth/me'),
+    changePassword: (body) =>
+      request('/admin-auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    listAdmins: () => request('/admin-auth/admins'),
+    createAdmin: (body) =>
+      request('/admin-auth/admins', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    toggleStatus: (id, isActive) =>
+      request(`/admin-auth/admins/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive }),
+      }),
+    resetAdminPassword: (id, newPassword) =>
+      request(`/admin-auth/admins/${id}/password`, {
+        method: 'PATCH',
+        body: JSON.stringify({ newPassword }),
+      }),
+    removeAdmin: (id) =>
+      request(`/admin-auth/admins/${id}`, {
+        method: 'DELETE',
+      }),
   },
 
   uploadImage: async (file) => {

@@ -91,7 +91,7 @@ export default function DashboardPage() {
 
         <Link
           to="/admin/articles/new"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
         >
           <Plus className="w-4 h-4" />
           Create Article
@@ -99,21 +99,25 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {cards.map((card) => {
+        {cards.map((card, idx) => {
           const Icon = card.icon;
+          const iconTone =
+            idx === 0
+              ? 'bg-[#001A4D] text-white'
+              : idx === 1
+                ? 'bg-brand-wash text-brand-dark border border-brand-border'
+                : idx === 2
+                  ? 'bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_6px_16px_-6px_rgba(255,90,0,0.45)]'
+                  : 'bg-[#FFF0F5] text-accent border border-[#FF2F75]/20';
           return (
             <div
               key={card.title}
-              className="bg-white border border-border rounded-lg p-6 flex flex-col justify-between"
+              className="bg-white border border-border rounded-lg p-6 flex flex-col justify-between hover:border-brand/40 hover:shadow-[0_12px_30px_-16px_rgba(0,26,77,0.18)] transition-all"
             >
               <div>
                 <div className="flex items-center justify-between">
                   <div
-                    className={`w-11 h-11 rounded-md flex items-center justify-center ${
-                      card.accent
-                        ? 'bg-accent/15 text-accent'
-                        : 'bg-brand-wash text-brand'
-                    }`}
+                    className={`w-11 h-11 rounded-md flex items-center justify-center ${iconTone}`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>

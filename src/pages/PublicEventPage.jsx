@@ -17,6 +17,7 @@ import PublicLayout from '../components/PublicLayout';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
+import { EventHeroCardVectors, EventHeroOuterVectors } from '../components/HeroVectors';
 import ModalPortal from '../components/ModalPortal';
 import { getPollOptionColor } from '../utils/pollColors';
 
@@ -85,7 +86,7 @@ function EventPollCard({ initialPoll, onVoted }) {
       : [];
 
   return (
-    <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(15,13,30,0.08)] flex flex-col justify-between gap-4">
+    <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(0,26,77,0.08)] flex flex-col justify-between gap-4">
       <div className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -122,8 +123,8 @@ function EventPollCard({ initialPoll, onVoted }) {
                     key={opt._id}
                     className={`group/opt flex items-center gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer transition-all ${
                       isChecked
-                        ? 'bg-brand-wash/75 border-brand text-brand-dark shadow-sm ring-1 ring-brand/15'
-                        : 'bg-surface/65 border-border/80 text-ink hover:bg-brand-wash/35 hover:border-brand-border'
+                        ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                        : 'bg-white border-border/80 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_14px_-10px_rgba(0,26,77,0.14)]'
                     }`}
                   >
                     <input
@@ -152,7 +153,7 @@ function EventPollCard({ initialPoll, onVoted }) {
             <button
               type="submit"
               disabled={voting || !selectedId}
-              className="w-full py-2.5 rounded-full bg-brand text-white hover:bg-brand-dark text-sm font-semibold shadow-sm shadow-brand/20 transition-all disabled:opacity-45 disabled:shadow-none"
+              className="w-full py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity disabled:opacity-45 disabled:shadow-none"
             >
               {voting ? 'Submitting…' : 'Submit Vote'}
             </button>
@@ -346,21 +347,21 @@ export default function PublicEventPage() {
     return (
       <PublicLayout>
         <div className="space-y-8 animate-pulse">
-          <div className="bg-gradient-to-br from-white via-[#FAF9FF] to-[#FFF7F0] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(108,99,245,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="bg-gradient-to-br from-white via-[#FFF9F6] to-[#FFF0F5] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(255,90,0,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex gap-2">
                 <div className="h-5 w-24 rounded-full bg-white/80" />
                 <div className="h-5 w-20 rounded-full bg-white/70" />
               </div>
-              <div className="h-9 w-3/4 rounded bg-slate-200/80" />
-              <div className="h-4 w-full rounded bg-slate-200/70" />
-              <div className="h-4 w-2/3 rounded bg-slate-200/70" />
+              <div className="h-9 w-3/4 rounded bg-[#E4E8F2]/80" />
+              <div className="h-4 w-full rounded bg-[#E4E8F2]/60" />
+              <div className="h-4 w-2/3 rounded bg-[#E4E8F2]/60" />
               <div className="flex gap-2 pt-1">
                 <div className="h-7 w-36 rounded-full bg-white/80" />
                 <div className="h-7 w-24 rounded-full bg-white/80" />
               </div>
             </div>
-            <div className="lg:col-span-5 aspect-[16/10] rounded-2xl bg-slate-200/80" />
+            <div className="lg:col-span-5 aspect-[16/10] rounded-2xl bg-[#E4E8F2]/80" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {Array.from({ length: 2 }).map((_, idx) => (
@@ -368,14 +369,14 @@ export default function PublicEventPage() {
                 key={idx}
                 className="bg-white/95 border border-border/90 rounded-2xl p-5 sm:p-6 space-y-4"
               >
-                <div className="h-5 w-20 rounded-full bg-slate-200/80" />
-                <div className="h-6 w-full rounded bg-slate-200/80" />
+                <div className="h-5 w-20 rounded-full bg-[#E4E8F2]/80" />
+                <div className="h-6 w-full rounded bg-[#E4E8F2]/80" />
                 <div className="space-y-2">
-                  <div className="h-10 w-full rounded-xl bg-slate-200/70" />
-                  <div className="h-10 w-full rounded-xl bg-slate-200/70" />
-                  <div className="h-10 w-full rounded-xl bg-slate-200/70" />
+                  <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
+                  <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
+                  <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
                 </div>
-                <div className="h-10 w-full rounded-full bg-slate-200/80" />
+                <div className="h-10 w-full rounded-full bg-[#E4E8F2]/80" />
               </div>
             ))}
           </div>
@@ -433,10 +434,15 @@ export default function PublicEventPage() {
     <PublicLayout>
       <div className="space-y-8">
         {/* Event Hero */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-white via-[#FAF9FF] to-[#FFF7F0] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(108,99,245,0.18)]">
-          {/* Soft ambient glows */}
-          <div className="pointer-events-none absolute -top-24 -right-20 w-64 h-64 rounded-full bg-brand/8 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-16 w-60 h-60 rounded-full bg-accent/8 blur-3xl" />
+        <div className="relative">
+          <EventHeroOuterVectors />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/14 via-[#FD4040]/9 to-[#FF2F75]/14 blur-xl opacity-80"
+          />
+          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF9F6]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-5 sm:p-7 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,90,0,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
+          {/* Spotlight & horizon vector shapes */}
+          <EventHeroCardVectors />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div
@@ -496,6 +502,7 @@ export default function PublicEventPage() {
             )}
           </div>
         </section>
+        </div>
 
         {/* Associated Polls */}
         <section className="space-y-4">

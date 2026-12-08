@@ -43,19 +43,19 @@ async function generateBadgeSharePng({ ach, userName }) {
   canvas.height = 520;
   const ctx = canvas.getContext('2d');
 
-  const badgeColor = ach.badgeBg || '#6C63F5';
+  const badgeColor = ach.badgeBg || '#FF5A00';
 
   // Soft branded gradient backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, 1000, 520);
-  bgGrad.addColorStop(0, '#F1F0FE');
-  bgGrad.addColorStop(0.6, '#F8F8FC');
-  bgGrad.addColorStop(1, '#FFF5EB');
+  bgGrad.addColorStop(0, '#FFF2EB');
+  bgGrad.addColorStop(0.6, '#F7F8FC');
+  bgGrad.addColorStop(1, '#FFEFF5');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1000, 520);
 
   // Main elevated white card
   ctx.save();
-  ctx.shadowColor = 'rgba(15, 13, 30, 0.10)';
+  ctx.shadowColor = 'rgba(0, 26, 77, 0.10)';
   ctx.shadowBlur = 28;
   ctx.shadowOffsetY = 10;
   drawRoundedRect(ctx, 40, 34, 920, 452, 26);
@@ -65,7 +65,7 @@ async function generateBadgeSharePng({ ach, userName }) {
 
   drawRoundedRect(ctx, 40, 34, 920, 452, 26);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#E0DEFB';
+  ctx.strokeStyle = '#E4E8F2';
   ctx.stroke();
 
   // Top accent strip clipped to card
@@ -78,14 +78,14 @@ async function generateBadgeSharePng({ ach, userName }) {
 
   // Left showcase box (matches profile preview container)
   drawRoundedRect(ctx, 76, 74, 296, 372, 22);
-  ctx.fillStyle = '#F8F8FC';
+  ctx.fillStyle = '#F7F8FC';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#E8E7F0';
+  ctx.strokeStyle = '#E4E8F2';
   ctx.stroke();
 
   // Subtle lanyard ribbon behind clip
-  ctx.fillStyle = '#E0DEFB';
+  ctx.fillStyle = '#D3DDF0';
   ctx.fillRect(212, 74, 24, 52);
 
   // Lanyard ID Badge illustration (matches preview)
@@ -95,7 +95,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   const badgeH = 284;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(15, 13, 30, 0.14)';
+  ctx.shadowColor = 'rgba(0, 26, 77, 0.14)';
   ctx.shadowBlur = 20;
   ctx.shadowOffsetY = 8;
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 22);
@@ -120,9 +120,9 @@ async function generateBadgeSharePng({ ach, userName }) {
   drawBadgeIcon(ctx, ach.id, badgeX + badgeW / 2, badgeY + 114, 74);
 
   // Bottom milestone plate
-  ctx.fillStyle = '#F1F5F9';
+  ctx.fillStyle = '#F7F8FC';
   ctx.fillRect(badgeX, badgeY + 198, badgeW, 86);
-  ctx.fillStyle = 'rgba(15, 13, 30, 0.06)';
+  ctx.fillStyle = 'rgba(0, 26, 77, 0.06)';
   ctx.fillRect(badgeX, badgeY + 198, badgeW, 2);
 
   ctx.fillStyle = badgeColor;
@@ -134,12 +134,12 @@ async function generateBadgeSharePng({ ach, userName }) {
 
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 22);
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = 'rgba(15, 13, 30, 0.08)';
+  ctx.strokeStyle = 'rgba(0, 26, 77, 0.08)';
   ctx.stroke();
 
   // Right Column: Public Says Branding + Badge Metadata
   const rightX = 416;
-  drawBrandLogo(ctx, logoImg, rightX, 76, 36);
+  drawBrandLogo(ctx, logoImg, rightX, 74, 38);
 
   // Achievement Unlocked Pill
   const pillText = 'ACHIEVEMENT UNLOCKED';
@@ -155,7 +155,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   ctx.fillText(pillText, rightX + 14, 154);
 
   // Title
-  ctx.fillStyle = '#0F0D1E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = 'bold 40px "Outfit", "DM Sans", sans-serif';
   const titleLines = wrapText(ctx, ach.title, 496).slice(0, 2);
   let textY = 216;
@@ -165,7 +165,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   }
 
   // Description
-  ctx.fillStyle = '#4A4670';
+  ctx.fillStyle = '#334770';
   ctx.font = '500 20px "DM Sans", sans-serif';
   const descLines = wrapText(ctx, ach.desc, 496).slice(0, 3);
   let descY = textY + 6;
@@ -175,7 +175,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   }
 
   // Footer divider & Earned By row
-  ctx.strokeStyle = '#E8E7F0';
+  ctx.strokeStyle = '#E4E8F2';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(rightX, 378);
@@ -185,18 +185,18 @@ async function generateBadgeSharePng({ ach, userName }) {
   const initial = (userName || 'V')[0].toUpperCase();
   ctx.beginPath();
   ctx.arc(rightX + 22, 422, 22, 0, Math.PI * 2);
-  ctx.fillStyle = '#6C63F5';
+  ctx.fillStyle = '#001A4D';
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 20px "Outfit", sans-serif';
   const initW = ctx.measureText(initial).width;
   ctx.fillText(initial, rightX + 22 - initW / 2, 429);
 
-  ctx.fillStyle = '#0F0D1E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = '700 18px "DM Sans", sans-serif';
   ctx.fillText(`Earned by ${userName || 'Public Says Voter'}`, rightX + 56, 417);
 
-  ctx.fillStyle = '#6B6890';
+  ctx.fillStyle = '#5C6D91';
   ctx.font = '500 14px "DM Sans", sans-serif';
   ctx.fillText('Public Says · Civic Voter Collectible', rightX + 56, 439);
 
@@ -212,8 +212,8 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // Brand Wash Background
   const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
-  bgGrad.addColorStop(0, '#F1F0FE');
-  bgGrad.addColorStop(1, '#FFF5EB');
+  bgGrad.addColorStop(0, '#FFF2EB');
+  bgGrad.addColorStop(1, '#FFEFF5');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
 
@@ -222,20 +222,24 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#E0DEFB';
+  ctx.strokeStyle = '#E4E8F2';
   ctx.stroke();
 
-  // Top violet accent strip
+  // Top brand gradient accent strip
   ctx.save();
   drawRoundedRect(ctx, 44, 40, 1112, 550, 28);
   ctx.clip();
-  ctx.fillStyle = '#6C63F5';
+  const topGrad = ctx.createLinearGradient(44, 40, 1156, 40);
+  topGrad.addColorStop(0, '#FF5A00');
+  topGrad.addColorStop(0.5, '#FD4040');
+  topGrad.addColorStop(1, '#FF2F75');
+  ctx.fillStyle = topGrad;
   ctx.fillRect(44, 40, 1112, 12);
   ctx.restore();
 
   // Header with Official Logo
   drawBrandLogo(ctx, logoImg, 88, 72, 40);
-  ctx.fillStyle = '#6B6890';
+  ctx.fillStyle = '#5C6D91';
   ctx.font = '600 18px "DM Sans", sans-serif';
   const wrapTag = 'Voter Wrapped';
   const wrapW = ctx.measureText(wrapTag).width;
@@ -243,18 +247,18 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // Persona pill
   drawRoundedRect(ctx, 88, 134, 300, 42, 21);
-  ctx.fillStyle = '#FFF3E6';
+  ctx.fillStyle = '#FFF2EB';
   ctx.fill();
-  ctx.fillStyle = '#D97214';
+  ctx.fillStyle = '#D94400';
   ctx.font = 'bold 18px sans-serif';
   ctx.fillText(persona, 110, 161);
 
   // Name & Location
-  ctx.fillStyle = '#18182E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = 'bold 42px sans-serif';
   ctx.fillText(user.name || 'Public Says Voter', 88, 232);
 
-  ctx.fillStyle = '#73768C';
+  ctx.fillStyle = '#5C6D91';
   ctx.font = '500 20px sans-serif';
   ctx.fillText(
     `${user.location ? `${user.location} · ` : ''}${unlockedCount} of ${totalBadges} Achievements Unlocked`,
@@ -264,10 +268,10 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // 4 Stat Tiles
   const tiles = [
-    { label: 'Polls Voted', value: String(stats.uniquePollsVoted || 0), bg: '#F1F0FE', fg: '#5149D6' },
-    { label: 'Day Streak', value: `${user.streakCount || 0}d`, bg: '#FFF3E6', fg: '#D97214' },
-    { label: 'Majority Match', value: `${stats.consensusRate || 0}%`, bg: '#F1F0FE', fg: '#5149D6' },
-    { label: 'Comments', value: String(stats.commentsPosted || 0), bg: '#F8F8FC', fg: '#18182E' },
+    { label: 'Polls Voted', value: String(stats.uniquePollsVoted || 0), bg: '#FFF2EB', fg: '#D94400' },
+    { label: 'Day Streak', value: `${user.streakCount || 0}d`, bg: '#FFF0F5', fg: '#D91B5C' },
+    { label: 'Majority Match', value: `${stats.consensusRate || 0}%`, bg: '#EDF2FA', fg: '#001A4D' },
+    { label: 'Comments', value: String(stats.commentsPosted || 0), bg: '#F7F8FC', fg: '#001A4D' },
   ];
 
   tiles.forEach((t, idx) => {
@@ -281,13 +285,13 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
     ctx.font = 'bold 52px sans-serif';
     ctx.fillText(t.value, x + 24, y + 84);
 
-    ctx.fillStyle = '#52556A';
+    ctx.fillStyle = '#334770';
     ctx.font = '600 18px sans-serif';
     ctx.fillText(t.label, x + 24, y + 124);
   });
 
   // Footer
-  ctx.fillStyle = '#73768C';
+  ctx.fillStyle = '#5C6D91';
   ctx.font = '600 18px sans-serif';
   ctx.fillText(
     stats.topCategory
@@ -439,7 +443,7 @@ export default function ProfilePage() {
       title: 'First Voice',
       desc: 'Cast your very first poll vote',
       milestone: '01 VOTE',
-      badgeBg: '#FF4B4B',
+      badgeBg: '#FD4040',
       icon: Sparkles,
       current: stats.uniquePollsVoted,
       target: 1,
@@ -450,7 +454,7 @@ export default function ProfilePage() {
       title: 'Pulse Regular',
       desc: 'Vote in 5 different polls',
       milestone: '05 POLLS',
-      badgeBg: '#B434B4',
+      badgeBg: '#FF2F75',
       icon: Trophy,
       current: stats.uniquePollsVoted,
       target: 5,
@@ -461,7 +465,7 @@ export default function ProfilePage() {
       title: 'Poll Veteran',
       desc: 'Vote in 15 different polls',
       milestone: '15 POLLS',
-      badgeBg: '#0078D4',
+      badgeBg: '#001A4D',
       icon: Award,
       current: stats.uniquePollsVoted,
       target: 15,
@@ -472,7 +476,7 @@ export default function ProfilePage() {
       title: '7-Day Streak',
       desc: 'Vote 7 days in a row',
       milestone: '7 DAYS',
-      badgeBg: '#F28C28',
+      badgeBg: '#FF5A00',
       icon: Flame,
       current: user.streakCount || 0,
       target: 7,
@@ -483,7 +487,7 @@ export default function ProfilePage() {
       title: 'Civic Commentator',
       desc: 'Share your perspective in comments',
       milestone: 'COMMENT',
-      badgeBg: '#6C63F5',
+      badgeBg: '#D94400',
       icon: MessageSquare,
       current: stats.commentsPosted,
       target: 1,
@@ -733,7 +737,7 @@ export default function ProfilePage() {
                               )}
                             </div>
                           </div>
-                          <div className="bg-[#F1F5F9] py-1.5 px-2 text-center border-t border-black/5">
+                          <div className="bg-[#F7F8FC] py-1.5 px-2 text-center border-t border-black/5">
                             <span
                               className="font-mono font-extrabold text-xs tracking-wider"
                               style={{ color: unlocked ? ach.badgeBg : '#64748B' }}

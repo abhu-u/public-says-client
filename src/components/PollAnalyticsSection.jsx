@@ -8,16 +8,22 @@ import {
   Clock,
   ExternalLink,
   GitCompareArrows,
+  Globe,
   Info,
   LineChart,
   MapPin,
   Table2,
   TrendingUp,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { getPollOptionColor } from '../utils/pollColors';
 import { getMarkerColorHex } from '../utils/markerColors';
+import AudienceBreakdownCharts, {
+  AUDIENCE_CHART_MODES,
+  DEFAULT_CHART_BY_TAB,
+} from './AudienceBreakdownCharts';
 
 function formatShortDate(dateKey) {
   if (!dateKey) return '';
@@ -76,6 +82,8 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
   const [hoveredTagMarkerId, setHoveredTagMarkerId] = useState(null);
   const [pinnedMarkerId, setPinnedMarkerId] = useState(null);
   const [focusedOptionId, setFocusedOptionId] = useState(null);
+  const [audienceTab, setAudienceTab] = useState('locations'); // 'locations' | 'ageGroups' | 'genders'
+  const [audienceChartMode, setAudienceChartMode] = useState(null); // null -> smart default per tab
 
   useEffect(() => {
     if (!pinnedMarkerId) return;
@@ -119,6 +127,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
   const eventMarkers = data?.eventMarkers || [];
   const answerInsight = data?.answerInsight || null;
   const answerPending = data?.answerPending || null;
+  const audienceInsights = data?.audienceInsights || null;
 
   const optionColorMap = useMemo(() => {
     const map = new Map();
@@ -287,14 +296,14 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       y1={y}
                       x2={width - padR}
                       y2={y}
-                      stroke="#E8E7F0"
+                      stroke="#E4E8F2"
                       strokeDasharray={pct === 0 ? undefined : '4 4'}
                     />
                     <text
                       x={padL - 8}
                       y={y + 3.5}
                       textAnchor="end"
-                      fill="#6B6890"
+                      fill="#5C6D91"
                       fontSize="10"
                       fontFamily="DM Sans, sans-serif"
                     >
@@ -390,7 +399,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                   y1={padT}
                   x2={getX(hoveredIdx)}
                   y2={padT + innerH}
-                  stroke="#6C63F5"
+                  stroke="#FF5A00"
                   strokeWidth="1"
                   strokeDasharray="2 2"
                   opacity="0.5"
@@ -467,7 +476,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                           ? 'end'
                           : 'middle'
                     }
-                    fill="#6B6890"
+                    fill="#5C6D91"
                     fontSize="10"
                     fontFamily="DM Sans, sans-serif"
                   >
@@ -490,7 +499,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       left: `${xPct}%`,
                       transform: `translateX(${translateX})`,
                     }}
-                    className="pointer-events-none absolute top-3 z-20 w-64 sm:w-72 rounded-lg bg-white border border-border shadow-[0_12px_28px_-6px_rgba(15,13,30,0.2)] p-3 space-y-2"
+                    className="pointer-events-none absolute top-3 z-20 w-64 sm:w-72 rounded-lg bg-white border border-border shadow-[0_12px_28px_-6px_rgba(0,26,77,0.2)] p-3 space-y-2"
                   >
                     {dayMarkers.map((m, mIdx) => {
                       const color = markerColorMap.get(m._id) || '#E11D48';
@@ -747,7 +756,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       role="tooltip"
                       className="absolute left-0 bottom-full pb-2 z-30 w-64 sm:w-72 max-w-[calc(100vw-3rem)]"
                     >
-                      <div className="rounded-lg bg-white border border-border shadow-[0_12px_28px_-6px_rgba(15,13,30,0.2)] p-3 space-y-1.5">
+                      <div className="rounded-lg bg-white border border-border shadow-[0_12px_28px_-6px_rgba(0,26,77,0.2)] p-3 space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-2 min-w-0">
                             <span
@@ -1090,6 +1099,163 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
           )}
         </div>
       </div>
+
+      {/* 3. Audience Insights (Location, Age Group, Gender) */}
+      {audienceInsights && (() => {
+        const tabs = [
+          {
+            key: 'locations',
+            label: 'Location',
+            icon: Globe,
+            count: audienceInsights.locations?.totalRegions || 0,
+            known: audienceInsights.locations?.knownCount || 0,
+            items: audienceInsights.locations?.items || [],
+            emptyText: 'No regional location data has been shared for votes on this poll yet.',
+          },
+          {
+            key: 'ageGroups',
+            label: 'Age Group',
+            icon: Users,
+            count: audienceInsights.ageGroups?.items?.length || 0,
+            known: audienceInsights.ageGroups?.knownCount || 0,
+            items: audienceInsights.ageGroups?.items || [],
+            emptyText: 'No age group data has been shared for votes on this poll yet.',
+          },
+          {
+            key: 'genders',
+            label: 'Gender',
+            icon: UserCheck,
+            count: audienceInsights.genders?.items?.length || 0,
+            known: audienceInsights.genders?.knownCount || 0,
+            items: audienceInsights.genders?.items || [],
+            emptyText: 'No gender data has been shared for votes on this poll yet.',
+          },
+        ];
+
+        const activeTabMeta = tabs.find((t) => t.key === audienceTab) || tabs[0];
+        const activeChartMode = audienceChartMode || DEFAULT_CHART_BY_TAB[activeTabMeta.key] || 'rings';
+
+        return (
+          <div className="border border-border rounded-xl p-4 sm:p-5 bg-white space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-semibold text-base text-ink flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-brand" />
+                  Audience Breakdown
+                </h3>
+                <p className="text-xs text-caption mt-0.5">
+                  How voting preferences shift across location, age cohorts, and gender.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+                <div className="inline-flex p-1 rounded-lg bg-surface border border-border">
+                  {tabs.map((tab) => {
+                    const TabIcon = tab.icon;
+                    const isActive = audienceTab === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => {
+                          setAudienceTab(tab.key);
+                          setAudienceChartMode(null);
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-[#001A4D] text-white shadow-sm'
+                            : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        <TabIcon className="w-3.5 h-3.5" />
+                        <span>{tab.label}</span>
+                        {tab.count > 0 && (
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-white border border-border text-caption'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Chart style selector */}
+                <div
+                  className="inline-flex p-1 rounded-lg bg-surface border border-border"
+                  role="group"
+                  aria-label="Audience chart type"
+                >
+                  {AUDIENCE_CHART_MODES.map((mode) => {
+                    const ModeIcon = mode.icon;
+                    const isActive = activeChartMode === mode.key;
+                    return (
+                      <button
+                        key={mode.key}
+                        type="button"
+                        onClick={() => setAudienceChartMode(mode.key)}
+                        title={mode.label}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-brand text-white shadow-xs'
+                            : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        <ModeIcon className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{mode.label.split(' ')[0]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Option color legend */}
+            {options.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface/80 border border-border/80">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  {options.map((opt) => (
+                    <span
+                      key={`aud-leg-${opt._id}`}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink"
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: optionColorMap.get(opt._id) }}
+                      />
+                      <span className="truncate max-w-[160px]">{opt.text}</span>
+                    </span>
+                  ))}
+                </div>
+                <span className="text-[11px] text-caption shrink-0">
+                  {activeTabMeta.known} of {audienceInsights.totalVotes} votes tagged
+                </span>
+              </div>
+            )}
+
+            {activeTabMeta.items.length === 0 ? (
+              <div className="bg-surface border border-border rounded-lg p-6 text-center space-y-1">
+                <p className="text-sm font-semibold text-ink">No data for this dimension yet</p>
+                <p className="text-xs text-caption">{activeTabMeta.emptyText}</p>
+              </div>
+            ) : (
+              <AudienceBreakdownCharts
+                items={activeTabMeta.items}
+                options={options}
+                knownTotal={activeTabMeta.known}
+                dimensionLabel={activeTabMeta.label.toLowerCase()}
+                chartMode={activeChartMode}
+                optionColorMap={optionColorMap}
+              />
+            )}
+          </div>
+        );
+      })()}
     </section>
   );
 }

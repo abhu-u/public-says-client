@@ -16,6 +16,7 @@ import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
+import { HomeHeroCardVectors, HomeHeroOuterVectors } from '../components/HeroVectors';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -282,45 +283,50 @@ export default function PublicHomePage() {
         <SponsoredSpotlight placement="Homepage" />
 
         {/* ─── HERO ROW: Main Banner (LHS) + Side Banner · 4 latest (RHS) ─── */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <HomeHeroOuterVectors />
           {/* Left: Main banner */}
-          <div className="lg:col-span-8 flex flex-col">
+          <div className="lg:col-span-8 flex flex-col relative z-10">
+            {/* Soft ambient glow behind hero card */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/15 via-[#FD4040]/10 to-[#FF2F75]/15 blur-xl opacity-80"
+            />
             <div
               onMouseEnter={() => setIsHoveringHero(true)}
               onMouseLeave={() => setIsHoveringHero(false)}
-              className="relative overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#EEEDFF] via-[#F7F6FF] to-[#FFF4EA] border border-brand-border/90 rounded-2xl p-4 sm:p-6 shadow-[0_14px_38px_-16px_rgba(108,99,245,0.24)] flex flex-col justify-between md:h-[476px]"
+              className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF5EE]/95 via-white/95 to-[#FFF0F6]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-4 sm:p-6 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,90,0,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[476px]"
             >
-              {/* Soft decorative ambient glow inside hero */}
-              <div className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-brand/10 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-24 -left-16 w-56 h-56 rounded-full bg-accent/10 blur-3xl" />
+              {/* Voice wave & silk ribbon SVG vector shapes */}
+              <HomeHeroCardVectors />
               {loadingBanners ? (
                 <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-center h-full animate-pulse">
                   <div className="space-y-3">
-                    <div className="w-full aspect-[4/3] rounded-2xl bg-slate-200/80" />
+                    <div className="w-full aspect-[4/3] rounded-2xl bg-[#E4E8F2]/80" />
                     <div className="flex items-center justify-between px-1">
-                      <div className="h-3 w-24 rounded bg-slate-200/70" />
-                      <div className="h-2 w-16 rounded-full bg-slate-200/70" />
+                      <div className="h-3 w-24 rounded bg-[#E4E8F2]/60" />
+                      <div className="h-2 w-16 rounded-full bg-[#E4E8F2]/60" />
                     </div>
                   </div>
                   <div className="flex flex-col justify-between gap-4 h-full py-1">
                     <div className="space-y-3.5">
-                      <div className="h-3.5 w-28 rounded-full bg-slate-200/80" />
+                      <div className="h-3.5 w-28 rounded-full bg-[#E4E8F2]/80" />
                       <div className="space-y-2">
-                        <div className="h-6 w-full rounded bg-slate-200/80" />
-                        <div className="h-6 w-4/5 rounded bg-slate-200/80" />
+                        <div className="h-6 w-full rounded bg-[#E4E8F2]/80" />
+                        <div className="h-6 w-4/5 rounded bg-[#E4E8F2]/80" />
                       </div>
                       <div className="space-y-2 pt-1">
-                        <div className="h-10 w-full rounded-xl bg-slate-200/70" />
-                        <div className="h-10 w-full rounded-xl bg-slate-200/70" />
-                        <div className="h-10 w-full rounded-xl bg-slate-200/70" />
+                        <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
+                        <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
+                        <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
                       </div>
-                      <div className="h-9 w-32 rounded-full bg-slate-200/80" />
+                      <div className="h-9 w-32 rounded-full bg-[#E4E8F2]/80" />
                     </div>
                     <div className="flex items-center justify-between pt-3 border-t border-border/60">
-                      <div className="h-5 w-24 rounded-full bg-slate-200/70" />
+                      <div className="h-5 w-24 rounded-full bg-[#E4E8F2]/60" />
                       <div className="flex gap-2">
-                        <div className="w-8 h-8 rounded-full bg-slate-200/70" />
-                        <div className="w-8 h-8 rounded-full bg-slate-200/70" />
+                        <div className="w-8 h-8 rounded-full bg-[#E4E8F2]/60" />
+                        <div className="w-8 h-8 rounded-full bg-[#E4E8F2]/60" />
                       </div>
                     </div>
                   </div>
@@ -330,7 +336,7 @@ export default function PublicHomePage() {
                   No published articles yet.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-stretch flex-1 min-h-0">
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-stretch flex-1 min-h-0">
                   {/* Left: Clean Landscape Image + Subtle Meta Strip */}
                   <div className="flex flex-col justify-center gap-3">
                     <Link
@@ -454,7 +460,7 @@ export default function PublicHomePage() {
                           )}
                           <Link
                             to={`/article/${activeSlide.slug}`}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white hover:bg-brand-dark text-sm font-semibold shadow-sm shadow-brand/20 transition-colors"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity"
                           >
                             Read Full Story <ArrowRight className="w-4 h-4" />
                           </Link>
@@ -560,8 +566,8 @@ export default function PublicHomePage() {
                                     <label
                                       key={opt._id}
                                       className={`group/opt flex items-center gap-3 px-3.5 py-2 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${isChecked
-                                        ? 'bg-white border-brand text-brand-dark shadow-sm ring-1 ring-brand/15'
-                                        : 'bg-white/85 border-brand-border/70 text-ink hover:bg-white hover:border-brand-light'
+                                        ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                                        : 'bg-white/90 border-brand-border/70 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_16px_-10px_rgba(0,26,77,0.14)]'
                                         }`}
                                     >
                                       <input
@@ -600,7 +606,7 @@ export default function PublicHomePage() {
                                     votingPollId === activeSlide.pollId._id ||
                                     !selectedOptions[activeSlide.pollId._id]
                                   }
-                                  className="px-5 py-2 rounded-full bg-brand text-white hover:bg-brand-dark text-sm font-semibold shadow-sm shadow-brand/25 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
+                                  className="px-5 py-2 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
                                 >
                                   {votingPollId === activeSlide.pollId._id
                                     ? 'Submitting…'
@@ -656,7 +662,7 @@ export default function PublicHomePage() {
           </div>
 
           {/* Right: Side banner · 4 latest */}
-          <div className="lg:col-span-4 flex flex-col">
+          <div className="lg:col-span-4 flex flex-col relative z-10">
             <div className="flex items-center justify-between px-1 mb-2.5">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand" />
@@ -671,11 +677,11 @@ export default function PublicHomePage() {
                     key={idx}
                     className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-white/90 border border-border/80 animate-pulse"
                   >
-                    <div className="w-24 aspect-[4/3] rounded-xl bg-slate-200/80 shrink-0" />
+                    <div className="w-24 aspect-[4/3] rounded-xl bg-[#E4E8F2]/80 shrink-0" />
                     <div className="min-w-0 flex-1 space-y-2">
-                      <div className="h-3 w-20 rounded bg-slate-200/70" />
-                      <div className="h-3.5 w-full rounded bg-slate-200/80" />
-                      <div className="h-3.5 w-4/5 rounded bg-slate-200/80" />
+                      <div className="h-3 w-20 rounded bg-[#E4E8F2]/60" />
+                      <div className="h-3.5 w-full rounded bg-[#E4E8F2]/80" />
+                      <div className="h-3.5 w-4/5 rounded bg-[#E4E8F2]/80" />
                     </div>
                   </div>
                 ))
@@ -688,7 +694,7 @@ export default function PublicHomePage() {
                   <Link
                     key={art._id}
                     to={`/article/${art.slug}`}
-                    className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-border/90 hover:bg-gradient-to-r hover:from-white hover:to-brand-wash/60 hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_10px_24px_-12px_rgba(108,99,245,0.2)] transition-all duration-200 group min-w-0"
+                    className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-border/90 hover:bg-gradient-to-r hover:from-white hover:to-brand-wash/60 hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_10px_24px_-12px_rgba(255,90,0,0.2)] transition-all duration-200 group min-w-0"
                   >
                     <div className="w-24 aspect-[4/3] rounded-xl overflow-hidden bg-surface ring-1 ring-ink/5 shrink-0 flex items-center justify-center">
                       {art.featuredImage ? (
@@ -734,7 +740,7 @@ export default function PublicHomePage() {
         {/* ─── NEW POSTS (Left) & POPULAR POSTS (Right) ─── */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* New Posts */}
-          <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(15,13,30,0.08)] flex flex-col gap-4">
+          <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_12px_34px_-18px_rgba(0,26,77,0.12),0_2px_8px_-4px_rgba(0,26,77,0.04)] flex flex-col gap-4">
             <div className="flex items-center justify-between pb-3 border-b border-border/70">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-brand-wash text-brand flex items-center justify-center">
@@ -750,13 +756,13 @@ export default function PublicHomePage() {
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <div key={idx} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3.5">
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                      <div className="w-24 aspect-[16/10] rounded-xl bg-slate-200/80 shrink-0" />
+                      <div className="w-24 aspect-[16/10] rounded-xl bg-[#E4E8F2]/80 shrink-0" />
                       <div className="min-w-0 flex-1 space-y-2">
-                        <div className="h-3.5 w-11/12 rounded bg-slate-200/80" />
-                        <div className="h-3 w-1/3 rounded bg-slate-200/70" />
+                        <div className="h-3.5 w-11/12 rounded bg-[#E4E8F2]/80" />
+                        <div className="h-3 w-1/3 rounded bg-[#E4E8F2]/60" />
                       </div>
                     </div>
-                    <div className="h-5 w-10 rounded-full bg-slate-200/70 shrink-0" />
+                    <div className="h-5 w-10 rounded-full bg-[#E4E8F2]/60 shrink-0" />
                   </div>
                 ))}
               </div>
@@ -811,7 +817,7 @@ export default function PublicHomePage() {
           </div>
 
           {/* Popular Posts */}
-          <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(15,13,30,0.08)] flex flex-col gap-4">
+          <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_12px_34px_-18px_rgba(0,26,77,0.12),0_2px_8px_-4px_rgba(0,26,77,0.04)] flex flex-col gap-4">
             <div className="flex items-center justify-between pb-3 border-b border-border/70">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
@@ -827,13 +833,13 @@ export default function PublicHomePage() {
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <div key={idx} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3.5">
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                      <div className="w-24 aspect-[16/10] rounded-xl bg-slate-200/80 shrink-0" />
+                      <div className="w-24 aspect-[16/10] rounded-xl bg-[#E4E8F2]/80 shrink-0" />
                       <div className="min-w-0 flex-1 space-y-2">
-                        <div className="h-3.5 w-11/12 rounded bg-slate-200/80" />
-                        <div className="h-3 w-1/3 rounded bg-slate-200/70" />
+                        <div className="h-3.5 w-11/12 rounded bg-[#E4E8F2]/80" />
+                        <div className="h-3 w-1/3 rounded bg-[#E4E8F2]/60" />
                       </div>
                     </div>
-                    <div className="h-5 w-10 rounded-full bg-slate-200/70 shrink-0" />
+                    <div className="h-5 w-10 rounded-full bg-[#E4E8F2]/60 shrink-0" />
                   </div>
                 ))}
               </div>
@@ -874,7 +880,7 @@ export default function PublicHomePage() {
                       </div>
                     </div>
                     {art.pollId && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-accent/15 border border-accent/25 text-ink text-[10px] font-semibold shrink-0">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FFF0F5] border border-[#FF2F75]/25 text-[#B8144D] text-[10px] font-semibold shrink-0">
                         Poll
                       </span>
                     )}
@@ -890,8 +896,8 @@ export default function PublicHomePage() {
           Array.from({ length: 2 }).map((_, blockIdx) => (
             <section key={blockIdx} className="space-y-4 animate-pulse">
               <div className="flex items-center justify-between">
-                <div className="h-6 w-36 rounded bg-slate-200/80" />
-                <div className="h-7 w-20 rounded-full bg-slate-200/70" />
+                <div className="h-6 w-36 rounded bg-[#E4E8F2]/80" />
+                <div className="h-7 w-20 rounded-full bg-[#E4E8F2]/60" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {Array.from({ length: 4 }).map((__, cardIdx) => (
@@ -899,11 +905,11 @@ export default function PublicHomePage() {
                     key={cardIdx}
                     className="bg-white/95 border border-border rounded-2xl overflow-hidden"
                   >
-                    <div className="bg-slate-200/80 aspect-[16/10] w-full" />
+                    <div className="bg-[#E4E8F2]/80 aspect-[16/10] w-full" />
                     <div className="p-4 space-y-2">
-                      <div className="h-3 w-20 rounded bg-slate-200/70" />
-                      <div className="h-4 w-full rounded bg-slate-200/80" />
-                      <div className="h-4 w-3/4 rounded bg-slate-200/80" />
+                      <div className="h-3 w-20 rounded bg-[#E4E8F2]/60" />
+                      <div className="h-4 w-full rounded bg-[#E4E8F2]/80" />
+                      <div className="h-4 w-3/4 rounded bg-[#E4E8F2]/80" />
                     </div>
                   </div>
                 ))}
@@ -933,7 +939,7 @@ export default function PublicHomePage() {
                 {lead && (
                   <Link
                     to={`/article/${lead.slug}`}
-                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.2)] transition-all duration-200 flex flex-col group"
+                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 flex flex-col group"
                   >
                     <div className="relative bg-surface aspect-[16/10] w-full overflow-hidden">
                       {lead.featuredImage ? (
@@ -977,7 +983,7 @@ export default function PublicHomePage() {
                   <Link
                     key={art._id}
                     to={`/article/${art.slug}`}
-                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.2)] transition-all duration-200 flex flex-col group"
+                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 flex flex-col group"
                   >
                     <div className="relative bg-surface aspect-[16/10] w-full overflow-hidden">
                       {art.featuredImage ? (
@@ -1044,13 +1050,13 @@ export default function PublicHomePage() {
                   <Link
                     key={ev._id}
                     to={`/event/${ev.slug}`}
-                    className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.18)] transition-all duration-200 group"
+                    className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.20),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
                   >
-                    <div className="shrink-0 w-12 text-center rounded-xl bg-gradient-to-b from-brand-wash to-white border border-brand-border px-2 py-2 shadow-sm">
-                      <p className="text-[10px] font-bold uppercase text-brand-dark">
+                    <div className="shrink-0 w-12 text-center rounded-xl overflow-hidden bg-white border border-brand-border/80 shadow-sm group-hover:border-brand/50 transition-colors">
+                      <p className="bg-[#001A4D] text-[9px] font-bold uppercase tracking-wider text-white py-0.5">
                         {new Date(ev.eventDate).toLocaleDateString(undefined, { month: 'short' })}
                       </p>
-                      <p className="text-lg font-display font-bold text-ink leading-none mt-0.5">
+                      <p className="text-lg font-display font-bold text-ink leading-none py-1.5">
                         {new Date(ev.eventDate).getDate()}
                       </p>
                     </div>

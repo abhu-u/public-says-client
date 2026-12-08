@@ -165,7 +165,7 @@ export default function AuthModal() {
               <button
                 type="submit"
                 disabled={submitting || !phone.trim()}
-                className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
               >
                 {submitting ? 'Sending OTP…' : 'Send OTP'}
               </button>
@@ -249,7 +249,7 @@ export default function AuthModal() {
               <button
                 type="submit"
                 disabled={submitting || !otp.trim()}
-                className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
               >
                 {submitting ? 'Verifying…' : 'Verify & Continue'}
               </button>
@@ -310,7 +310,7 @@ export default function AuthModal() {
             <button
               type="submit"
               disabled={submitting || !email.trim()}
-              className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
+              className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
             >
               {submitting ? 'Signing in…' : `Continue with ${socialProvider.toUpperCase()}`}
             </button>

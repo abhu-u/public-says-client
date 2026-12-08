@@ -1,12 +1,12 @@
 export const POLL_OPTION_COLORS = [
-  '#6C63F5',
-  '#F28C28',
-  '#10B981',
-  '#0EA5E9',
-  '#EC4899',
-  '#8B85FC',
-  '#14B8A6',
-  '#EAB308',
+  '#FF5A00', // Saffron Orange
+  '#001A4D', // Ink Navy
+  '#10B981', // Emerald Green
+  '#FF2F75', // Voice Pink
+  '#0EA5E9', // Sky Blue
+  '#8B5CF6', // Violet
+  '#F59E0B', // Gold Amber
+  '#14B8A6', // Teal
 ];
 
 export function getPollOptionColor(index) {

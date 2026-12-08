@@ -75,7 +75,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
               <Link
                 key={sp._id}
                 to={`/event/${sp.eventId.slug}`}
-                className="bg-gradient-to-r from-[#FFF5EB] via-[#FFF9F2] to-white border border-accent/30 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(242,140,40,0.28)] hover:border-accent/60 hover:-translate-y-px transition-all flex items-center"
+                className="bg-gradient-to-r from-[#FFF2EB] via-[#FFF7FA] to-white border border-brand-border rounded-2xl p-4 shadow-[0_8px_24px_-14px_rgba(255,90,0,0.24)] hover:border-brand/55 hover:-translate-y-px transition-all flex items-center"
               >
                 {cardContent}
               </Link>
@@ -89,7 +89,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
                 href={sp.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-gradient-to-r from-[#FFF5EB] via-[#FFF9F2] to-white border border-accent/30 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(242,140,40,0.28)] hover:border-accent/60 hover:-translate-y-px transition-all flex items-center"
+                className="bg-gradient-to-r from-[#FFF2EB] via-[#FFF7FA] to-white border border-brand-border rounded-2xl p-4 shadow-[0_8px_24px_-14px_rgba(255,90,0,0.24)] hover:border-brand/55 hover:-translate-y-px transition-all flex items-center"
               >
                 <div className="flex items-center justify-between gap-4 w-full">
                   {cardContent}
@@ -102,7 +102,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
           return (
             <div
               key={sp._id}
-              className="bg-gradient-to-r from-[#FFF5EB] via-[#FFF9F2] to-white border border-accent/30 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(242,140,40,0.25)] flex items-center"
+              className="bg-gradient-to-r from-[#FFF2EB] via-[#FFF7FA] to-white border border-brand-border rounded-2xl p-4 shadow-[0_8px_24px_-14px_rgba(255,90,0,0.22)] flex items-center"
             >
               {cardContent}
             </div>
