@@ -1,12 +1,12 @@
 export const POLL_OPTION_COLORS = [
-  '#6C63F5',
-  '#F28C28',
+  '#FF5A00',
+  '#FD4040',
+  '#FF2F75',
+  '#001A4D',
+  '#FF8540',
   '#10B981',
   '#0EA5E9',
-  '#EC4899',
-  '#8B85FC',
-  '#14B8A6',
-  '#EAB308',
+  '#D94C00',
 ];
 
 export function getPollOptionColor(index) {

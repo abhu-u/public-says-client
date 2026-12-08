@@ -9,14 +9,128 @@ import {
   Plus,
   ExternalLink,
   Pencil,
+  TrendingUp,
+  Users,
+  MessageSquare,
 } from 'lucide-react';
 import { api } from '../api/client';
+
+function AdminTrendChart({ series = [], events = [] }) {
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+  if (!series || series.length === 0) {
+    return <p className="text-xs text-caption py-6 text-center">No activity in selected range.</p>;
+  }
+
+  const width = 680;
+  const height = 180;
+  const padX = 28;
+  const padY = 20;
+  const plotW = width - padX * 2;
+  const plotH = height - padY * 2;
+  const maxVal = Math.max(
+    1,
+    ...series.map((d) => Math.max(d.votes || 0, d.comments || 0, d.users || 0))
+  );
+
+  const getX = (i) =>
+    series.length === 1 ? padX + plotW / 2 : padX + (i / (series.length - 1)) * plotW;
+  const getY = (val) => padY + plotH - (val / maxVal) * plotH;
+
+  const votesPts = series.map((d, i) => `${getX(i)},${getY(d.votes || 0)}`).join(' ');
+  const commentsPts = series.map((d, i) => `${getX(i)},${getY(d.comments || 0)}`).join(' ');
+
+  const dayIndexMap = new Map(series.map((d, i) => [d.date, i]));
+  const eventMarkers = (events || [])
+    .map((ev) => {
+      const dateStr = ev.eventDate ? new Date(ev.eventDate).toISOString().slice(0, 10) : '';
+      const idx = dayIndexMap.get(dateStr);
+      if (idx === undefined) return null;
+      return {
+        ...ev,
+        idx,
+        x: getX(idx),
+        y: getY(series[idx].votes || 0),
+        color: ev.markerId?.color || '#FD4040',
+      };
+    })
+    .filter(Boolean);
+
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44 overflow-visible">
+        {[0, 0.5, 1].map((frac) => {
+          const y = padY + plotH * (1 - frac);
+          return (
+            <line
+              key={frac}
+              x1={padX}
+              x2={width - padX}
+              y1={y}
+              y2={y}
+              stroke="#E2E8F0"
+              strokeDasharray="3 3"
+            />
+          );
+        })}
+        <polyline fill="none" stroke="#FF5A00" strokeWidth="2.5" points={votesPts} />
+        <polyline fill="none" stroke="#FD4040" strokeWidth="2" points={commentsPts} />
+        {series.map((d, i) => (
+          <circle
+            key={d.date}
+            cx={getX(i)}
+            cy={getY(d.votes || 0)}
+            r={hoveredIdx === i ? 5 : 2.5}
+            fill="#FF5A00"
+            className="cursor-pointer"
+            onMouseEnter={() => setHoveredIdx(i)}
+            onMouseLeave={() => setHoveredIdx(null)}
+          />
+        ))}
+        {eventMarkers.map((em) => (
+          <g key={em._id}>
+            <circle
+              cx={em.x}
+              cy={em.y}
+              r={6}
+              fill={em.color}
+              stroke="#FFFFFF"
+              strokeWidth="2"
+            />
+          </g>
+        ))}
+      </svg>
+      {hoveredIdx !== null && series[hoveredIdx] && (
+        <div className="mt-2 px-3 py-1.5 rounded-md bg-surface border border-border text-xs flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-ink">{series[hoveredIdx].date}</span>
+          <span className="text-brand font-semibold">{series[hoveredIdx].votes} votes</span>
+          <span className="text-accent-dark font-semibold">{series[hoveredIdx].comments} comments</span>
+          <span className="text-muted">{series[hoveredIdx].users} new users</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-4 text-[11px] text-caption mt-2">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-brand" /> Daily Votes
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-accent" /> Daily Comments
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-accent border border-white ring-1 ring-accent" /> Event Marker Date
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [recentArticles, setRecentArticles] = useState([]);
   const [recentEvents, setRecentEvents] = useState([]);
   const [totalEventsCount, setTotalEventsCount] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [rangeDays, setRangeDays] = useState('30');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   useEffect(() => {
     api.dashboard().then(setStats).catch(() => {});
@@ -34,6 +148,20 @@ export default function DashboardPage() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const params = {};
+    if (fromDate && toDate) {
+      params.from = fromDate;
+      params.to = toDate;
+    } else {
+      const end = new Date();
+      const start = new Date(end.getTime() - (Number(rangeDays) - 1) * 24 * 60 * 60 * 1000);
+      params.from = start.toISOString().slice(0, 10);
+      params.to = end.toISOString().slice(0, 10);
+    }
+    api.analytics.overview(params).then(setAnalytics).catch(() => {});
+  }, [rangeDays, fromDate, toDate]);
 
   const cards = [
     {
@@ -272,6 +400,125 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Admin Platform Analytics Section */}
+      <div className="bg-white border border-border rounded-lg p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display font-bold text-xl text-ink flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-brand" />
+              Platform Analytics
+            </h2>
+            <p className="text-xs text-caption mt-0.5">
+              Activity trends, engagement metrics, and verified audience demographics.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {['7', '30', '90'].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                  setRangeDays(d);
+                }}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+                  !fromDate && rangeDays === d
+                    ? 'bg-brand text-white border-brand'
+                    : 'bg-surface text-muted border-border hover:text-ink'
+                }`}
+              >
+                {d}D
+              </button>
+            ))}
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="px-2.5 py-1.5 rounded-md border border-border text-xs text-ink"
+              aria-label="Analytics start date"
+            />
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="px-2.5 py-1.5 rounded-md border border-border text-xs text-ink"
+              aria-label="Analytics end date"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-md bg-surface border border-border">
+            <p className="text-xs text-caption font-medium flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-brand" /> Registered Readers
+            </p>
+            <p className="font-display font-bold text-2xl text-ink mt-1">
+              {analytics?.summary?.totalUsers ?? '—'}
+            </p>
+            <p className="text-[11px] text-caption">+{analytics?.summary?.rangeUsers ?? 0} in range</p>
+          </div>
+          <div className="p-3.5 rounded-md bg-surface border border-border">
+            <p className="text-xs text-caption font-medium flex items-center gap-1">
+              <BarChart3 className="w-3.5 h-3.5 text-brand" /> Votes in Range
+            </p>
+            <p className="font-display font-bold text-2xl text-ink mt-1">
+              {analytics?.summary?.rangeVotes ?? '—'}
+            </p>
+            <p className="text-[11px] text-caption">{analytics?.summary?.totalVotes ?? 0} all-time</p>
+          </div>
+          <div className="p-3.5 rounded-md bg-surface border border-border">
+            <p className="text-xs text-caption font-medium flex items-center gap-1">
+              <MessageSquare className="w-3.5 h-3.5 text-brand" /> Comments in Range
+            </p>
+            <p className="font-display font-bold text-2xl text-ink mt-1">
+              {analytics?.summary?.rangeComments ?? '—'}
+            </p>
+            <p className="text-[11px] text-caption">{analytics?.summary?.totalComments ?? 0} all-time</p>
+          </div>
+          <div className="p-3.5 rounded-md bg-surface border border-border">
+            <p className="text-xs text-caption font-medium">Top Performing Polls</p>
+            <p className="font-display font-bold text-2xl text-ink mt-1">
+              {analytics?.topPolls?.[0]?.votes ?? 0}
+            </p>
+            <p className="text-[11px] text-caption truncate">
+              {analytics?.topPolls?.[0]?.question || 'Top poll votes'}
+            </p>
+          </div>
+        </div>
+
+        <AdminTrendChart
+          series={analytics?.dailySeries || []}
+          events={analytics?.timelineEvents || []}
+        />
+
+        {analytics?.demographics && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-border">
+            {[
+              { title: 'Top Locations', data: analytics.demographics.location },
+              { title: 'Age Groups', data: analytics.demographics.ageGroup },
+              { title: 'Gender Distribution', data: analytics.demographics.gender },
+            ].map((block) => (
+              <div key={block.title} className="p-3.5 rounded-md bg-surface border border-border space-y-2">
+                <p className="text-xs font-bold text-ink">{block.title}</p>
+                <div className="space-y-1.5">
+                  {(block.data?.breakdown || []).slice(0, 4).map((row) => (
+                    <div key={row.label} className="flex items-center justify-between text-xs">
+                      <span className={row.isVerified ? 'text-ink font-medium' : 'text-caption italic'}>
+                        {row.label}
+                      </span>
+                      <span className="font-semibold text-ink">
+                        {row.percentage}% ({row.count})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Quick workflow guide */}

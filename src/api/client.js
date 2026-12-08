@@ -128,6 +128,15 @@ export const api = {
       request('/site-config/homepage', { method: 'PUT', body: JSON.stringify(body) }),
   },
 
+  eventMarkers: {
+    list: () => request('/event-markers'),
+    create: (body) =>
+      request('/event-markers', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) =>
+      request(`/event-markers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/event-markers/${id}`, { method: 'DELETE' }),
+  },
+
   moderation: {
     listBlacklist: (params = {}) => {
       const qs = new URLSearchParams();
@@ -183,9 +192,43 @@ export const api = {
       request('/auth/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
     social: (body) =>
       request('/auth/social', { method: 'POST', body: JSON.stringify(body) }),
+    google: (body) =>
+      request('/auth/google', { method: 'POST', body: JSON.stringify(body) }),
+    login: (body) =>
+      request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    register: (body) =>
+      request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+    forgotPassword: (email) =>
+      request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+    resetPassword: (body) =>
+      request('/auth/reset-password', { method: 'POST', body: JSON.stringify(body) }),
     me: () => request('/auth/me'),
     updateMe: (body) =>
       request('/auth/me', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  adminUsers: {
+    list: () => request('/admin-users'),
+    create: (body) =>
+      request('/admin-users', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) =>
+      request(`/admin-users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    testEmail: (body) =>
+      request('/admin-users/test-email', { method: 'POST', body: JSON.stringify(body) }),
+  },
+
+  analytics: {
+    overview: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/analytics/overview${query ? `?${query}` : ''}`);
+    },
+    article: (id) => request(`/analytics/articles/${id}`),
+    poll: (id) => request(`/analytics/polls/${id}`),
+    items: () => request('/analytics/items'),
   },
 
   uploadImage: async (file) => {

@@ -4,19 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#0F0D1E',
-        muted: '#4A4670',
-        caption: '#6B6890',
+        ink: '#001A4D',
+        navy: '#001A4D',
+        muted: '#334870',
+        caption: '#5C6F91',
         brand: {
-          DEFAULT: '#6C63F5',
-          light: '#8B85FC',
-          dark: '#5149D6',
-          wash: '#F1F0FE',
-          border: '#E0DEFB',
+          DEFAULT: '#FF5A00',
+          light: '#FF8540',
+          dark: '#D94C00',
+          wash: '#FFF2EB',
+          border: '#FFD5BF',
         },
-        accent: '#F28C28',
-        surface: '#F8F8FC',
-        border: '#E8E7F0',
+        accent: '#FD4040',
+        coral: '#FD4040',
+        pink: '#FF2F75',
+        surface: '#F8FAFC',
+        border: '#E2E8F0',
       },
       fontFamily: {
         display: ['Outfit', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
@@ -31,4 +34,3 @@ export default {
   },
   plugins: [],
 };
-

@@ -27,6 +27,7 @@ import {
   Search,
   FileText,
   Unlink,
+  Upload,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
@@ -442,6 +443,8 @@ export default function CategoriesPage() {
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [icon, setIcon] = useState('');
+  const [uploadingIcon, setUploadingIcon] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -478,6 +481,7 @@ export default function CategoriesPage() {
     setEditing(null);
     setName('');
     setDescription('');
+    setIcon('');
     setIsActive(true);
     setModalOpen(true);
   };
@@ -486,6 +490,7 @@ export default function CategoriesPage() {
     setEditing(cat);
     setName(cat.name);
     setDescription(cat.description || '');
+    setIcon(cat.icon || '');
     setIsActive(cat.isActive ?? true);
     setModalOpen(true);
   };
@@ -502,6 +507,7 @@ export default function CategoriesPage() {
         const updated = await api.categories.update(editing._id, {
           name: name.trim(),
           description: description.trim(),
+          icon: icon.trim(),
           isActive,
         });
         setCategories((prev) =>
@@ -512,6 +518,7 @@ export default function CategoriesPage() {
         const created = await api.categories.create({
           name: name.trim(),
           description: description.trim(),
+          icon: icon.trim(),
           isActive,
         });
         setCategories((prev) => [...prev, created]);
@@ -670,6 +677,82 @@ export default function CategoriesPage() {
                   autoFocus
                   className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
                 />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-semibold text-ink">
+                    Category Icon <span className="text-xs font-normal text-caption">(optional, none by default)</span>
+                  </label>
+                  {icon && (
+                    <button
+                      type="button"
+                      onClick={() => setIcon('')}
+                      className="text-xs font-semibold text-caption hover:text-ink"
+                    >
+                      Clear icon
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => setIcon('')}
+                    className={`px-2.5 h-9 rounded-md border text-xs font-semibold flex items-center justify-center transition-colors ${
+                      !icon
+                        ? 'bg-brand-wash border-brand text-brand-dark'
+                        : 'bg-surface border-border text-muted hover:border-brand-border'
+                    }`}
+                  >
+                    None
+                  </button>
+                  {['⚽', '📰', '🏛️', '🎬', '💻', '🛡️', '🌍', '📊', '✨'].map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setIcon(em)}
+                      className={`w-9 h-9 rounded-md border text-base flex items-center justify-center transition-colors ${
+                        icon === em
+                          ? 'bg-brand-wash border-brand'
+                          : 'bg-surface border-border hover:border-brand-border'
+                      }`}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold cursor-pointer transition-colors shrink-0">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingIcon ? 'Uploading…' : 'Upload Custom'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingIcon(true);
+                        try {
+                          const res = await api.uploadImage(file);
+                          if (res?.url) setIcon(res.url);
+                        } catch (err) {
+                          addToast(err.message, 'warning');
+                        } finally {
+                          setUploadingIcon(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={icon}
+                    onChange={(e) => setIcon(e.target.value)}
+                    placeholder="Or paste custom icon URL / emoji…"
+                    maxLength={500}
+                    className="flex-1 px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
               </div>
 
               <div>

@@ -195,7 +195,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                     focusedOptionId === opt._id
                       ? 'border-brand ring-1 ring-brand/25 font-semibold'
                       : isCorrectOpt
-                        ? 'border-emerald-500/60 bg-emerald-50/40'
+                        ? 'border-brand/60 bg-brand-wash/50'
                         : 'border-border'
                   } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
                 >
@@ -205,7 +205,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                   />
                   <span className="truncate max-w-[140px] text-ink">{opt.text}</span>
                   {isCorrectOpt && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" title="Correct answer" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0" title="Correct answer" />
                   )}
                   <span className="text-[11px] font-semibold text-caption">
                     {opt.currentPct}%
@@ -238,14 +238,14 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       y1={y}
                       x2={width - padR}
                       y2={y}
-                      stroke="#E8E7F0"
+                      stroke="#E2E8F0"
                       strokeDasharray={pct === 0 ? undefined : '4 4'}
                     />
                     <text
                       x={padL - 8}
                       y={y + 3.5}
                       textAnchor="end"
-                      fill="#6B6890"
+                      fill="#5C6F91"
                       fontSize="10"
                       fontFamily="DM Sans, sans-serif"
                     >
@@ -266,7 +266,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       y1={padT - 6}
                       x2={x}
                       y2={padT + innerH}
-                      stroke="#F28C28"
+                      stroke="#FD4040"
                       strokeWidth="1.5"
                       strokeDasharray="3 3"
                     />
@@ -274,7 +274,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       cx={x}
                       cy={padT - 8}
                       r="5"
-                      fill="#F28C28"
+                      fill="#FD4040"
                       stroke="#FFFFFF"
                       strokeWidth="1.5"
                     />
@@ -330,7 +330,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                   y1={padT}
                   x2={getX(hoveredIdx)}
                   y2={padT + innerH}
-                  stroke="#6C63F5"
+                  stroke="#FF5A00"
                   strokeWidth="1"
                   strokeDasharray="2 2"
                   opacity="0.5"
@@ -377,7 +377,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                           ? 'end'
                           : 'middle'
                     }
-                    fill="#6B6890"
+                    fill="#5C6F91"
                     fontSize="10"
                     fontFamily="DM Sans, sans-serif"
                   >
@@ -520,15 +520,15 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
 
       {/* Official Answer Breakdown (for polls with a defined & revealed answer) */}
       {answerInsight ? (
-        <div className="border border-emerald-500/35 rounded-xl p-4 sm:p-5 bg-emerald-50/40 space-y-4">
+        <div className="border border-brand/35 rounded-xl p-4 sm:p-5 bg-brand-wash/40 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand text-white text-[11px] font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Official Answer: {answerInsight.correctOptionText}
               </span>
               <h3 className="font-display font-semibold text-base text-ink flex items-center gap-2">
-                <Award className="w-4 h-4 text-emerald-600" />
+                <Award className="w-4 h-4 text-brand" />
                 How Voters Did on This Poll
               </h3>
             </div>
@@ -537,8 +537,8 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
               <div
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 border ${
                   answerInsight.userPickedCorrect
-                    ? 'bg-emerald-600 border-emerald-600 text-white'
-                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                    ? 'bg-brand border-brand text-white'
+                    : 'bg-pink/10 border-pink/40 text-ink'
                 }`}
               >
                 {answerInsight.userPickedCorrect ? (
@@ -553,18 +553,18 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
           </div>
 
           {/* Clear Right vs Wrong share bar */}
-          <div className="bg-white border border-emerald-500/25 rounded-lg p-3.5 space-y-2">
+          <div className="bg-white border border-brand/25 rounded-lg p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-ink">
-                <span className="text-emerald-700 font-bold">{answerInsight.correctPct}%</span> got it right ({answerInsight.correctVotes} of {answerInsight.totalVoters} voters)
+                <span className="text-brand font-bold">{answerInsight.correctPct}%</span> got it right ({answerInsight.correctVotes} of {answerInsight.totalVoters} voters)
               </span>
               <span className="text-caption">
                 {answerInsight.incorrectVotes ?? Math.max(0, answerInsight.totalVoters - answerInsight.correctVotes)} picked another option
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-brand-wash overflow-hidden">
               <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
+                className="h-full rounded-full bg-brand transition-all"
                 style={{ width: `${Math.max(answerInsight.correctPct, 2)}%` }}
               />
             </div>

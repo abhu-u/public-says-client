@@ -65,7 +65,7 @@ function formatEventDate(ev) {
 }
 
 /* ─── Event Form Modal (with Custom Title, Hero Image, Optional End Date, Optional Time & Searchable Multi-Select Polls) ─── */
-function EventFormModal({ open, editing, categories, onSave, onClose, saving, preCategory }) {
+function EventFormModal({ open, editing, categories, markers, onSave, onClose, saving, preCategory }) {
   const { addToast } = useToast();
   const [name, setName] = useState('');
   const [customTitle, setCustomTitle] = useState('');
@@ -76,6 +76,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
   const [startTime, setStartTime] = useState('');
   const [endDate, setEndDate] = useState('');
   const [categoryIds, setCategoryIds] = useState([]);
+  const [markerId, setMarkerId] = useState('');
   const [selectedPolls, setSelectedPolls] = useState([]); // [{ _id, question }]
   const [error, setError] = useState('');
 
@@ -101,6 +102,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
         ? editing.categoryIds.map((c) => c._id || c)
         : [];
       setCategoryIds(existingCats);
+      setMarkerId(editing.markerId?._id || editing.markerId || '');
       const existingPolls = editing.polls || editing.pollIds || (editing.pollId ? [editing.pollId] : []);
       setSelectedPolls(
         existingPolls
@@ -116,6 +118,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
       setStartTime('');
       setEndDate('');
       setCategoryIds(preCategory ? [preCategory] : []);
+      setMarkerId('');
       setSelectedPolls([]);
     }
     setPollSearch('');
@@ -217,6 +220,7 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
       endDate: isoEnd,
       hasTime,
       categoryIds,
+      markerId: markerId || null,
       pollIds: selectedPolls.map((p) => p._id),
     });
   };
@@ -321,6 +325,25 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
                 />
               </div>
             )}
+          </div>
+
+          {/* Event Marker */}
+          <div>
+            <label className="block text-sm font-semibold text-ink mb-1.5">
+              Event Marker <span className="text-xs font-normal text-caption">(auto-applies to linked polls &amp; articles)</span>
+            </label>
+            <select
+              value={markerId}
+              onChange={(e) => setMarkerId(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand"
+            >
+              <option value="">No Marker</option>
+              {(markers || []).map((m) => (
+                <option key={m._id} value={m._id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Description */}
@@ -717,6 +740,10 @@ export default function EventsPage() {
   const { addToast } = useToast();
   const [events, setEvents] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [markers, setMarkers] = useState([]);
+  const [newMarkerName, setNewMarkerName] = useState('');
+  const [newMarkerColor, setNewMarkerColor] = useState('#FD4040');
+  const [creatingMarker, setCreatingMarker] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState('');
@@ -732,7 +759,37 @@ export default function EventsPage() {
 
   useEffect(() => {
     api.categories.list().then(setCategories).catch(() => {});
+    api.eventMarkers.list().then(setMarkers).catch(() => {});
   }, []);
+
+  const handleCreateMarker = async (e) => {
+    e.preventDefault();
+    if (!newMarkerName.trim()) return;
+    setCreatingMarker(true);
+    try {
+      const created = await api.eventMarkers.create({
+        name: newMarkerName.trim(),
+        color: newMarkerColor,
+      });
+      setMarkers((prev) => [...prev, created]);
+      setNewMarkerName('');
+      addToast('Event marker created');
+    } catch (err) {
+      addToast(err.message, 'warning');
+    } finally {
+      setCreatingMarker(false);
+    }
+  };
+
+  const handleDeleteMarker = async (id) => {
+    try {
+      await api.eventMarkers.remove(id);
+      setMarkers((prev) => prev.filter((m) => m._id !== id));
+      addToast('Event marker deleted');
+    } catch (err) {
+      addToast(err.message, 'warning');
+    }
+  };
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
@@ -842,6 +899,67 @@ export default function EventsPage() {
         </button>
       </div>
 
+      {/* Event Markers Management */}
+      <div className="bg-white border border-border rounded-lg p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display font-bold text-sm text-ink">
+              Event Markers
+            </h2>
+            <p className="text-xs text-caption">
+              Create markers (e.g. FIFA World Cup) to tag events, polls, and articles across analytics.
+            </p>
+          </div>
+          <form onSubmit={handleCreateMarker} className="flex items-center gap-2">
+            <input
+              type="color"
+              value={newMarkerColor}
+              onChange={(e) => setNewMarkerColor(e.target.value)}
+              title="Marker color"
+              className="w-9 h-9 rounded border border-border cursor-pointer p-0.5 bg-white"
+            />
+            <input
+              type="text"
+              value={newMarkerName}
+              onChange={(e) => setNewMarkerName(e.target.value)}
+              placeholder="New marker name…"
+              className="px-3 py-2 rounded-md border border-border bg-white text-xs text-ink focus:outline-none focus:border-brand"
+            />
+            <button
+              type="submit"
+              disabled={creatingMarker || !newMarkerName.trim()}
+              className="px-3.5 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold disabled:opacity-50"
+            >
+              Add Marker
+            </button>
+          </form>
+        </div>
+        {markers.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {markers.map((m) => (
+              <span
+                key={m._id}
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-ink"
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: m.color || '#FD4040' }}
+                />
+                {m.name}
+                <button
+                  type="button"
+                  onClick={() => handleDeleteMarker(m._id)}
+                  className="text-caption hover:text-ink"
+                  title="Delete marker"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Search + Category filter */}
       <div className="bg-surface border border-border rounded-lg p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -919,6 +1037,7 @@ export default function EventsPage() {
         open={modalOpen}
         editing={editing}
         categories={categories}
+        markers={markers}
         onSave={handleSave}
         onClose={() => {
           setModalOpen(false);

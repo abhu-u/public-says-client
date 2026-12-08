@@ -9,12 +9,15 @@ import {
   Image as ImageIcon,
   RotateCcw,
   ExternalLink,
+  Users,
+  X,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Pagination from '../components/Pagination';
 import CustomSelect from '../components/CustomSelect';
+import ModalPortal from '../components/ModalPortal';
 
 const LIMIT = 10;
 
@@ -44,6 +47,26 @@ export default function ArticlesPage() {
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Audience Insights modal
+  const [insightsOpen, setInsightsOpen] = useState(false);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsData, setInsightsData] = useState(null);
+
+  const openAudienceInsights = async (article) => {
+    setInsightsOpen(true);
+    setInsightsLoading(true);
+    setInsightsData(null);
+    try {
+      const data = await api.analytics.article(article._id);
+      setInsightsData(data);
+    } catch (err) {
+      addToast(err.message, 'warning');
+      setInsightsOpen(false);
+    } finally {
+      setInsightsLoading(false);
+    }
+  };
 
   useEffect(() => {
     Promise.all([api.categories.list(), api.articles.tags()])
@@ -342,6 +365,14 @@ export default function ArticlesPage() {
                             <ExternalLink className="w-4 h-4" />
                           </Link>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => openAudienceInsights(article)}
+                          className="p-2 rounded-sm text-muted hover:text-brand hover:bg-brand-wash transition-colors"
+                          title="Audience Insights"
+                        >
+                          <Users className="w-4 h-4" />
+                        </button>
                         <Link
                           to={`/admin/articles/${article._id}/edit`}
                           className="p-2 rounded-sm text-muted hover:text-brand hover:bg-brand-wash transition-colors"
@@ -385,6 +416,100 @@ export default function ArticlesPage() {
         onCancel={() => setDeleteTarget(null)}
         loading={deleting}
       />
+
+      {insightsOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+            <div className="bg-white border border-border rounded-lg max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display font-bold text-xl text-ink flex items-center gap-2">
+                    <Users className="w-5 h-5 text-brand" />
+                    Article Audience Insights
+                  </h2>
+                  {insightsData?.article && (
+                    <p className="text-xs text-muted mt-0.5 line-clamp-1">
+                      {insightsData.article.title}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInsightsOpen(false)}
+                  className="p-1.5 rounded-sm text-caption hover:text-ink hover:bg-surface"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {insightsLoading ? (
+                <p className="py-8 text-center text-sm text-caption">Loading audience insights…</p>
+              ) : insightsData ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="p-3 rounded-md bg-surface border border-border">
+                      <p className="text-[11px] text-caption">Views</p>
+                      <p className="font-display font-bold text-xl text-ink">
+                        {insightsData.engagement?.views ?? 0}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-md bg-surface border border-border">
+                      <p className="text-[11px] text-caption">Poll Votes</p>
+                      <p className="font-display font-bold text-xl text-ink">
+                        {insightsData.engagement?.pollVotes ?? 0}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-md bg-surface border border-border">
+                      <p className="text-[11px] text-caption">Comments</p>
+                      <p className="font-display font-bold text-xl text-ink">
+                        {insightsData.engagement?.comments ?? 0}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-md bg-surface border border-border">
+                      <p className="text-[11px] text-caption">Engaged Users</p>
+                      <p className="font-display font-bold text-xl text-ink">
+                        {insightsData.engagement?.uniqueEngagedUsers ?? 0}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {[
+                      { label: 'Geographic Location', data: insightsData.audience?.location },
+                      { label: 'Age Groups', data: insightsData.audience?.ageGroup },
+                      { label: 'Gender Distribution', data: insightsData.audience?.gender },
+                    ].map((group) => (
+                      <div key={group.label} className="p-3.5 rounded-md bg-surface border border-border space-y-2">
+                        <p className="text-xs font-bold text-ink">{group.label}</p>
+                        {(group.data?.breakdown || []).length === 0 ? (
+                          <p className="text-xs text-caption">No engaged users yet.</p>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {group.data.breakdown.map((row) => (
+                              <div key={row.label} className="flex items-center justify-between text-xs">
+                                <span className={row.isVerified ? 'text-ink font-medium' : 'text-caption italic'}>
+                                  {row.label}
+                                </span>
+                                <span className="font-semibold text-ink">
+                                  {row.percentage}% ({row.count})
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="text-[11px] text-caption bg-brand-wash/60 border border-brand-border rounded-md p-3">
+                    {insightsData.dataNote}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </ModalPortal>
+      )}
     </div>
   );
 }

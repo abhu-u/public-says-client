@@ -26,6 +26,7 @@ import PublicLayout from '../components/PublicLayout';
 import VotingTimelineChart from '../components/VotingTimelineChart';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
+import { shareImageWithText } from '../utils/shareWithMedia';
 import CustomSelect from '../components/CustomSelect';
 import ModalPortal from '../components/ModalPortal';
 import {
@@ -43,12 +44,12 @@ async function generateBadgeSharePng({ ach, userName }) {
   canvas.height = 520;
   const ctx = canvas.getContext('2d');
 
-  const badgeColor = ach.badgeBg || '#6C63F5';
+  const badgeColor = ach.badgeBg || '#FF5A00';
 
   // Soft branded gradient backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, 1000, 520);
-  bgGrad.addColorStop(0, '#F1F0FE');
-  bgGrad.addColorStop(0.6, '#F8F8FC');
+  bgGrad.addColorStop(0, '#FFF2EB');
+  bgGrad.addColorStop(0.6, '#F8FAFC');
   bgGrad.addColorStop(1, '#FFF5EB');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1000, 520);
@@ -65,7 +66,7 @@ async function generateBadgeSharePng({ ach, userName }) {
 
   drawRoundedRect(ctx, 40, 34, 920, 452, 26);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#E0DEFB';
+  ctx.strokeStyle = '#FFD5BF';
   ctx.stroke();
 
   // Top accent strip clipped to card
@@ -78,14 +79,14 @@ async function generateBadgeSharePng({ ach, userName }) {
 
   // Left showcase box (matches profile preview container)
   drawRoundedRect(ctx, 76, 74, 296, 372, 22);
-  ctx.fillStyle = '#F8F8FC';
+  ctx.fillStyle = '#F8FAFC';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#E8E7F0';
+  ctx.strokeStyle = '#E2E8F0';
   ctx.stroke();
 
   // Subtle lanyard ribbon behind clip
-  ctx.fillStyle = '#E0DEFB';
+  ctx.fillStyle = '#FFD5BF';
   ctx.fillRect(212, 74, 24, 52);
 
   // Lanyard ID Badge illustration (matches preview)
@@ -155,7 +156,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   ctx.fillText(pillText, rightX + 14, 154);
 
   // Title
-  ctx.fillStyle = '#0F0D1E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = 'bold 40px "Outfit", "DM Sans", sans-serif';
   const titleLines = wrapText(ctx, ach.title, 496).slice(0, 2);
   let textY = 216;
@@ -165,7 +166,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   }
 
   // Description
-  ctx.fillStyle = '#4A4670';
+  ctx.fillStyle = '#334870';
   ctx.font = '500 20px "DM Sans", sans-serif';
   const descLines = wrapText(ctx, ach.desc, 496).slice(0, 3);
   let descY = textY + 6;
@@ -175,7 +176,7 @@ async function generateBadgeSharePng({ ach, userName }) {
   }
 
   // Footer divider & Earned By row
-  ctx.strokeStyle = '#E8E7F0';
+  ctx.strokeStyle = '#E2E8F0';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(rightX, 378);
@@ -185,18 +186,18 @@ async function generateBadgeSharePng({ ach, userName }) {
   const initial = (userName || 'V')[0].toUpperCase();
   ctx.beginPath();
   ctx.arc(rightX + 22, 422, 22, 0, Math.PI * 2);
-  ctx.fillStyle = '#6C63F5';
+  ctx.fillStyle = '#FF5A00';
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 20px "Outfit", sans-serif';
   const initW = ctx.measureText(initial).width;
   ctx.fillText(initial, rightX + 22 - initW / 2, 429);
 
-  ctx.fillStyle = '#0F0D1E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = '700 18px "DM Sans", sans-serif';
   ctx.fillText(`Earned by ${userName || 'Public Says Voter'}`, rightX + 56, 417);
 
-  ctx.fillStyle = '#6B6890';
+  ctx.fillStyle = '#5C6F91';
   ctx.font = '500 14px "DM Sans", sans-serif';
   ctx.fillText('Public Says · Civic Voter Collectible', rightX + 56, 439);
 
@@ -212,7 +213,7 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // Brand Wash Background
   const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
-  bgGrad.addColorStop(0, '#F1F0FE');
+  bgGrad.addColorStop(0, '#FFF2EB');
   bgGrad.addColorStop(1, '#FFF5EB');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
@@ -222,20 +223,20 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#E0DEFB';
+  ctx.strokeStyle = '#FFD5BF';
   ctx.stroke();
 
   // Top violet accent strip
   ctx.save();
   drawRoundedRect(ctx, 44, 40, 1112, 550, 28);
   ctx.clip();
-  ctx.fillStyle = '#6C63F5';
+  ctx.fillStyle = '#FF5A00';
   ctx.fillRect(44, 40, 1112, 12);
   ctx.restore();
 
   // Header with Official Logo
   drawBrandLogo(ctx, logoImg, 88, 72, 40);
-  ctx.fillStyle = '#6B6890';
+  ctx.fillStyle = '#5C6F91';
   ctx.font = '600 18px "DM Sans", sans-serif';
   const wrapTag = 'Voter Wrapped';
   const wrapW = ctx.measureText(wrapTag).width;
@@ -250,7 +251,7 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
   ctx.fillText(persona, 110, 161);
 
   // Name & Location
-  ctx.fillStyle = '#18182E';
+  ctx.fillStyle = '#001A4D';
   ctx.font = 'bold 42px sans-serif';
   ctx.fillText(user.name || 'Public Says Voter', 88, 232);
 
@@ -264,10 +265,10 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // 4 Stat Tiles
   const tiles = [
-    { label: 'Polls Voted', value: String(stats.uniquePollsVoted || 0), bg: '#F1F0FE', fg: '#5149D6' },
+    { label: 'Polls Voted', value: String(stats.uniquePollsVoted || 0), bg: '#FFF2EB', fg: '#D94C00' },
     { label: 'Day Streak', value: `${user.streakCount || 0}d`, bg: '#FFF3E6', fg: '#D97214' },
-    { label: 'Majority Match', value: `${stats.consensusRate || 0}%`, bg: '#F1F0FE', fg: '#5149D6' },
-    { label: 'Comments', value: String(stats.commentsPosted || 0), bg: '#F8F8FC', fg: '#18182E' },
+    { label: 'Majority Match', value: `${stats.consensusRate || 0}%`, bg: '#FFF2EB', fg: '#D94C00' },
+    { label: 'Comments', value: String(stats.commentsPosted || 0), bg: '#F8FAFC', fg: '#001A4D' },
   ];
 
   tiles.forEach((t, idx) => {
@@ -472,7 +473,7 @@ export default function ProfilePage() {
       title: '7-Day Streak',
       desc: 'Vote 7 days in a row',
       milestone: '7 DAYS',
-      badgeBg: '#F28C28',
+      badgeBg: '#FD4040',
       icon: Flame,
       current: user.streakCount || 0,
       target: 7,
@@ -483,7 +484,7 @@ export default function ProfilePage() {
       title: 'Civic Commentator',
       desc: 'Share your perspective in comments',
       milestone: 'COMMENT',
-      badgeBg: '#6C63F5',
+      badgeBg: '#FF5A00',
       icon: MessageSquare,
       current: stats.commentsPosted,
       target: 1,
@@ -494,7 +495,7 @@ export default function ProfilePage() {
       title: 'Open Mind',
       desc: 'Update a vote as new facts emerge',
       milestone: 'RETHINK',
-      badgeBg: '#10B981',
+      badgeBg: '#FD4040',
       icon: RefreshCw,
       current: stats.voteChanges,
       target: 1,
@@ -505,7 +506,7 @@ export default function ProfilePage() {
       title: 'Category Explorer',
       desc: 'Vote across 3+ categories',
       milestone: '3+ TOPICS',
-      badgeBg: '#EC4899',
+      badgeBg: '#FF2F75',
       icon: Compass,
       current: stats.categoriesExplored,
       target: 3,
@@ -516,7 +517,7 @@ export default function ProfilePage() {
       title: 'Majority Pulse',
       desc: 'Align with the leading view on 3+ polls',
       milestone: 'TOP 3X',
-      badgeBg: '#0EA5E9',
+      badgeBg: '#001A4D',
       icon: TrendingUp,
       current: stats.majorityMatches,
       target: 3,
@@ -1019,14 +1020,14 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {wrappedPng && (
                 <a
                   href={wrappedPng}
                   download="public-says-voter-card.png"
                   className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark"
                 >
-                  <Download className="w-3.5 h-3.5" /> Download PNG
+                  <Download className="w-3.5 h-3.5" /> PNG
                 </a>
               )}
               <a
@@ -1045,7 +1046,39 @@ export default function ProfilePage() {
               >
                 Share on X
               </a>
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.origin)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand transition-colors"
+              >
+                LinkedIn
+              </a>
             </div>
+            {wrappedPng && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await shareImageWithText({
+                      dataUrl: wrappedPng,
+                      filename: 'public-says-voter-card.png',
+                      title: 'My Public Says Voter Card',
+                      text: decodeURIComponent(shareText),
+                      url: window.location.origin,
+                    });
+                    if (res === 'copied_image') {
+                      addToast('Voter card image copied! Paste it into WhatsApp, X, or LinkedIn.');
+                    }
+                  } catch {
+                    // cancelled
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Share Image + Text
+              </button>
+            )}
           </div>
         </div>
         </ModalPortal>
@@ -1076,37 +1109,82 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-2.5">
-              {badgeSharePng && (
-                <a
-                  href={badgeSharePng}
-                  download={`public-says-badge-${badgeShareTarget.id}.png`}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark"
-                >
-                  <Download className="w-3.5 h-3.5" /> Download
-                </a>
-              )}
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `I unlocked the "${badgeShareTarget.title}" badge on Public Says! (${badgeShareTarget.desc})`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-2.5 px-3 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold text-center hover:bg-brand hover:text-white transition-colors"
-              >
-                WhatsApp
-              </a>
-              <a
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
-                  `I unlocked the "${badgeShareTarget.title}" badge on Public Says! (${badgeShareTarget.desc})`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand transition-colors"
-              >
-                Share on X
-              </a>
-            </div>
+            {(() => {
+              const badgeOgUrl = `${window.location.origin}/api/share/og/badge/${encodeURIComponent(
+                badgeShareTarget.id
+              )}?${new URLSearchParams({
+                title: badgeShareTarget.title,
+                desc: badgeShareTarget.desc,
+                color: badgeShareTarget.badgeBg || '#FF5A00',
+                user: user?.name || 'Voter',
+              }).toString()}`;
+              const badgeMsg = `I unlocked the "${badgeShareTarget.title}" badge on Public Says! (${badgeShareTarget.desc}) ${badgeOgUrl}`;
+              return (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {badgeSharePng && (
+                      <a
+                        href={badgeSharePng}
+                        download={`public-says-badge-${badgeShareTarget.id}.png`}
+                        className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark"
+                      >
+                        <Download className="w-3.5 h-3.5" /> PNG
+                      </a>
+                    )}
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(badgeMsg)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 px-3 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold text-center hover:bg-brand hover:text-white transition-colors"
+                    >
+                      WhatsApp
+                    </a>
+                    <a
+                      href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+                        `I unlocked the "${badgeShareTarget.title}" badge on Public Says!`
+                      )}&url=${encodeURIComponent(badgeOgUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand transition-colors"
+                    >
+                      Share on X
+                    </a>
+                    <a
+                      href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(badgeOgUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand transition-colors"
+                    >
+                      LinkedIn
+                    </a>
+                  </div>
+                  {badgeSharePng && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await shareImageWithText({
+                            dataUrl: badgeSharePng,
+                            filename: `public-says-badge-${badgeShareTarget.id}.png`,
+                            title: badgeShareTarget.title,
+                            text: badgeMsg,
+                            url: badgeOgUrl,
+                          });
+                          if (res === 'copied_image') {
+                            addToast('Badge image copied! Paste it directly into WhatsApp, X, or LinkedIn.');
+                          }
+                        } catch {
+                          // cancelled
+                        }
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold"
+                    >
+                      <Share2 className="w-3.5 h-3.5" /> Share Badge Image + Text
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
         </ModalPortal>

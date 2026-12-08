@@ -51,8 +51,10 @@ export default function PollForm({
   const [correctOptionIndex, setCorrectOptionIndex] = useState(0);
   const [revealAt, setRevealAt] = useState('');
 
-  // Event linking (multi-event support)
+  // Event linking (multi-event support) & Event Marker
   const [allEvents, setAllEvents] = useState([]);
+  const [markers, setMarkers] = useState([]);
+  const [markerId, setMarkerId] = useState('');
   const [eventSearch, setEventSearch] = useState('');
   const [selectedEvents, setSelectedEvents] = useState([]);
 
@@ -62,9 +64,10 @@ export default function PollForm({
 
   const [error, setError] = useState('');
 
-  // Load all events for search
+  // Load all events & markers for search
   useEffect(() => {
     api.events.list().then(setAllEvents).catch(() => {});
+    api.eventMarkers.list().then(setMarkers).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -111,6 +114,7 @@ export default function PollForm({
                 ? [initialData.eventId]
                 : [];
       setSelectedEvents(initialEventsRaw);
+      setMarkerId(initialData.markerId?._id || initialData.markerId || '');
 
       // Pre-populate chart mode & minVotesToShowCharts
       const minV = vs.minVotesToShowCharts;
@@ -216,6 +220,7 @@ export default function PollForm({
       },
       eventIds: selectedEvents.map((e) => e._id),
       eventId: selectedEvents[0]?._id || null,
+      markerId: markerId || null,
     };
 
     onSubmit(payload);
@@ -819,6 +824,39 @@ export default function PollForm({
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Event Marker Override */}
+      {!compact && (
+        <div className="bg-surface border border-border rounded-lg p-5 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display font-bold text-base text-ink">
+                Event Marker
+              </h3>
+              <p className="text-xs text-caption">
+                {(() => {
+                  const inherited = selectedEvents.find((e) => e.markerId)?.markerId;
+                  return inherited && !markerId
+                    ? `Inheriting "${inherited.name || 'Event Marker'}" from linked event. Select below to override.`
+                    : 'Assign a marker directly to this poll, or leave default to inherit from linked event.';
+                })()}
+              </p>
+            </div>
+            <select
+              value={markerId}
+              onChange={(e) => setMarkerId(e.target.value)}
+              className="px-3.5 py-2 rounded-md border border-border bg-white text-sm text-ink focus:outline-none focus:border-brand sm:w-64"
+            >
+              <option value="">Default (Inherit from Event / None)</option>
+              {markers.map((m) => (
+                <option key={m._id} value={m._id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       )}
