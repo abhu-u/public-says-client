@@ -18,6 +18,9 @@ import {
   FileText,
   Link2,
   TrendingUp,
+  ChevronLeft,
+  ChevronRight,
+  Play,
 } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
@@ -29,6 +32,31 @@ import { useToast } from '../components/ToastContext';
 import { getCardDisplayTitle } from '../utils/articleDisplay';
 import { getPollOptionColor } from '../utils/pollColors';
 
+function getYouTubeInfo(url) {
+  if (!url) return { embedUrl: '', thumbUrl: '' };
+  try {
+    const parsed = new URL(url);
+    let vid = '';
+    if (parsed.hostname.includes('youtu.be')) {
+      vid = parsed.pathname.slice(1).split('/')[0];
+    } else if (parsed.pathname.includes('/shorts/')) {
+      vid = parsed.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+    } else if (parsed.pathname.includes('/embed/')) {
+      vid = parsed.pathname.split('/embed/')[1]?.split('/')[0] || '';
+    } else {
+      vid = parsed.searchParams.get('v') || '';
+    }
+    return vid
+      ? {
+          embedUrl: `https://www.youtube.com/embed/${vid}`,
+          thumbUrl: `https://img.youtube.com/vi/${vid}/hqdefault.jpg`,
+        }
+      : { embedUrl: '', thumbUrl: '' };
+  } catch {
+    return { embedUrl: '', thumbUrl: '' };
+  }
+}
+
 export default function PublicArticlePage() {
   const { slug } = useParams();
   const { user, openAuthModal } = useAuth();
@@ -39,6 +67,7 @@ export default function PublicArticlePage() {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [galleryIdx, setGalleryIdx] = useState(0);
 
   // Voting & Change Vote state
   const [selectedOptionId, setSelectedOptionId] = useState('');
@@ -278,6 +307,27 @@ export default function PublicArticlePage() {
             : isPollClosed;
   const showVoteForm = poll && !isPollClosed && (!hasVoted || editingVote);
   const canShowResults = poll && (hasVoted || isPollClosed) && resultsTimingUnlocked;
+  const ytInfo = getYouTubeInfo(article.youtubeUrl);
+  const galleryList = Array.isArray(article.galleryImages)
+    ? article.galleryImages.filter(Boolean)
+    : [];
+  const heroMedia = [];
+  const seenImages = new Set();
+  if (article.featuredImage) {
+    seenImages.add(article.featuredImage);
+    heroMedia.push({ type: 'image', src: article.featuredImage, alt: article.title });
+  }
+  for (const imgUrl of galleryList) {
+    if (!seenImages.has(imgUrl)) {
+      seenImages.add(imgUrl);
+      heroMedia.push({ type: 'image', src: imgUrl, alt: `${article.title} gallery` });
+    }
+  }
+  if (ytInfo.embedUrl) {
+    heroMedia.push({ type: 'video', src: ytInfo.embedUrl, thumb: ytInfo.thumbUrl });
+  }
+  const activeHeroIdx = heroMedia.length > 0 ? galleryIdx % heroMedia.length : 0;
+  const activeHeroMedia = heroMedia[activeHeroIdx] || null;
 
   return (
     <PublicLayout>
@@ -339,14 +389,87 @@ export default function PublicArticlePage() {
               )}
             </header>
 
-            {article.featuredImage && (
-              <div className="rounded-2xl overflow-hidden border border-border bg-surface shadow-sm aspect-[16/9] max-h-[380px] w-full">
-                <img
-                  src={article.featuredImage}
-                  alt={article.title}
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
+            {activeHeroMedia && (
+              <div className="space-y-2.5">
+                <div className="relative rounded-2xl overflow-hidden border border-border bg-surface shadow-sm aspect-[16/9] max-h-[380px] w-full">
+                  {activeHeroMedia.type === 'video' ? (
+                    <iframe
+                      src={activeHeroMedia.src}
+                      title={`${article.title} video`}
+                      className="w-full h-full bg-black"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <img
+                      src={activeHeroMedia.src}
+                      alt={activeHeroMedia.alt}
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                  {heroMedia.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGalleryIdx((i) => (i - 1 + heroMedia.length) % heroMedia.length)
+                        }
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-ink hover:bg-brand hover:text-white flex items-center justify-center shadow transition-colors"
+                        aria-label="Previous media"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGalleryIdx((i) => (i + 1) % heroMedia.length)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-ink hover:bg-brand hover:text-white flex items-center justify-center shadow transition-colors"
+                        aria-label="Next media"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                      <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-ink/75 text-white text-xs font-semibold">
+                        {activeHeroIdx + 1} / {heroMedia.length}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {heroMedia.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {heroMedia.map((item, idx) => (
+                      <button
+                        key={`${item.src}-${idx}`}
+                        type="button"
+                        onClick={() => setGalleryIdx(idx)}
+                        className={`relative w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all bg-surface ${
+                          idx === activeHeroIdx
+                            ? 'border-brand'
+                            : 'border-transparent opacity-65 hover:opacity-100'
+                        }`}
+                      >
+                        {item.type === 'video' ? (
+                          <>
+                            <img
+                              src={item.thumb}
+                              alt="Video thumbnail"
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white">
+                              <Play className="w-4 h-4 fill-white" />
+                            </span>
+                          </>
+                        ) : (
+                          <img
+                            src={item.src}
+                            alt={`Slide ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
