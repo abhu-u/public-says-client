@@ -4,18 +4,20 @@ import {
   ArrowRight,
   Award,
   BarChart3,
-  Calendar,
   CheckCircle2,
   Clock,
   ExternalLink,
   GitCompareArrows,
+  Info,
   LineChart,
+  MapPin,
   Table2,
   TrendingUp,
   Users,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { getPollOptionColor } from '../utils/pollColors';
+import { getMarkerColorHex } from '../utils/markerColors';
 
 function formatShortDate(dateKey) {
   if (!dateKey) return '';
@@ -39,12 +41,51 @@ function formatFullDate(dateKey) {
   });
 }
 
+function formatMarkerDateTime(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const datePart = d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${datePart} · ${timePart}`;
+}
+
+function formatMarkerTime(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshKey = 0 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('chart'); // 'chart' | 'table'
   const [hoveredIdx, setHoveredIdx] = useState(null);
+  const [hoveredMarkerDayIdx, setHoveredMarkerDayIdx] = useState(null);
+  const [hoveredTagMarkerId, setHoveredTagMarkerId] = useState(null);
+  const [pinnedMarkerId, setPinnedMarkerId] = useState(null);
   const [focusedOptionId, setFocusedOptionId] = useState(null);
+
+  useEffect(() => {
+    if (!pinnedMarkerId) return;
+    const handleOutside = (e) => {
+      if (e.target.closest?.('[data-marker-tag]')) return;
+      setPinnedMarkerId(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [pinnedMarkerId]);
 
   useEffect(() => {
     if (!pollId) return;
@@ -86,6 +127,14 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
     });
     return map;
   }, [options]);
+
+  const markerColorMap = useMemo(() => {
+    const map = new Map();
+    eventMarkers.forEach((m) => {
+      map.set(m._id, getMarkerColorHex(m.color));
+    });
+    return map;
+  }, [eventMarkers]);
 
   if (loading) {
     return (
@@ -134,7 +183,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
             Poll Insights &amp; Timeline
           </h2>
           <p className="text-xs text-caption mt-0.5">
-            Track option share shifts over time, separate new voters from option switchers, and inspect linked events.
+            Track option share shifts over time, separate new voters from option switchers, and inspect event markers.
           </p>
         </div>
 
@@ -255,10 +304,12 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                 );
               })}
 
-              {/* Event vertical markers on timeline */}
+              {/* Event vertical markers on timeline (visual layer) */}
               {timeline.map((day, idx) => {
                 if (!day.events || day.events.length === 0) return null;
                 const x = getX(idx);
+                const primaryColor = markerColorMap.get(day.events[0]._id) || '#E11D48';
+                const isMarkerHovered = hoveredMarkerDayIdx === idx || hoveredIdx === idx;
                 return (
                   <g key={`ev-line-${day.date}`}>
                     <line
@@ -266,15 +317,24 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                       y1={padT - 6}
                       x2={x}
                       y2={padT + innerH}
-                      stroke="#F28C28"
-                      strokeWidth="1.5"
+                      stroke={primaryColor}
+                      strokeWidth={isMarkerHovered ? '2' : '1.5'}
                       strokeDasharray="3 3"
                     />
+                    {isMarkerHovered && (
+                      <circle
+                        cx={x}
+                        cy={padT - 8}
+                        r="9"
+                        fill={primaryColor}
+                        opacity="0.18"
+                      />
+                    )}
                     <circle
                       cx={x}
                       cy={padT - 8}
-                      r="5"
-                      fill="#F28C28"
+                      r={isMarkerHovered ? '6' : '4.5'}
+                      fill={primaryColor}
                       stroke="#FFFFFF"
                       strokeWidth="1.5"
                     />
@@ -359,6 +419,36 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                 );
               })}
 
+              {/* Interactive hit targets on top for event marker pins & lines */}
+              {timeline.map((day, idx) => {
+                if (!day.events || day.events.length === 0) return null;
+                const x = getX(idx);
+                return (
+                  <g
+                    key={`ev-hit-${day.date}`}
+                    className="cursor-pointer"
+                    onMouseEnter={() => {
+                      setHoveredMarkerDayIdx(idx);
+                      setHoveredIdx(idx);
+                    }}
+                    onMouseLeave={() => {
+                      setHoveredMarkerDayIdx(null);
+                      setHoveredIdx(null);
+                    }}
+                  >
+                    <line
+                      x1={x}
+                      y1={padT - 12}
+                      x2={x}
+                      y2={padT + innerH}
+                      stroke="transparent"
+                      strokeWidth="14"
+                    />
+                    <circle cx={x} cy={padT - 8} r="12" fill="transparent" />
+                  </g>
+                );
+              })}
+
               {/* X-axis labels (first, middle, last) */}
               {timeline.length > 0 &&
                 [
@@ -386,34 +476,118 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                 ))}
             </svg>
 
+            {/* Floating Event Marker Popover on Chart Hover */}
+            {hoveredMarkerDayIdx !== null &&
+              timeline[hoveredMarkerDayIdx]?.events?.length > 0 &&
+              (() => {
+                const xPct = (getX(hoveredMarkerDayIdx) / width) * 100;
+                const translateX =
+                  xPct < 24 ? '-10%' : xPct > 76 ? '-90%' : '-50%';
+                const dayMarkers = timeline[hoveredMarkerDayIdx].events;
+                return (
+                  <div
+                    style={{
+                      left: `${xPct}%`,
+                      transform: `translateX(${translateX})`,
+                    }}
+                    className="pointer-events-none absolute top-3 z-20 w-64 sm:w-72 rounded-lg bg-white border border-border shadow-[0_12px_28px_-6px_rgba(15,13,30,0.2)] p-3 space-y-2"
+                  >
+                    {dayMarkers.map((m, mIdx) => {
+                      const color = markerColorMap.get(m._id) || '#E11D48';
+                      return (
+                        <div
+                          key={m._id}
+                          className={mIdx > 0 ? 'pt-2 border-t border-border space-y-1' : 'space-y-1'}
+                        >
+                          <div className="flex items-start gap-2">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0 mt-1"
+                              style={{ backgroundColor: color }}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-ink leading-snug">
+                                {m.title}
+                              </p>
+                              <p className="text-[11px] text-caption flex items-center gap-1 mt-0.5">
+                                <Clock className="w-3 h-3 shrink-0" />
+                                {formatMarkerDateTime(m.markerDate)}
+                              </p>
+                            </div>
+                          </div>
+                          {m.description && (
+                            <p className="text-[11px] text-muted leading-relaxed pl-4">
+                              {m.description}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+
             {/* Hover Inspector Strip */}
             {hoveredDay && (
-              <div className="mt-2 pt-2.5 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-semibold text-ink">
-                    {formatFullDate(hoveredDay.date)}
-                  </span>
-                  {hoveredDay.shares.map((s) => (
-                    <span key={s.optionId} className="inline-flex items-center gap-1.5 text-muted">
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: optionColorMap.get(s.optionId) }}
-                      />
-                      <span className="font-medium text-ink">{s.text}:</span>
-                      <span className="font-semibold text-ink">{s.pct}%</span>
-                      <span className="text-caption">({s.votes})</span>
+              <div className="mt-2 pt-2.5 border-t border-border space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold text-ink">
+                      {formatFullDate(hoveredDay.date)}
                     </span>
-                  ))}
+                    {hoveredDay.shares.map((s) => (
+                      <span key={s.optionId} className="inline-flex items-center gap-1.5 text-muted">
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: optionColorMap.get(s.optionId) }}
+                        />
+                        <span className="font-medium text-ink">{s.text}:</span>
+                        <span className="font-semibold text-ink">{s.pct}%</span>
+                        <span className="text-caption">({s.votes})</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[11px]">
+                    <span className="text-brand-dark font-semibold">
+                      +{hoveredDay.newVoters} new
+                    </span>
+                    <span className="text-accent font-semibold">
+                      {hoveredDay.switchers} switched
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3 text-[11px]">
-                  <span className="text-brand-dark font-semibold">
-                    +{hoveredDay.newVoters} new
-                  </span>
-                  <span className="text-accent font-semibold">
-                    {hoveredDay.switchers} switched
-                  </span>
-                </div>
+                {hoveredDay.events?.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {hoveredDay.events.map((m) => {
+                      const color = markerColorMap.get(m._id) || '#E11D48';
+                      return (
+                        <span
+                          key={m._id}
+                          style={{
+                            borderColor: `${color}45`,
+                            backgroundColor: `${color}12`,
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] text-ink"
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span className="font-semibold">{m.title}</span>
+                          {m.markerDate && (
+                            <span className="text-caption">
+                              ({formatMarkerDateTime(m.markerDate)})
+                            </span>
+                          )}
+                          {m.description && (
+                            <span className="text-muted">· {m.description}</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -441,7 +615,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                   <th className="py-2.5 px-3.5 text-right whitespace-nowrap">New Voters</th>
                   <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Switchers</th>
                   <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Total</th>
-                  <th className="py-2.5 px-3.5 whitespace-nowrap">Events</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Event Markers</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -470,17 +644,32 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
                     </td>
                     <td className="py-2.5 px-3.5">
                       {day.events?.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {day.events.map((ev) => (
-                            <Link
-                              key={ev._id}
-                              to={ev.url}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/15 text-ink font-semibold hover:bg-accent/25"
-                            >
-                              {ev.customTitle || ev.name}
-                              <ExternalLink className="w-2.5 h-2.5 text-accent" />
-                            </Link>
-                          ))}
+                        <div className="flex flex-wrap gap-1.5">
+                          {day.events.map((m) => {
+                            const color = markerColorMap.get(m._id) || '#E11D48';
+                            return (
+                              <span
+                                key={m._id}
+                                title={m.description || m.title}
+                                style={{
+                                  borderColor: `${color}45`,
+                                  backgroundColor: `${color}12`,
+                                }}
+                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-ink font-semibold"
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: color }}
+                                />
+                                <span>{m.title}</span>
+                                {m.markerDate && (
+                                  <span className="text-[10px] font-normal text-caption">
+                                    ({formatMarkerTime(m.markerDate)})
+                                  </span>
+                                )}
+                              </span>
+                            );
+                          })}
                         </div>
                       ) : (
                         <span className="text-caption">—</span>
@@ -493,27 +682,134 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
           </div>
         )}
 
-        {/* Event Markers Source Strip */}
+        {/* Compact Event Marker Tags with Hover / Info Popover */}
         {eventMarkers.length > 0 && (
-          <div className="pt-1 flex flex-wrap items-center gap-2">
+          <div className="pt-1 flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-caption flex items-center gap-1 mr-1">
-              <Calendar className="w-3.5 h-3.5 text-accent" />
+              <MapPin className="w-3.5 h-3.5 text-rose-600" />
               Event Markers:
             </span>
-            {eventMarkers.map((ev) => (
-              <Link
-                key={ev._id}
-                to={ev.url}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-accent/40 text-xs font-semibold text-ink hover:border-accent hover:bg-accent/10 transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
-                <span>{ev.customTitle || ev.name}</span>
-                <span className="text-[11px] font-normal text-caption">
-                  ({formatShortDate(ev.dateKey)})
-                </span>
-                <ExternalLink className="w-3 h-3 text-accent shrink-0" />
-              </Link>
-            ))}
+            {eventMarkers.map((m) => {
+              const color = markerColorMap.get(m._id) || '#E11D48';
+              const isPinned = pinnedMarkerId === m._id;
+              const isOpen = isPinned || hoveredTagMarkerId === m._id;
+              const assignLabel =
+                m.targetType === 'poll'
+                  ? 'Poll'
+                  : m.targetType === 'category'
+                    ? `Category: ${m.targetLabel}`
+                    : `Event: ${m.targetLabel}`;
+
+              return (
+                <div
+                  key={m._id}
+                  data-marker-tag
+                  className="relative inline-flex"
+                  onMouseEnter={() => setHoveredTagMarkerId(m._id)}
+                  onMouseLeave={() =>
+                    setHoveredTagMarkerId((prev) => (prev === m._id ? null : prev))
+                  }
+                >
+                  <div
+                    style={{
+                      borderColor: isOpen ? color : `${color}45`,
+                      backgroundColor: isOpen ? `${color}14` : '#FFFFFF',
+                    }}
+                    className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-0.5 rounded-full border text-[11px] font-semibold text-ink transition-colors"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="max-w-[180px] truncate">{m.title}</span>
+                    <span className="text-[10px] font-normal text-caption">
+                      {formatShortDate(m.dateKey)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPinnedMarkerId((prev) => (prev === m._id ? null : m._id))
+                      }
+                      aria-label={`View details for ${m.title}`}
+                      aria-expanded={isOpen}
+                      className={`p-0.5 rounded-full transition-colors ${
+                        isPinned
+                          ? 'bg-ink/10 text-ink'
+                          : 'text-caption hover:text-ink hover:bg-surface'
+                      }`}
+                    >
+                      <Info className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {isOpen && (
+                    <div
+                      role="tooltip"
+                      className="absolute left-0 bottom-full pb-2 z-30 w-64 sm:w-72 max-w-[calc(100vw-3rem)]"
+                    >
+                      <div className="rounded-lg bg-white border border-border shadow-[0_12px_28px_-6px_rgba(15,13,30,0.2)] p-3 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0 mt-1"
+                              style={{ backgroundColor: color }}
+                            />
+                            <p className="text-xs font-bold text-ink leading-snug">
+                              {m.title}
+                            </p>
+                          </div>
+                          {m.url && (
+                            <Link
+                              to={m.url}
+                              className="p-1 rounded-sm text-brand hover:bg-brand-wash shrink-0"
+                              title={`Open event: ${m.targetLabel}`}
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                            </Link>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] text-caption flex items-center gap-1 pl-4">
+                          <Clock className="w-3 h-3 shrink-0" />
+                          {formatMarkerDateTime(m.markerDate)}
+                        </p>
+
+                        {m.description && (
+                          <p className="text-[11px] text-muted leading-relaxed pl-4">
+                            {m.description}
+                          </p>
+                        )}
+
+                        <div className="pl-4 pt-0.5 flex flex-wrap gap-1">
+                          {(m.assignments?.length > 0
+                            ? m.assignments
+                            : [{ type: m.targetType, label: assignLabel, url: m.url }]
+                          ).map((a, idx) =>
+                            a.url ? (
+                              <Link
+                                key={`${m._id}-asg-${idx}`}
+                                to={a.url}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface border border-border text-[10px] font-medium text-brand hover:underline"
+                              >
+                                {a.label}
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </Link>
+                            ) : (
+                              <span
+                                key={`${m._id}-asg-${idx}`}
+                                className="inline-block px-2 py-0.5 rounded-full bg-surface border border-border text-[10px] font-medium text-muted"
+                              >
+                                {a.label}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

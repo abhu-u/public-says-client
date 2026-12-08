@@ -98,6 +98,21 @@ export const api = {
     remove: (id) => request(`/events/${id}`, { method: 'DELETE' }),
   },
 
+  eventMarkers: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/event-markers${query ? `?${query}` : ''}`);
+    },
+    create: (body) => request('/event-markers', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) =>
+      request(`/event-markers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/event-markers/${id}`, { method: 'DELETE' }),
+  },
+
   sponsorships: {
     list: (params = {}) => {
       const qs = new URLSearchParams();

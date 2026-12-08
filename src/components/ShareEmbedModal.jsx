@@ -215,13 +215,21 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl, artic
     : '';
 
   const headline = poll?.question || articleTitle;
-  const shareText = encodeURIComponent(
-    poll
-      ? `${headline} — Vote now on Public Says: ${shareUrl}`
-      : `${headline} — Read on Public Says: ${shareUrl}`
-  );
-  const whatsappUrl = `https://wa.me/?text=${shareText}`;
-  const xUrl = `https://twitter.com/intent/tweet?text=${shareText}`;
+  const articleSlugMatch = String(shareUrl).match(/\/article\/([^/?#]+)/i);
+  const articleSlug = articleSlugMatch ? decodeURIComponent(articleSlugMatch[1]) : '';
+  const socialShareUrl = articleSlug
+    ? `${window.location.origin}/api/share/article/${encodeURIComponent(articleSlug)}`
+    : poll?._id
+      ? `${window.location.origin}/api/share/poll/${poll._id}`
+      : shareUrl;
+
+  const shareMessage = poll
+    ? `${headline} — Vote now on Public Says: ${socialShareUrl}`
+    : `${headline} — Read on Public Says: ${socialShareUrl}`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
+  const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+    poll ? `${headline} — Vote now on Public Says:` : `${headline} — Read on Public Says:`
+  )}&url=${encodeURIComponent(socialShareUrl)}`;
 
   const copyText = async (text, setter) => {
     try {
@@ -282,7 +290,7 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl, artic
           </a>
           <button
             type="button"
-            onClick={() => copyText(shareUrl, setCopiedLink)}
+            onClick={() => copyText(socialShareUrl, setCopiedLink)}
             className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white hover:border-brand transition-colors"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}

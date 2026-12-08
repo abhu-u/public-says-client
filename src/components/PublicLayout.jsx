@@ -30,9 +30,15 @@ export default function PublicLayout({ children }) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div
+      className="min-h-screen flex flex-col bg-[#F7F6FD]"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 85% 48% at 12% 0%, rgba(108, 99, 245, 0.10) 0%, transparent 60%), radial-gradient(ellipse 70% 42% at 90% 3%, rgba(242, 140, 40, 0.075) 0%, transparent 55%), radial-gradient(ellipse 65% 40% at 80% 72%, rgba(108, 99, 245, 0.05) 0%, transparent 60%), linear-gradient(180deg, #F5F4FE 0%, #FAF9FE 42%, #F6F7FC 100%)',
+      }}
+    >
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-border">
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-border/80 shadow-[0_1px_0_rgba(15,13,30,0.03)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="h-16 flex items-center justify-between gap-4">
             <Link to="/" className="shrink-0">
@@ -130,7 +136,7 @@ export default function PublicLayout({ children }) {
       </main>
 
       {/* Footer */}
-      <footer className="bg-surface border-t border-border mt-12">
+      <footer className="bg-white/75 backdrop-blur-sm border-t border-border/80 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <BrandLogo compact />

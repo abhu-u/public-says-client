@@ -33,12 +33,12 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
                   <img
                     src={image}
                     alt={title}
-                    className="w-16 h-14 rounded-md object-cover border border-accent/30 bg-white shrink-0"
+                    className="w-16 h-14 rounded-xl object-cover border border-accent/25 bg-white shrink-0 shadow-sm"
                   />
                 )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-ink text-[10px] font-semibold border border-accent/30">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-ink text-[10px] font-semibold border border-accent/30 shadow-sm">
                       <Megaphone className="w-3 h-3 text-accent" />
                       {sp.contentType || 'Sponsored'}
                     </span>
@@ -55,7 +55,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
                 </div>
               </div>
 
-              <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-white border border-accent/30 text-xs font-semibold text-ink">
+              <span className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-accent/35 text-xs font-semibold text-ink shadow-sm">
                 {isEvent ? (
                   <>
                     <Calendar className="w-3.5 h-3.5 text-accent" />
@@ -75,7 +75,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
               <Link
                 key={sp._id}
                 to={`/event/${sp.eventId.slug}`}
-                className="bg-accent/15 border border-accent/30 rounded-lg p-4 hover:border-accent transition-colors flex items-center"
+                className="bg-gradient-to-r from-[#FFF5EB] via-[#FFF9F2] to-white border border-accent/30 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(242,140,40,0.28)] hover:border-accent/60 hover:-translate-y-px transition-all flex items-center"
               >
                 {cardContent}
               </Link>
@@ -89,7 +89,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
                 href={sp.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-accent/15 border border-accent/30 rounded-lg p-4 hover:border-accent transition-colors flex items-center"
+                className="bg-gradient-to-r from-[#FFF5EB] via-[#FFF9F2] to-white border border-accent/30 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(242,140,40,0.28)] hover:border-accent/60 hover:-translate-y-px transition-all flex items-center"
               >
                 <div className="flex items-center justify-between gap-4 w-full">
                   {cardContent}
@@ -102,7 +102,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
           return (
             <div
               key={sp._id}
-              className="bg-accent/15 border border-accent/30 rounded-lg p-4 flex items-center"
+              className="bg-gradient-to-r from-[#FFF5EB] via-[#FFF9F2] to-white border border-accent/30 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(242,140,40,0.25)] flex items-center"
             >
               {cardContent}
             </div>

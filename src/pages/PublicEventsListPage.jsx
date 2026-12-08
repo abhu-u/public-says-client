@@ -68,21 +68,24 @@ export default function PublicEventsListPage() {
         <SponsoredSpotlight placement="Events Page" />
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
-              All Events
-            </h1>
-            <p className="text-sm text-muted mt-1">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+              <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
+                All Events
+              </h1>
+            </div>
+            <p className="text-sm text-muted pl-4">
               Browse upcoming events in chronological order first, followed by past events.
             </p>
           </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold shrink-0">
+          <span className="px-3.5 py-1.5 rounded-full bg-white/90 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm shrink-0">
             {total} event{total === 1 ? '' : 's'}
           </span>
         </div>
 
         {/* Search & Category Filter */}
-        <div className="bg-surface border border-border rounded-lg p-4">
+        <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)]">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="relative sm:col-span-2">
               <Search className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -166,21 +169,21 @@ export default function PublicEventsListPage() {
                 <Link
                   key={ev._id}
                   to={`/event/${ev.slug}`}
-                  className="bg-white border border-border rounded-lg overflow-hidden hover:border-brand transition-colors flex flex-col justify-between group"
+                  className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(15,13,30,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(108,99,245,0.2)] transition-all duration-200 flex flex-col justify-between group"
                 >
                   <div>
                     {ev.heroImage ? (
-                      <div className="h-40 bg-surface overflow-hidden">
+                      <div className="h-44 bg-surface overflow-hidden">
                         <img
                           src={ev.heroImage}
                           alt={ev.customTitle || ev.name}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                         />
                       </div>
                     ) : (
-                      <div className="h-24 bg-brand-wash/50 flex items-center justify-center text-brand-light">
+                      <div className="h-24 bg-gradient-to-br from-brand-wash/70 to-surface flex items-center justify-center text-brand-light">
                         <ImageIcon className="w-7 h-7" />
                       </div>
                     )}

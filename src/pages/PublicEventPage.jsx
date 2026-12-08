@@ -85,14 +85,14 @@ function EventPollCard({ initialPoll, onVoted }) {
       : [];
 
   return (
-    <div className="bg-white border border-border rounded-lg p-5 sm:p-6 flex flex-col justify-between gap-4">
-      <div className="space-y-3">
+    <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(15,13,30,0.08)] flex flex-col justify-between gap-4">
+      <div className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {poll.category ? (
               <Link
                 to={`/category/${poll.category.slug}`}
-                className="px-2.5 py-0.5 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold hover:underline"
+                className="px-2.5 py-0.5 rounded-full bg-brand-wash border border-brand-border/70 text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
               >
                 {poll.category.name}
               </Link>
@@ -101,7 +101,7 @@ function EventPollCard({ initialPoll, onVoted }) {
                 General
               </span>
             )}
-            <span className="px-2 py-0.5 rounded-full bg-surface text-[11px] font-medium text-caption">
+            <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border/70 text-[11px] font-medium text-caption">
               {poll.status}
             </span>
           </div>
@@ -114,31 +114,45 @@ function EventPollCard({ initialPoll, onVoted }) {
 
         {!hasVoted && !isClosed ? (
           <form onSubmit={handleVote} className="space-y-2.5">
-            {poll.options?.map((opt) => (
-              <label
-                key={opt._id}
-                className={`flex items-center gap-3 p-3 rounded-md border cursor-pointer transition-colors ${
-                  selectedId === String(opt._id)
-                    ? 'bg-brand-wash border-brand'
-                    : 'bg-surface border-border hover:border-brand-border'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`ev-poll-${poll._id}`}
-                  value={opt._id}
-                  checked={selectedId === String(opt._id)}
-                  onChange={() => setSelectedId(String(opt._id))}
-                  className="accent-brand"
-                />
-                <span className="text-sm font-medium text-ink">{opt.text}</span>
-              </label>
-            ))}
+            <div className="space-y-2">
+              {poll.options?.map((opt) => {
+                const isChecked = selectedId === String(opt._id);
+                return (
+                  <label
+                    key={opt._id}
+                    className={`group/opt flex items-center gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer transition-all ${
+                      isChecked
+                        ? 'bg-brand-wash/75 border-brand text-brand-dark shadow-sm ring-1 ring-brand/15'
+                        : 'bg-surface/65 border-border/80 text-ink hover:bg-brand-wash/35 hover:border-brand-border'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`ev-poll-${poll._id}`}
+                      value={opt._id}
+                      checked={isChecked}
+                      onChange={() => setSelectedId(String(opt._id))}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        isChecked
+                          ? 'border-brand bg-brand'
+                          : 'border-caption/40 bg-white group-hover/opt:border-brand'
+                      }`}
+                    >
+                      {isChecked && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                    </span>
+                    <span className="text-sm font-medium">{opt.text}</span>
+                  </label>
+                );
+              })}
+            </div>
 
             <button
               type="submit"
               disabled={voting || !selectedId}
-              className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
+              className="w-full py-2.5 rounded-full bg-brand text-white hover:bg-brand-dark text-sm font-semibold shadow-sm shadow-brand/20 transition-all disabled:opacity-45 disabled:shadow-none"
             >
               {voting ? 'Submitting…' : 'Submit Vote'}
             </button>
@@ -332,30 +346,36 @@ export default function PublicEventPage() {
     return (
       <PublicLayout>
         <div className="space-y-8 animate-pulse">
-          <div className="bg-white border border-border rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-              <div className="h-5 w-24 rounded-full bg-slate-200/80" />
+          <div className="bg-gradient-to-br from-white via-[#FAF9FF] to-[#FFF7F0] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(108,99,245,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex gap-2">
+                <div className="h-5 w-24 rounded-full bg-white/80" />
+                <div className="h-5 w-20 rounded-full bg-white/70" />
+              </div>
               <div className="h-9 w-3/4 rounded bg-slate-200/80" />
               <div className="h-4 w-full rounded bg-slate-200/70" />
               <div className="h-4 w-2/3 rounded bg-slate-200/70" />
-              <div className="h-3.5 w-40 rounded bg-slate-200/70" />
+              <div className="flex gap-2 pt-1">
+                <div className="h-7 w-36 rounded-full bg-white/80" />
+                <div className="h-7 w-24 rounded-full bg-white/80" />
+              </div>
             </div>
-            <div className="lg:col-span-5 h-56 sm:h-72 bg-slate-200/80" />
+            <div className="lg:col-span-5 aspect-[16/10] rounded-2xl bg-slate-200/80" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {Array.from({ length: 2 }).map((_, idx) => (
               <div
                 key={idx}
-                className="bg-white border border-border rounded-lg p-5 sm:p-6 space-y-4"
+                className="bg-white/95 border border-border/90 rounded-2xl p-5 sm:p-6 space-y-4"
               >
                 <div className="h-5 w-20 rounded-full bg-slate-200/80" />
                 <div className="h-6 w-full rounded bg-slate-200/80" />
                 <div className="space-y-2">
-                  <div className="h-10 w-full rounded-md bg-slate-200/70" />
-                  <div className="h-10 w-full rounded-md bg-slate-200/70" />
-                  <div className="h-10 w-full rounded-md bg-slate-200/70" />
+                  <div className="h-10 w-full rounded-xl bg-slate-200/70" />
+                  <div className="h-10 w-full rounded-xl bg-slate-200/70" />
+                  <div className="h-10 w-full rounded-xl bg-slate-200/70" />
                 </div>
-                <div className="h-10 w-full rounded-md bg-slate-200/80" />
+                <div className="h-10 w-full rounded-full bg-slate-200/80" />
               </div>
             ))}
           </div>
@@ -367,11 +387,11 @@ export default function PublicEventPage() {
   if (notFound || !event) {
     return (
       <PublicLayout>
-        <div className="bg-surface border border-border rounded-lg p-12 text-center space-y-3">
+        <div className="bg-white/95 border border-border rounded-2xl p-12 text-center space-y-3 shadow-sm">
           <p className="font-display font-bold text-2xl text-ink">Event not found</p>
           <Link
             to="/"
-            className="inline-block px-4 py-2 rounded-md bg-brand text-white text-sm font-semibold"
+            className="inline-block px-5 py-2 rounded-full bg-brand text-white text-sm font-semibold"
           >
             Back to Home
           </Link>
@@ -404,71 +424,88 @@ export default function PublicEventPage() {
   return (
     <PublicLayout>
       <div className="space-y-8">
-        {/* Event Hero (with optional Custom Title & Hero Image) */}
-        <section className="bg-brand-wash border border-brand-border rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div
-            className={`${
-              event.heroImage ? 'lg:col-span-7' : 'lg:col-span-12'
-            } p-6 sm:p-8 space-y-4`}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              {event.categoryIds?.map((cat) => (
-                <Link
-                  key={cat._id}
-                  to={`/category/${cat.slug}`}
-                  className="px-3 py-1 rounded-full bg-white text-brand-dark text-xs font-semibold hover:underline"
-                >
-                  {cat.name}
-                </Link>
-              ))}
-            </div>
+        {/* Event Hero */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-white via-[#FAF9FF] to-[#FFF7F0] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(108,99,245,0.18)]">
+          {/* Soft ambient glows */}
+          <div className="pointer-events-none absolute -top-24 -right-20 w-64 h-64 rounded-full bg-brand/8 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-16 w-60 h-60 rounded-full bg-accent/8 blur-3xl" />
 
-            <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
-              {event.customTitle || event.name}
-            </h1>
-
-            {event.description && (
-              <p className="text-sm sm:text-base text-muted max-w-3xl leading-relaxed">
-                {event.description}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-ink pt-1">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-brand" />
-                {startStr}
-                {endStr ? ` → ${endStr}` : ''}
-              </span>
-              {timeStr && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-brand" />
-                  {timeStr}
-                </span>
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div
+              className={`${
+                event.heroImage ? 'lg:col-span-7' : 'lg:col-span-12'
+              } space-y-4`}
+            >
+              {event.categoryIds?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {event.categoryIds.map((cat) => (
+                    <Link
+                      key={cat._id}
+                      to={`/category/${cat.slug}`}
+                      className="px-3 py-1 rounded-full bg-brand-wash border border-brand-border/80 text-brand-dark text-xs font-semibold hover:bg-brand hover:border-brand hover:text-white transition-colors"
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+                </div>
               )}
-            </div>
-          </div>
 
-          {event.heroImage && (
-            <div className="lg:col-span-5 h-56 sm:h-72 bg-white/40">
-              <img
-                src={event.heroImage}
-                alt={event.customTitle || event.name}
-                className="w-full h-full object-cover"
-              />
+              <h1 className="font-display font-bold text-2xl sm:text-4xl text-ink tracking-tight leading-tight">
+                {event.customTitle || event.name}
+              </h1>
+
+              {event.description && (
+                <p className="text-sm sm:text-base text-muted max-w-3xl leading-relaxed">
+                  {event.description}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-ink pt-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-brand-border/80 shadow-sm">
+                  <Calendar className="w-3.5 h-3.5 text-brand" />
+                  {startStr}
+                  {endStr ? ` → ${endStr}` : ''}
+                </span>
+                {timeStr && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-brand-border/80 shadow-sm">
+                    <Clock className="w-3.5 h-3.5 text-brand" />
+                    {timeStr}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-brand-border/80 shadow-sm">
+                  <BarChart3 className="w-3.5 h-3.5 text-accent" />
+                  {event.polls?.length || 0} {(event.polls?.length || 0) === 1 ? 'poll' : 'polls'}
+                </span>
+              </div>
             </div>
-          )}
+
+            {event.heroImage && (
+              <div className="lg:col-span-5">
+                <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/70 shadow-md">
+                  <img
+                    src={event.heroImage}
+                    alt={event.customTitle || event.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </section>
 
         {/* Associated Polls */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-xl sm:text-2xl text-ink">
-              Event Polls ({event.polls?.length || 0})
-            </h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+              <h2 className="font-display font-bold text-xl sm:text-2xl text-ink">
+                Event Polls ({event.polls?.length || 0})
+              </h2>
+            </div>
           </div>
 
           {!event.polls || event.polls.length === 0 ? (
-            <div className="bg-surface border border-border rounded-lg p-10 text-center text-sm text-caption">
+            <div className="bg-white/90 border border-border rounded-2xl p-10 text-center text-sm text-caption shadow-sm">
               No polls are linked to this event yet.
             </div>
           ) : (
