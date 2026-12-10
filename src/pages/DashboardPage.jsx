@@ -9,6 +9,7 @@ import {
   Plus,
   ExternalLink,
   Pencil,
+  TrendingUp,
 } from 'lucide-react';
 import { api } from '../api/client';
 
@@ -89,13 +90,22 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <Link
-          to="/admin/articles/new"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Create Article
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            to="/admin/analytics"
+            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-white border border-border text-ink hover:border-brand hover:text-brand text-sm font-semibold transition-colors shrink-0"
+          >
+            <TrendingUp className="w-4 h-4 text-brand" />
+            Analytics
+          </Link>
+          <Link
+            to="/admin/articles/new"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            Create Article
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

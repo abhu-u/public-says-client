@@ -17,6 +17,7 @@ import {
   LogOut,
   Shield,
   ChevronDown,
+  TrendingUp,
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAdminAuth } from './AdminAuthContext';
@@ -28,6 +29,12 @@ const NAV_ITEMS = [
     sub: 'Overview',
     icon: LayoutDashboard,
     end: true,
+  },
+  {
+    to: '/admin/analytics',
+    label: 'Analytics',
+    sub: 'Insights',
+    icon: TrendingUp,
   },
   {
     to: '/admin/categories',

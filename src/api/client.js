@@ -74,8 +74,13 @@ export const api = {
       return request(`/polls${query ? `?${query}` : ''}`);
     },
     get: (id) => request(`/polls/${id}?admin=true`),
-    getPublic: (id, voterKey = '') =>
-      request(`/polls/${id}${voterKey ? `?voterKey=${encodeURIComponent(voterKey)}` : ''}`),
+    getPublic: (id, voterKey = '', opts = {}) => {
+      const qs = new URLSearchParams();
+      if (voterKey) qs.set('voterKey', voterKey);
+      if (opts.noTrack) qs.set('noTrack', 'true');
+      const query = qs.toString();
+      return request(`/polls/${id}${query ? `?${query}` : ''}`);
+    },
     analytics: (id, isAdmin = false) =>
       request(`/polls/${id}/analytics${isAdmin ? '?admin=true' : ''}`),
     vote: (id, body) =>
@@ -243,6 +248,41 @@ export const api = {
       request(`/admin-auth/admins/${id}`, {
         method: 'DELETE',
       }),
+  },
+
+  analytics: {
+    overview: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/analytics/overview${query ? `?${query}` : ''}`);
+    },
+    timeline: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/analytics/timeline${query ? `?${query}` : ''}`);
+    },
+    article: (id, params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/analytics/article/${id}${query ? `?${query}` : ''}`);
+    },
+    event: (id, params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/analytics/event/${id}${query ? `?${query}` : ''}`);
+    },
   },
 
   uploadImage: async (file) => {

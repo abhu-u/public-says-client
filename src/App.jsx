@@ -6,6 +6,7 @@ import { AdminAuthProvider, useAdminAuth } from './components/AdminAuthContext';
 import AuthModal from './components/AuthModal';
 import AdminLayout from './components/AdminLayout';
 import DashboardPage from './pages/DashboardPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ArticlesPage from './pages/ArticlesPage';
 import ArticleFormPage from './pages/ArticleFormPage';
@@ -80,6 +81,7 @@ function AdminRoutes() {
       <AdminLayout>
         <Routes>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/articles" element={<ArticlesPage />} />
           <Route path="/articles/new" element={<ArticleFormPage />} />

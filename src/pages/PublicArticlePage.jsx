@@ -89,7 +89,7 @@ export default function PublicArticlePage() {
   const [reporting, setReporting] = useState(false);
 
   const fetchPollData = async (pollId) => {
-    const p = await api.polls.getPublic(pollId).catch(() => null);
+    const p = await api.polls.getPublic(pollId, '', { noTrack: true }).catch(() => null);
     if (p) {
       setPoll(p);
       if (p.userVoteOptionId) setSelectedOptionId(p.userVoteOptionId);
