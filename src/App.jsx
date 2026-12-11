@@ -25,6 +25,7 @@ import PublicArticlePage from './pages/PublicArticlePage';
 import PublicEventPage from './pages/PublicEventPage';
 import PublicEventsListPage from './pages/PublicEventsListPage';
 import ProfilePage from './pages/ProfilePage';
+import AuthPage from './pages/AuthPage';
 import EmbedPollPage from './pages/EmbedPollPage';
 
 function ScrollToTop() {
@@ -122,6 +123,8 @@ export default function App() {
               <Route path="/events" element={<PublicEventsListPage />} />
               <Route path="/event/:slug" element={<PublicEventPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/login" element={<AuthPage initialMode="login" />} />
+              <Route path="/signup" element={<AuthPage initialMode="signup" />} />
               <Route path="/embed/poll/:id" element={<EmbedPollPage />} />
 
               {/* Super Admin Portal */}

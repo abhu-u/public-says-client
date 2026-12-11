@@ -203,6 +203,16 @@ export const api = {
       request('/auth/request-otp', { method: 'POST', body: JSON.stringify({ phone }) }),
     verifyOtp: (body) =>
       request('/auth/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
+    google: (body) =>
+      request('/auth/google', { method: 'POST', body: JSON.stringify(body) }),
+    signup: (body) =>
+      request('/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
+    login: (body) =>
+      request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    forgotPassword: (email) =>
+      request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+    resetPassword: (body) =>
+      request('/auth/reset-password', { method: 'POST', body: JSON.stringify(body) }),
     social: (body) =>
       request('/auth/social', { method: 'POST', body: JSON.stringify(body) }),
     me: () => request('/auth/me'),

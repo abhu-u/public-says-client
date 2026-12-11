@@ -1,9 +1,44 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Phone, ShieldCheck, Mail } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
 import CustomSelect from './CustomSelect';
 import ModalPortal from './ModalPortal';
+
+const STATE_OPTIONS = [
+  { value: '', label: 'Select State' },
+  { value: 'Andhra Pradesh', label: 'Andhra Pradesh' },
+  { value: 'Arunachal Pradesh', label: 'Arunachal Pradesh' },
+  { value: 'Assam', label: 'Assam' },
+  { value: 'Bihar', label: 'Bihar' },
+  { value: 'Chhattisgarh', label: 'Chhattisgarh' },
+  { value: 'Delhi', label: 'Delhi' },
+  { value: 'Goa', label: 'Goa' },
+  { value: 'Gujarat', label: 'Gujarat' },
+  { value: 'Haryana', label: 'Haryana' },
+  { value: 'Himachal Pradesh', label: 'Himachal Pradesh' },
+  { value: 'Jammu & Kashmir', label: 'Jammu & Kashmir' },
+  { value: 'Jharkhand', label: 'Jharkhand' },
+  { value: 'Karnataka', label: 'Karnataka' },
+  { value: 'Kerala', label: 'Kerala' },
+  { value: 'Madhya Pradesh', label: 'Madhya Pradesh' },
+  { value: 'Maharashtra', label: 'Maharashtra' },
+  { value: 'Manipur', label: 'Manipur' },
+  { value: 'Meghalaya', label: 'Meghalaya' },
+  { value: 'Mizoram', label: 'Mizoram' },
+  { value: 'Nagaland', label: 'Nagaland' },
+  { value: 'Odisha', label: 'Odisha' },
+  { value: 'Punjab', label: 'Punjab' },
+  { value: 'Rajasthan', label: 'Rajasthan' },
+  { value: 'Sikkim', label: 'Sikkim' },
+  { value: 'Tamil Nadu', label: 'Tamil Nadu' },
+  { value: 'Telangana', label: 'Telangana' },
+  { value: 'Tripura', label: 'Tripura' },
+  { value: 'Uttar Pradesh', label: 'Uttar Pradesh' },
+  { value: 'Uttarakhand', label: 'Uttarakhand' },
+  { value: 'West Bengal', label: 'West Bengal' },
+  { value: 'Other', label: 'Other / International' },
+];
 
 export default function AuthModal() {
   const { authModalOpen, closeAuthModal, handleAuthSuccess } = useAuth();
@@ -28,6 +63,65 @@ export default function AuthModal() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const googleBtnRef = useRef(null);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
+  useEffect(() => {
+    if (!authModalOpen || mode !== 'social' || socialProvider !== 'google' || !googleClientId) {
+      return;
+    }
+    const initGsi = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response) => {
+          if (!response?.credential) return;
+          setError('');
+          setSubmitting(true);
+          try {
+            const res = await api.auth.google({
+              credential: response.credential,
+              location,
+              ageGroup,
+              gender,
+              consentGiven,
+            });
+            handleAuthSuccess(res.token, res.user);
+          } catch (err) {
+            setError(err.message);
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: 360,
+        text: 'continue_with',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGsi();
+      return;
+    }
+    const scriptId = 'google-gsi-script';
+    let script = document.getElementById(scriptId);
+    if (!script) {
+      script = document.createElement('script');
+      script.id = scriptId;
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = initGsi;
+      document.body.appendChild(script);
+    } else {
+      script.addEventListener('load', initGsi);
+      return () => script.removeEventListener('load', initGsi);
+    }
+  }, [authModalOpen, mode, socialProvider, googleClientId]);
 
   if (!authModalOpen) return null;
 
@@ -73,15 +167,25 @@ export default function AuthModal() {
     setError('');
     setSubmitting(true);
     try {
-      const res = await api.auth.social({
-        provider: socialProvider,
-        email,
-        name,
-        location,
-        ageGroup,
-        gender,
-        consentGiven,
-      });
+      const res =
+        socialProvider === 'google'
+          ? await api.auth.google({
+              email,
+              name,
+              location,
+              ageGroup,
+              gender,
+              consentGiven,
+            })
+          : await api.auth.social({
+              provider: socialProvider,
+              email,
+              name,
+              location,
+              ageGroup,
+              gender,
+              consentGiven,
+            });
       handleAuthSuccess(res.token, res.user);
     } catch (err) {
       setError(err.message);
@@ -165,7 +269,7 @@ export default function AuthModal() {
               <button
                 type="submit"
                 disabled={submitting || !phone.trim()}
-                className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
               >
                 {submitting ? 'Sending OTP…' : 'Send OTP'}
               </button>
@@ -196,15 +300,15 @@ export default function AuthModal() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Display name (optional)"
+                  placeholder="Full name"
                   className="px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
                 />
-                <input
-                  type="text"
+                <CustomSelect
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="State/City (e.g. Maharashtra)"
-                  className="px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                  onChange={setLocation}
+                  size="xs"
+                  ariaLabel="State"
+                  options={STATE_OPTIONS}
                 />
               </div>
 
@@ -215,7 +319,7 @@ export default function AuthModal() {
                   size="xs"
                   ariaLabel="Age group"
                   options={[
-                    { value: '', label: 'Age group (optional)' },
+                    { value: '', label: 'Age group' },
                     { value: '18-24', label: '18–24' },
                     { value: '25-34', label: '25–34' },
                     { value: '35-44', label: '35–44' },
@@ -249,7 +353,7 @@ export default function AuthModal() {
               <button
                 type="submit"
                 disabled={submitting || !otp.trim()}
-                className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
               >
                 {submitting ? 'Verifying…' : 'Verify & Continue'}
               </button>
@@ -278,6 +382,17 @@ export default function AuthModal() {
               ))}
             </div>
 
+            {socialProvider === 'google' && googleClientId && (
+              <div className="space-y-2">
+                <div ref={googleBtnRef} className="flex justify-center" />
+                <div className="relative flex py-1 items-center">
+                  <div className="flex-grow border-t border-border" />
+                  <span className="shrink mx-3 text-[11px] text-caption">or continue with email</span>
+                  <div className="flex-grow border-t border-border" />
+                </div>
+              </div>
+            )}
+
             <div className="relative">
               <Mail className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -290,27 +405,40 @@ export default function AuthModal() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Name (optional)"
+                placeholder="Full name"
                 className="px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
               />
-              <input
-                type="text"
+              <CustomSelect
+                value={ageGroup}
+                onChange={setAgeGroup}
+                size="xs"
+                ariaLabel="Age group"
+                options={[
+                  { value: '', label: 'Age group' },
+                  { value: '18-24', label: '18–24' },
+                  { value: '25-34', label: '25–34' },
+                  { value: '35-44', label: '35–44' },
+                  { value: '45+', label: '45+' },
+                ]}
+              />
+              <CustomSelect
                 value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="State/City (e.g. Maharashtra)"
-                className="px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                onChange={setLocation}
+                size="xs"
+                ariaLabel="State"
+                options={STATE_OPTIONS}
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting || !email.trim()}
-              className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
+              className="w-full py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {submitting ? 'Signing in…' : `Continue with ${socialProvider.toUpperCase()}`}
             </button>

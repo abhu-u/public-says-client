@@ -93,14 +93,21 @@ export default function PublicLayout({ children }) {
                   <span className="hidden sm:inline">{user.name}</span>
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => openAuthModal()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-xs font-semibold shadow-[0_6px_16px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  Sign In
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-xs font-semibold shadow-[0_6px_16px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/signup"
+                    className="hidden sm:inline-flex items-center px-3 py-2 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
+                  >
+                    Sign Up
+                  </Link>
+                </div>
               )}
 
               <Link
