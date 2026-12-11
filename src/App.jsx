@@ -4,6 +4,7 @@ import { ToastProvider } from './components/ToastContext';
 import { AuthProvider } from './components/AuthContext';
 import { AdminAuthProvider, useAdminAuth } from './components/AdminAuthContext';
 import AuthModal from './components/AuthModal';
+import CompleteProfileModal from './components/CompleteProfileModal';
 import AdminLayout from './components/AdminLayout';
 import DashboardPage from './pages/DashboardPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -146,6 +147,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             <AuthModal />
+            <CompleteProfileModal />
           </BrowserRouter>
         </AdminAuthProvider>
       </AuthProvider>

@@ -86,7 +86,7 @@ export default function AuthModal() {
               gender,
               consentGiven,
             });
-            handleAuthSuccess(res.token, res.user);
+            handleAuthSuccess(res.token, res.user, { isNew: Boolean(res.isNew) });
           } catch (err) {
             setError(err.message);
           } finally {
@@ -154,7 +154,7 @@ export default function AuthModal() {
         gender,
         consentGiven,
       });
-      handleAuthSuccess(res.token, res.user);
+      handleAuthSuccess(res.token, res.user, { isNew: Boolean(res.isNew) });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -186,7 +186,7 @@ export default function AuthModal() {
               gender,
               consentGiven,
             });
-      handleAuthSuccess(res.token, res.user);
+      handleAuthSuccess(res.token, res.user, { isNew: Boolean(res.isNew) });
     } catch (err) {
       setError(err.message);
     } finally {

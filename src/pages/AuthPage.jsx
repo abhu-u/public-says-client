@@ -81,8 +81,8 @@ export default function AuthPage({ initialMode = 'login' }) {
     }
   }, [user, navigate]);
 
-  const finishAuth = (token, authedUser) => {
-    handleAuthSuccess(token, authedUser);
+  const finishAuth = (token, authedUser, isNew = false) => {
+    handleAuthSuccess(token, authedUser, { isNew });
     addToast(tab === 'signup' ? 'Account created!' : 'Signed in successfully');
     navigate(authedUser?.role && authedUser.role !== 'user' ? '/admin' : '/');
   };
@@ -105,7 +105,7 @@ export default function AuthPage({ initialMode = 'login' }) {
               location,
               consentGiven: true,
             });
-            finishAuth(res.token, res.user);
+            finishAuth(res.token, res.user, Boolean(res.isNew));
           } catch (err) {
             setError(err.message);
           } finally {
