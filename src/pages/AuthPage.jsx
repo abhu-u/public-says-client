@@ -142,27 +142,8 @@ export default function AuthPage({ initialMode = 'login' }) {
     }
   }, [googleClientId, tab]);
 
-  const handleGoogleFallback = async () => {
-    if (!email.trim()) {
-      setError('Please enter your Google email address below to continue in dev mode.');
-      return;
-    }
-    setError('');
-    setSubmitting(true);
-    try {
-      const res = await api.auth.google({
-        email: email.trim(),
-        name,
-        ageGroup,
-        location,
-        consentGiven: true,
-      });
-      finishAuth(res.token, res.user);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
+  const handleGoogleFallback = () => {
+    setError('Google Sign-In is currently unavailable. Please sign in with email or phone.');
   };
 
   const handleEmailSubmit = async (e) => {
