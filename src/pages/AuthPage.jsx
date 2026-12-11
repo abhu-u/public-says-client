@@ -56,6 +56,9 @@ export default function AuthPage({ initialMode = 'login' }) {
   const [name, setName] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
   const [location, setLocation] = useState('');
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [demoOtp, setDemoOtp] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -66,6 +69,9 @@ export default function AuthPage({ initialMode = 'login' }) {
     setTab(initialMode);
     setError('');
     setForgotMode(false);
+    setOtpStep(false);
+    setOtpCode('');
+    setDemoOtp('');
   }, [initialMode]);
 
   useEffect(() => {
@@ -151,8 +157,8 @@ export default function AuthPage({ initialMode = 'login' }) {
       } else if (tab === 'login') {
         const res = await api.auth.login({ email, password });
         finishAuth(res.token, res.user);
-      } else {
-        const res = await api.auth.register({
+      } else if (!otpStep) {
+        const res = await api.auth.sendEmailOtp({
           name,
           email,
           password,
@@ -160,6 +166,11 @@ export default function AuthPage({ initialMode = 'login' }) {
           location,
           consentGiven: true,
         });
+        setOtpStep(true);
+        setDemoOtp(res.demoOtp || '');
+        addToast(`Verification code sent to ${email}`);
+      } else {
+        const res = await api.auth.verifyEmailOtp({ email, code: otpCode });
         finishAuth(res.token, res.user);
       }
     } catch (err) {
@@ -250,6 +261,77 @@ export default function AuthPage({ initialMode = 'login' }) {
           </div>
 
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+            {tab === 'signup' && otpStep ? (
+              <>
+                <div className="p-3 rounded-xl bg-brand-wash/70 border border-brand-border text-xs text-ink space-y-1">
+                  <p className="font-semibold">Verify your email</p>
+                  <p className="text-muted">
+                    Enter the 6-digit code sent to <strong>{email}</strong>.
+                  </p>
+                  {demoOtp && (
+                    <p className="text-brand-dark font-mono pt-1">Demo code: {demoOtp}</p>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  placeholder="Enter 6-digit verification code"
+                  className="w-full px-4 py-2.5 rounded-xl border border-border text-sm text-ink tracking-widest text-center font-semibold focus:outline-none focus:border-brand"
+                />
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpStep(false);
+                      setOtpCode('');
+                      setError('');
+                    }}
+                    className="text-muted hover:text-ink font-semibold"
+                  >
+                    ← Edit details
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={async () => {
+                      setError('');
+                      setSubmitting(true);
+                      try {
+                        const res = await api.auth.sendEmailOtp({
+                          name,
+                          email,
+                          password,
+                          ageGroup,
+                          location,
+                          consentGiven: true,
+                        });
+                        setDemoOtp(res.demoOtp || '');
+                        addToast('New verification code sent');
+                      } catch (err) {
+                        setError(err.message);
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}
+                    className="text-brand font-semibold hover:underline disabled:opacity-50"
+                  >
+                    Resend code
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting || !otpCode.trim()}
+                  className="w-full py-2.5 rounded-xl bg-brand text-white hover:bg-brand-dark text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                >
+                  {submitting ? 'Verifying…' : 'Verify & Create Account'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <>
               {tab === 'signup' && !forgotMode && (
                 <div className="relative">
                   <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -339,9 +421,11 @@ export default function AuthPage({ initialMode = 'login' }) {
                   ? 'Send Reset Link'
                   : tab === 'login'
                   ? 'Sign In'
-                  : 'Create Account'}
+                  : 'Continue & Verify Email'}
                 <ArrowRight className="w-4 h-4" />
               </button>
+              </>
+            )}
             </form>
 
           <p className="text-center text-xs text-caption pt-1">

@@ -205,6 +205,10 @@ export const api = {
       request('/auth/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
     google: (body) =>
       request('/auth/google', { method: 'POST', body: JSON.stringify(body) }),
+    sendEmailOtp: (body) =>
+      request('/auth/send-email-otp', { method: 'POST', body: JSON.stringify(body) }),
+    verifyEmailOtp: (body) =>
+      request('/auth/verify-email-otp', { method: 'POST', body: JSON.stringify(body) }),
     register: (body) =>
       request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
     signup: (body) =>

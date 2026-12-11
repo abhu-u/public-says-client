@@ -49,6 +49,9 @@ export default function AuthModal() {
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [demoOtp, setDemoOtp] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -119,18 +122,27 @@ export default function AuthModal() {
     setError('');
     setSubmitting(true);
     try {
-      const res =
-        tab === 'login'
-          ? await api.auth.login({ email: email.trim(), password })
-          : await api.auth.register({
-              name: name.trim(),
-              email: email.trim(),
-              password,
-              ageGroup,
-              location,
-              consentGiven: true,
-            });
-      handleAuthSuccess(res.token, res.user, { isNew: tab === 'signup' });
+      if (tab === 'login') {
+        const res = await api.auth.login({ email: email.trim(), password });
+        handleAuthSuccess(res.token, res.user, { isNew: false });
+      } else if (!otpStep) {
+        const res = await api.auth.sendEmailOtp({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          ageGroup,
+          location,
+          consentGiven: true,
+        });
+        setOtpStep(true);
+        setDemoOtp(res.demoOtp || '');
+      } else {
+        const res = await api.auth.verifyEmailOtp({
+          email: email.trim(),
+          code: otpCode.trim(),
+        });
+        handleAuthSuccess(res.token, res.user, { isNew: true });
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -166,6 +178,8 @@ export default function AuthModal() {
               type="button"
               onClick={() => {
                 setTab('login');
+                setOtpStep(false);
+                setOtpCode('');
                 setError('');
               }}
               className={`py-2 rounded-md text-xs font-semibold transition-colors ${
@@ -178,6 +192,8 @@ export default function AuthModal() {
               type="button"
               onClick={() => {
                 setTab('signup');
+                setOtpStep(false);
+                setOtpCode('');
                 setError('');
               }}
               className={`py-2 rounded-md text-xs font-semibold transition-colors ${
@@ -206,6 +222,75 @@ export default function AuthModal() {
           )}
 
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+            {tab === 'signup' && otpStep ? (
+              <>
+                <div className="p-3 rounded-lg bg-brand-wash/70 border border-brand-border text-xs text-ink space-y-1">
+                  <p className="font-semibold">Verify your email</p>
+                  <p className="text-muted">
+                    Enter the 6-digit code sent to <strong>{email}</strong>.
+                  </p>
+                  {demoOtp && (
+                    <p className="text-brand-dark font-mono pt-1">Demo code: {demoOtp}</p>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  placeholder="Enter 6-digit verification code"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink tracking-widest text-center font-semibold focus:outline-none focus:border-brand"
+                />
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpStep(false);
+                      setOtpCode('');
+                      setError('');
+                    }}
+                    className="text-muted hover:text-ink font-semibold"
+                  >
+                    ← Edit details
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={async () => {
+                      setError('');
+                      setSubmitting(true);
+                      try {
+                        const res = await api.auth.sendEmailOtp({
+                          name: name.trim(),
+                          email: email.trim(),
+                          password,
+                          ageGroup,
+                          location,
+                          consentGiven: true,
+                        });
+                        setDemoOtp(res.demoOtp || '');
+                      } catch (err) {
+                        setError(err.message);
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}
+                    className="text-brand font-semibold hover:underline disabled:opacity-50"
+                  >
+                    Resend code
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting || !otpCode.trim()}
+                  className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
+                >
+                  {submitting ? 'Verifying…' : 'Verify & Create Account'}
+                </button>
+              </>
+            ) : (
+              <>
             {tab === 'signup' && (
               <div className="relative">
                 <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -276,8 +361,10 @@ export default function AuthModal() {
               disabled={submitting}
               className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
             >
-              {submitting ? 'Please wait…' : tab === 'login' ? 'Sign In' : 'Create Account'}
+              {submitting ? 'Please wait…' : tab === 'login' ? 'Sign In' : 'Continue & Verify Email'}
             </button>
+              </>
+            )}
           </form>
         </div>
       </div>
