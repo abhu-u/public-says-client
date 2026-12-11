@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Phone, User, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, ShieldCheck, ArrowRight } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -48,7 +48,6 @@ export default function AuthPage({ initialMode = 'login' }) {
   const { addToast } = useToast();
 
   const [tab, setTab] = useState(initialMode); // 'login' | 'signup'
-  const [method, setMethod] = useState('email'); // 'email' | 'phone'
   const [forgotMode, setForgotMode] = useState(false);
 
   // Email & Password
@@ -57,12 +56,6 @@ export default function AuthPage({ initialMode = 'login' }) {
   const [name, setName] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
   const [location, setLocation] = useState('');
-
-  // Phone OTP
-  const [phone, setPhone] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [demoOtp, setDemoOtp] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -176,42 +169,6 @@ export default function AuthPage({ initialMode = 'login' }) {
     }
   };
 
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSubmitting(true);
-    try {
-      const res = await api.auth.requestOtp(phone);
-      setOtpSent(true);
-      setDemoOtp(res.demoOtp || '');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSubmitting(true);
-    try {
-      const res = await api.auth.verifyOtp({
-        phone,
-        otp,
-        name,
-        ageGroup,
-        location,
-        consentGiven: true,
-      });
-      finishAuth(res.token, res.user);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <PublicLayout>
       <div className="max-w-md mx-auto py-6">
@@ -286,46 +243,13 @@ export default function AuthPage({ initialMode = 'login' }) {
             <div className="relative flex py-1 items-center">
               <div className="flex-grow border-t border-border" />
               <span className="shrink mx-3 text-[11px] text-caption">
-                or use {method === 'email' ? 'email' : 'phone'}
+                or use email
               </span>
               <div className="flex-grow border-t border-border" />
             </div>
           </div>
 
-          {/* Method Toggle: Email vs Phone */}
-          <div className="flex justify-center gap-4 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setMethod('email');
-                setError('');
-              }}
-              className={`pb-1 border-b-2 transition-colors ${
-                method === 'email'
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              Email &amp; Password
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMethod('phone');
-                setError('');
-              }}
-              className={`pb-1 border-b-2 transition-colors ${
-                method === 'phone'
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              Phone OTP
-            </button>
-          </div>
-
-          {method === 'email' ? (
-            <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+          <form onSubmit={handleEmailSubmit} className="space-y-3.5">
               {tab === 'signup' && !forgotMode && (
                 <div className="relative">
                   <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -419,84 +343,6 @@ export default function AuthPage({ initialMode = 'login' }) {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
-          ) : !otpSent ? (
-            <form onSubmit={handleSendOtp} className="space-y-3.5">
-              <div className="relative">
-                <Phone className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border text-sm text-ink focus:outline-none focus:border-brand"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={submitting || !phone.trim()}
-                className="w-full py-2.5 rounded-xl bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
-              >
-                {submitting ? 'Sending OTP…' : 'Send OTP'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-3">
-              {demoOtp && (
-                <div className="p-2.5 rounded-lg bg-brand-wash border border-brand-border text-xs text-brand-dark">
-                  Demo OTP: <strong className="font-mono text-sm">{demoOtp}</strong>
-                </div>
-              )}
-              <input
-                type="text"
-                required
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                placeholder="Enter 6-digit OTP"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm text-ink focus:outline-none focus:border-brand"
-              />
-              {tab === 'signup' && (
-                <>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Full name"
-                    className="w-full px-3.5 py-2 rounded-xl border border-border text-xs text-ink focus:outline-none focus:border-brand"
-                  />
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <CustomSelect
-                      value={ageGroup}
-                      onChange={setAgeGroup}
-                      size="xs"
-                      ariaLabel="Age group"
-                      options={[
-                        { value: '', label: 'Age group' },
-                        { value: '18-24', label: '18–24' },
-                        { value: '25-34', label: '25–34' },
-                        { value: '35-44', label: '35–44' },
-                        { value: '45+', label: '45+' },
-                      ]}
-                    />
-                    <CustomSelect
-                      value={location}
-                      onChange={setLocation}
-                      size="xs"
-                      ariaLabel="State"
-                      options={STATE_OPTIONS}
-                    />
-                  </div>
-                </>
-              )}
-              <button
-                type="submit"
-                disabled={submitting || !otp.trim()}
-                className="w-full py-2.5 rounded-xl bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-50"
-              >
-                {submitting ? 'Verifying…' : 'Verify & Continue'}
-              </button>
-            </form>
-          )}
 
           <p className="text-center text-xs text-caption pt-1">
             {tab === 'login' ? (
