@@ -122,7 +122,7 @@ export default function AuthModal() {
       const res =
         tab === 'login'
           ? await api.auth.login({ email: email.trim(), password })
-          : await api.auth.signup({
+          : await api.auth.register({
               name: name.trim(),
               email: email.trim(),
               password,
