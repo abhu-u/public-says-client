@@ -1,4 +1,8 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const rawApiBase = (import.meta.env.VITE_API_URL || '/api').trim().replace(/\/+$/, '');
+const API_BASE =
+  rawApiBase.startsWith('/') || /^https?:\/\//i.test(rawApiBase)
+    ? rawApiBase
+    : `https://${rawApiBase}`;
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('public_says_token');
