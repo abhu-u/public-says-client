@@ -6,7 +6,6 @@ import PublicLayout from '../components/PublicLayout';
 import Pagination from '../components/Pagination';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import CustomSelect from '../components/CustomSelect';
-import { EventHeroCardVectors, EventHeroOuterVectors } from '../components/HeroVectors';
 
 const LIMIT = 12;
 
@@ -69,34 +68,26 @@ export default function PublicEventsListPage() {
         <SponsoredSpotlight placement="Events Page" />
 
         {/* Events Directory Header Card */}
-        <div className="relative">
-          <EventHeroOuterVectors />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/12 via-[#FD4040]/8 to-[#FF5A00]/12 blur-xl opacity-75"
-          />
-          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF6F9]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_6px_18px_-12px_rgba(255,47,117,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
-            <EventHeroCardVectors />
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand">
-                  <span className="w-2 h-2 rounded-full bg-brand ring-4 ring-brand/15 shrink-0" />
-                  Civic Calendar &amp; Live Polls
-                </span>
-                <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
-                  All Events
-                </h1>
-                <p className="text-sm text-muted max-w-2xl">
-                  Browse upcoming events in chronological order first, followed by past events.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm shrink-0 self-start sm:self-end">
-                <Calendar className="w-3.5 h-3.5 text-brand" />
-                {total} event{total === 1 ? '' : 's'}
+        <section className="relative overflow-hidden bg-white/95 backdrop-blur-md border border-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_4px_14px_-6px_rgba(0,26,77,0.06)]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand">
+                <span className="w-2 h-2 rounded-full bg-brand ring-4 ring-brand/15 shrink-0" />
+                Civic Calendar &amp; Live Polls
               </span>
+              <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
+                All Events
+              </h1>
+              <p className="text-sm text-muted max-w-2xl">
+                Browse upcoming events in chronological order first, followed by past events.
+              </p>
             </div>
-          </section>
-        </div>
+            <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm shrink-0 self-start sm:self-end">
+              <Calendar className="w-3.5 h-3.5 text-brand" />
+              {total} event{total === 1 ? '' : 's'}
+            </span>
+          </div>
+        </section>
 
         {/* Search & Category Filter */}
         <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-4 shadow-[0_6px_20px_-14px_rgba(0,26,77,0.08)]">

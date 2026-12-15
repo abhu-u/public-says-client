@@ -16,3 +16,28 @@ export function getCardDisplayTitle(art) {
   }
   return art.title || art.pollId?.question || '';
 }
+
+function stripHtmlToText(html) {
+  if (!html) return '';
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function getHeroPollDescription(art, maxChars = 115) {
+  if (!art) return { text: '', isTruncated: false };
+  const raw = (art.excerpt || '').trim() || stripHtmlToText(art.content);
+  if (!raw) return { text: '', isTruncated: false };
+  if (raw.length <= maxChars) {
+    return { text: raw, isTruncated: false };
+  }
+  const slice = raw.slice(0, maxChars);
+  const lastSpace = slice.lastIndexOf(' ');
+  const shortened = (lastSpace > maxChars * 0.6 ? slice.slice(0, lastSpace) : slice).replace(
+    /[.,;:!?-]+$/,
+    ''
+  );
+  return { text: `${shortened}…`, isTruncated: true };
+}

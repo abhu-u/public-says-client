@@ -16,7 +16,7 @@ import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
-import { HomeHeroCardVectors, HomeHeroOuterVectors } from '../components/HeroVectors';
+import HeroPollDescription from '../components/HeroPollDescription';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -284,21 +284,13 @@ export default function PublicHomePage() {
 
         {/* ─── HERO ROW: Expanded Main Banner (LHS) + Editorial Side Banner · 3 latest (RHS) ─── */}
         <section className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_336px] gap-4 items-stretch">
-          <HomeHeroOuterVectors />
           {/* Left: Main banner */}
           <div className="flex flex-col relative z-10 min-w-0">
-            {/* Soft ambient glow behind hero card */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/15 via-[#FD4040]/10 to-[#FF5A00]/15 blur-xl opacity-80"
-            />
             <div
               onMouseEnter={() => setIsHoveringHero(true)}
               onMouseLeave={() => setIsHoveringHero(false)}
-              className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF0F5]/95 via-white/95 to-[#FFF5F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-3.5 sm:p-5 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,47,117,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[500px] lg:h-[520px] xl:h-[540px]"
+              className="relative z-10 overflow-hidden flex-1 md:flex-none bg-white/95 backdrop-blur-md border border-border/90 rounded-2xl p-3.5 sm:p-5 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_4px_14px_-6px_rgba(0,26,77,0.06)] flex flex-col justify-between md:h-[500px] lg:h-[520px] xl:h-[540px]"
             >
-              {/* Voice wave & silk ribbon SVG vector shapes */}
-              <HomeHeroCardVectors />
               {loadingBanners ? (
                 <div className="grid grid-cols-1 md:grid-cols-[1.32fr_1fr] xl:grid-cols-[1.5fr_1fr] gap-4 sm:gap-5 items-stretch h-full animate-pulse">
                   <div className="flex flex-col gap-2.5 h-full min-h-0">
@@ -439,7 +431,9 @@ export default function PublicHomePage() {
                       key={activeSlide._id}
                       className="flex-1 flex flex-col min-h-0 overflow-y-auto animate-slide-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                      <div className="my-auto space-y-4 py-1">
+                      <div className="my-auto space-y-3 py-1">
+
+                      <HeroPollDescription slide={activeSlide} />
 
                       <Link
                         to={`/article/${activeSlide.slug}`}
@@ -988,7 +982,7 @@ export default function PublicHomePage() {
           Array.from({ length: 2 }).map((_, blockIdx) => (
             <section key={blockIdx} className="space-y-4 animate-pulse">
               <div className="flex items-center justify-between">
-                <div className="h-6 w-36 rounded bg-[#E4E8F2]/80" />
+                <div className="h-8 w-44 rounded bg-[#E4E8F2]/80" />
                 <div className="h-7 w-20 rounded-full bg-[#E4E8F2]/60" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -1014,9 +1008,9 @@ export default function PublicHomePage() {
               <div className="flex items-center justify-between gap-3">
                 <Link
                   to={`/category/${category.slug}`}
-                  className="inline-flex items-center gap-2.5 font-display font-bold text-xl sm:text-2xl text-ink hover:text-brand transition-colors group"
+                  className="inline-flex items-center gap-3 font-display font-bold text-2xl sm:text-[28px] lg:text-[30px] tracking-tight text-ink hover:text-brand transition-colors group"
                 >
-                  <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+                  <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
                   {category.name}
                 </Link>
                 <Link

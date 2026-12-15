@@ -17,7 +17,6 @@ import PublicLayout from '../components/PublicLayout';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
-import { EventHeroCardVectors, EventHeroOuterVectors } from '../components/HeroVectors';
 import ModalPortal from '../components/ModalPortal';
 import { getPollOptionColor } from '../utils/pollColors';
 
@@ -347,7 +346,7 @@ export default function PublicEventPage() {
     return (
       <PublicLayout>
         <div className="space-y-8 animate-pulse">
-          <div className="bg-gradient-to-br from-white via-[#FFF6F9] to-[#FFF0F5] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(255,47,117,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="bg-white/95 border border-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex gap-2">
                 <div className="h-5 w-24 rounded-full bg-white/80" />
@@ -434,17 +433,8 @@ export default function PublicEventPage() {
     <PublicLayout>
       <div className="space-y-8">
         {/* Event Hero */}
-        <div className="relative">
-          <EventHeroOuterVectors />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/14 via-[#FD4040]/9 to-[#FF5A00]/14 blur-xl opacity-80"
-          />
-          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF6F9]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-5 sm:p-7 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,47,117,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
-          {/* Spotlight & horizon vector shapes */}
-          <EventHeroCardVectors />
-
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <section className="relative overflow-hidden bg-white/95 backdrop-blur-md border border-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_4px_14px_-6px_rgba(0,26,77,0.06)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div
               className={`${
                 event.heroImage ? 'lg:col-span-7' : 'lg:col-span-12'
@@ -502,7 +492,6 @@ export default function PublicEventPage() {
             )}
           </div>
         </section>
-        </div>
 
         {/* Associated Polls */}
         <section className="space-y-4">

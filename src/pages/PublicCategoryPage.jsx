@@ -18,7 +18,7 @@ import PublicLayout from '../components/PublicLayout';
 import Pagination from '../components/Pagination';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
-import { CategoryHeroCardVectors, CategoryHeroOuterVectors } from '../components/HeroVectors';
+import HeroPollDescription from '../components/HeroPollDescription';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -249,7 +249,7 @@ export default function PublicCategoryPage() {
           )}
           {loadingHeader ? (
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch animate-pulse">
-              <div className="lg:col-span-8 bg-gradient-to-br from-[#FFF0F5] via-[#FFF6F9] to-[#FFF2F2] border border-brand-border/90 rounded-2xl p-4 sm:p-6 md:h-[476px]">
+              <div className="lg:col-span-8 bg-white/95 border border-border/90 rounded-2xl p-4 sm:p-6 md:h-[476px]">
                 <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-center h-full">
                   <div className="space-y-3">
                     <div className="w-full aspect-[4/3] rounded-2xl bg-[#E4E8F2]/80" />
@@ -284,7 +284,7 @@ export default function PublicCategoryPage() {
               </div>
               <div className="lg:col-span-4 flex flex-col gap-3.5">
                 <div className="px-1 space-y-1.5">
-                  <div className="h-6 w-32 rounded bg-[#E4E8F2]/80" />
+                  <div className="h-8 w-44 rounded bg-[#E4E8F2]/80" />
                   <div className="h-3.5 w-5/6 rounded bg-[#E4E8F2]/60" />
                 </div>
                 <div className="flex-1 bg-white/95 border border-border/90 rounded-2xl p-5 space-y-4">
@@ -303,30 +303,23 @@ export default function PublicCategoryPage() {
             </section>
           ) : !activeSlide && popularArticles.length === 0 ? (
             <div className="px-1 space-y-1">
-              <div className="flex items-center gap-2.5">
-                <span className="w-1 h-6 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
-                <h1 className="font-display font-bold text-2xl sm:text-[26px] text-ink tracking-tight leading-tight">
+              <div className="flex items-center gap-3">
+                <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+                <h1 className="font-display font-bold text-[28px] sm:text-[32px] lg:text-[34px] text-ink tracking-tight leading-tight">
                   {category?.name || slug}
                 </h1>
               </div>
               {category?.description && (
-                <p className="text-xs sm:text-sm text-muted leading-relaxed pl-3.5">
+                <p className="text-xs sm:text-sm text-muted leading-relaxed pl-4">
                   {category.description}
                 </p>
               )}
             </div>
           ) : (activeSlide || popularArticles.length > 0) && (
             <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              <CategoryHeroOuterVectors />
               {activeSlide && (
                 <div className="lg:col-span-8 flex flex-col relative z-10">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/15 via-[#FD4040]/10 to-[#FF5A00]/15 blur-xl opacity-80"
-                  />
-                  <div className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF0F5]/95 via-white/95 to-[#FFF5F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-4 sm:p-6 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,47,117,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[476px]">
-                    {/* Architectural facet & prism SVG vector shapes */}
-                    <CategoryHeroCardVectors />
+                  <div className="relative z-10 overflow-hidden flex-1 md:flex-none bg-white/95 backdrop-blur-md border border-border/90 rounded-2xl p-4 sm:p-6 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_4px_14px_-6px_rgba(0,26,77,0.06)] flex flex-col justify-between md:h-[476px]">
 
                     <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-stretch flex-1 min-h-0">
                       {/* Left: Clean Landscape Image + Subtle Meta Strip */}
@@ -431,185 +424,187 @@ export default function PublicCategoryPage() {
                           key={activeSlide._id}
                           className="flex-1 flex flex-col min-h-0 overflow-y-auto animate-slide-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         >
-                          <div className="my-auto space-y-3.5 py-1">
+                          <div className="my-auto space-y-2.5 py-1">
 
-                          <Link
-                            to={`/article/${activeSlide.slug}`}
-                            title={activeSlide.pollId?.question || activeSlide.title}
-                            className="block group"
-                          >
-                            <h2 className="font-display font-bold text-lg sm:text-[21px] text-ink group-hover:text-brand transition-colors leading-[1.28] tracking-[-0.01em] line-clamp-3">
-                              {activeSlide.pollId?.question || activeSlide.title}
-                            </h2>
-                          </Link>
+                            <HeroPollDescription slide={activeSlide} />
 
-                          {!activeSlide.pollId?.options?.length && (
-                            <div className="space-y-4 pt-1">
-                              {activeSlide.excerpt && (
-                                <p className="text-sm text-muted leading-relaxed line-clamp-3">
-                                  {activeSlide.excerpt}
-                                </p>
-                              )}
-                              <Link
-                                to={`/article/${activeSlide.slug}`}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
-                              >
-                                Read Full Story <ArrowRight className="w-4 h-4" />
-                              </Link>
-                            </div>
-                          )}
+                            <Link
+                              to={`/article/${activeSlide.slug}`}
+                              title={activeSlide.pollId?.question || activeSlide.title}
+                              className="block group"
+                            >
+                              <h2 className="font-display font-bold text-lg sm:text-[21px] text-ink group-hover:text-brand transition-colors leading-[1.28] tracking-[-0.01em] line-clamp-3">
+                                {activeSlide.pollId?.question || activeSlide.title}
+                              </h2>
+                            </Link>
 
-                          {/* Interactive Voting in Category Hero Card */}
-                          {activeSlide.pollId?.options?.length > 0 &&
-                            (() => {
-                              const votedOptionId =
-                                votedPollMap[activeSlide.pollId._id] ||
-                                activeSlide.pollId.userVoteOptionId;
-                              if (votedOptionId) {
-                                const showPct = activeSlide.pollId.chartsVisible;
-                                return (
-                                  <div className="space-y-2 pt-0.5">
-                                    {activeSlide.pollId.options.slice(0, 4).map((opt, idx) => {
-                                      const color = getPollOptionColor(idx);
-                                      const pct = opt.percentage ?? 0;
-                                      const isUserChoice =
-                                        String(opt._id) === String(votedOptionId);
-                                      const isCorrect =
-                                        activeSlide.pollId.isAnswerRevealed &&
-                                        String(opt._id) ===
-                                        String(
-                                          activeSlide.pollId.correctAnswerConfig?.correctOptionId
-                                        );
-                                      return (
-                                        <div
-                                          key={opt._id || idx}
-                                          className={`space-y-1.5 rounded-xl px-3 py-2 border transition-colors ${isCorrect
-                                            ? 'bg-white/95 border-brand shadow-sm'
-                                            : isUserChoice
-                                              ? 'bg-white/90 border-brand-border shadow-sm'
-                                              : 'bg-white/60 border-white/80'
-                                            }`}
-                                        >
-                                          <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
-                                            <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                              <span
-                                                className="w-2 h-2 rounded-full shrink-0"
-                                                style={{ backgroundColor: color }}
-                                              />
-                                              {isUserChoice && (
-                                                <Check className="w-3.5 h-3.5 text-brand shrink-0" />
-                                              )}
-                                              <span
-                                                className={`truncate ${isUserChoice || isCorrect
-                                                  ? 'font-semibold text-brand-dark'
-                                                  : ''
-                                                  }`}
-                                              >
-                                                {opt.text}
-                                              </span>
-                                              {isUserChoice && (
-                                                <span className="px-1.5 py-0.5 rounded-full bg-brand-wash border border-brand-border text-brand-dark text-[10px] font-semibold shrink-0">
-                                                  Your vote
-                                                </span>
-                                              )}
-                                              {isCorrect && (
-                                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
-                                                  <CheckCircle2 className="w-3 h-3" />
-                                                  Correct
-                                                </span>
-                                              )}
-                                            </span>
-                                            {showPct && (
-                                              <span className="text-caption font-semibold tabular-nums shrink-0">
-                                                {pct}%
-                                              </span>
-                                            )}
-                                          </div>
-                                          {showPct && (
-                                            <div className="w-full h-1.5 rounded-full bg-brand-wash overflow-hidden">
-                                              <div
-                                                className="h-full rounded-full transition-all duration-500"
-                                                style={{
-                                                  width: `${Math.max(pct, 4)}%`,
-                                                  backgroundColor: color,
-                                                }}
-                                              />
-                                            </div>
-                                          )}
-                                        </div>
-                                      );
-                                    })}
-                                    {showPct && activeSlide.pollId.totalVotes != null && (
-                                      <p className="text-xs text-caption font-medium pt-0.5">
-                                        {activeSlide.pollId.totalVotes} total votes
-                                      </p>
-                                    )}
-                                  </div>
-                                );
-                              }
-                              return (
-                                <form
-                                  onSubmit={(e) => handleHeroVoteSubmit(e, activeSlide.pollId._id)}
-                                  className="space-y-3 pt-0.5"
+                            {!activeSlide.pollId?.options?.length && (
+                              <div className="space-y-4 pt-1">
+                                {activeSlide.excerpt && (
+                                  <p className="text-sm text-muted leading-relaxed line-clamp-3">
+                                    {activeSlide.excerpt}
+                                  </p>
+                                )}
+                                <Link
+                                  to={`/article/${activeSlide.slug}`}
+                                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
                                 >
-                                  <div className="space-y-1.5">
-                                    {activeSlide.pollId.options.slice(0, 4).map((opt) => {
-                                      const isChecked =
-                                        selectedOptions[activeSlide.pollId._id] === String(opt._id);
-                                      return (
-                                        <label
-                                          key={opt._id}
-                                          className={`group/opt flex items-center gap-3 px-3.5 py-2 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${isChecked
-                                            ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
-                                            : 'bg-white/90 border-brand-border/70 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_16px_-10px_rgba(0,26,77,0.14)]'
-                                            }`}
-                                        >
-                                          <input
-                                            type="radio"
-                                            name={`cat-hero-poll-${activeSlide.pollId._id}`}
-                                            value={opt._id}
-                                            checked={isChecked}
-                                            onChange={() =>
-                                              setSelectedOptions((prev) => ({
-                                                ...prev,
-                                                [activeSlide.pollId._id]: String(opt._id),
-                                              }))
-                                            }
-                                            className="sr-only"
-                                          />
-                                          <span
-                                            className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${isChecked
-                                              ? 'border-brand bg-brand'
-                                              : 'border-caption/40 bg-white group-hover/opt:border-brand'
+                                  Read Full Story <ArrowRight className="w-4 h-4" />
+                                </Link>
+                              </div>
+                            )}
+
+                            {/* Interactive Voting in Category Hero Card */}
+                            {activeSlide.pollId?.options?.length > 0 &&
+                              (() => {
+                                const votedOptionId =
+                                  votedPollMap[activeSlide.pollId._id] ||
+                                  activeSlide.pollId.userVoteOptionId;
+                                if (votedOptionId) {
+                                  const showPct = activeSlide.pollId.chartsVisible;
+                                  return (
+                                    <div className="space-y-2 pt-0.5">
+                                      {activeSlide.pollId.options.slice(0, 4).map((opt, idx) => {
+                                        const color = getPollOptionColor(idx);
+                                        const pct = opt.percentage ?? 0;
+                                        const isUserChoice =
+                                          String(opt._id) === String(votedOptionId);
+                                        const isCorrect =
+                                          activeSlide.pollId.isAnswerRevealed &&
+                                          String(opt._id) ===
+                                          String(
+                                            activeSlide.pollId.correctAnswerConfig?.correctOptionId
+                                          );
+                                        return (
+                                          <div
+                                            key={opt._id || idx}
+                                            className={`space-y-1.5 rounded-xl px-3 py-2 border transition-colors ${isCorrect
+                                              ? 'bg-white/95 border-brand shadow-sm'
+                                              : isUserChoice
+                                                ? 'bg-white/90 border-brand-border shadow-sm'
+                                                : 'bg-white/60 border-white/80'
                                               }`}
                                           >
-                                            {isChecked && (
-                                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                            <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
+                                              <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                                <span
+                                                  className="w-2 h-2 rounded-full shrink-0"
+                                                  style={{ backgroundColor: color }}
+                                                />
+                                                {isUserChoice && (
+                                                  <Check className="w-3.5 h-3.5 text-brand shrink-0" />
+                                                )}
+                                                <span
+                                                  className={`truncate ${isUserChoice || isCorrect
+                                                    ? 'font-semibold text-brand-dark'
+                                                    : ''
+                                                    }`}
+                                                >
+                                                  {opt.text}
+                                                </span>
+                                                {isUserChoice && (
+                                                  <span className="px-1.5 py-0.5 rounded-full bg-brand-wash border border-brand-border text-brand-dark text-[10px] font-semibold shrink-0">
+                                                    Your vote
+                                                  </span>
+                                                )}
+                                                {isCorrect && (
+                                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
+                                                    <CheckCircle2 className="w-3 h-3" />
+                                                    Correct
+                                                  </span>
+                                                )}
+                                              </span>
+                                              {showPct && (
+                                                <span className="text-caption font-semibold tabular-nums shrink-0">
+                                                  {pct}%
+                                                </span>
+                                              )}
+                                            </div>
+                                            {showPct && (
+                                              <div className="w-full h-1.5 rounded-full bg-brand-wash overflow-hidden">
+                                                <div
+                                                  className="h-full rounded-full transition-all duration-500"
+                                                  style={{
+                                                    width: `${Math.max(pct, 4)}%`,
+                                                    backgroundColor: color,
+                                                  }}
+                                                />
+                                              </div>
                                             )}
-                                          </span>
-                                          <span className="truncate">{opt.text}</span>
-                                        </label>
-                                      );
-                                    })}
-                                  </div>
+                                          </div>
+                                        );
+                                      })}
+                                      {showPct && activeSlide.pollId.totalVotes != null && (
+                                        <p className="text-xs text-caption font-medium pt-0.5">
+                                          {activeSlide.pollId.totalVotes} total votes
+                                        </p>
+                                      )}
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <form
+                                    onSubmit={(e) => handleHeroVoteSubmit(e, activeSlide.pollId._id)}
+                                    className="space-y-3 pt-0.5"
+                                  >
+                                    <div className="space-y-1.5">
+                                      {activeSlide.pollId.options.slice(0, 4).map((opt) => {
+                                        const isChecked =
+                                          selectedOptions[activeSlide.pollId._id] === String(opt._id);
+                                        return (
+                                          <label
+                                            key={opt._id}
+                                            className={`group/opt flex items-center gap-3 px-3.5 py-2 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${isChecked
+                                              ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
+                                              : 'bg-white/90 border-brand-border/70 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_16px_-10px_rgba(0,26,77,0.14)]'
+                                              }`}
+                                          >
+                                            <input
+                                              type="radio"
+                                              name={`cat-hero-poll-${activeSlide.pollId._id}`}
+                                              value={opt._id}
+                                              checked={isChecked}
+                                              onChange={() =>
+                                                setSelectedOptions((prev) => ({
+                                                  ...prev,
+                                                  [activeSlide.pollId._id]: String(opt._id),
+                                                }))
+                                              }
+                                              className="sr-only"
+                                            />
+                                            <span
+                                              className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${isChecked
+                                                ? 'border-brand bg-brand'
+                                                : 'border-caption/40 bg-white group-hover/opt:border-brand'
+                                                }`}
+                                            >
+                                              {isChecked && (
+                                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                              )}
+                                            </span>
+                                            <span className="truncate">{opt.text}</span>
+                                          </label>
+                                        );
+                                      })}
+                                    </div>
 
-                                  <div>
-                                    <button
-                                      type="submit"
-                                      disabled={
-                                        votingPollId === activeSlide.pollId._id ||
-                                        !selectedOptions[activeSlide.pollId._id]
-                                      }
-                                      className="px-5 py-2 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
-                                    >
-                                      {votingPollId === activeSlide.pollId._id
-                                        ? 'Submitting…'
-                                        : 'Submit Vote'}
-                                    </button>
-                                  </div>
-                                </form>
-                              );
-                            })()}
+                                    <div>
+                                      <button
+                                        type="submit"
+                                        disabled={
+                                          votingPollId === activeSlide.pollId._id ||
+                                          !selectedOptions[activeSlide.pollId._id]
+                                        }
+                                        className="px-5 py-2 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
+                                      >
+                                        {votingPollId === activeSlide.pollId._id
+                                          ? 'Submitting…'
+                                          : 'Submit Vote'}
+                                      </button>
+                                    </div>
+                                  </form>
+                                );
+                              })()}
                           </div>
                         </div>
 
@@ -665,14 +660,14 @@ export default function PublicCategoryPage() {
                   } flex flex-col gap-3.5 relative z-10`}
               >
                 <div className="px-1 space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-1 h-6 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
-                    <h1 className="font-display font-bold text-2xl sm:text-[26px] text-ink tracking-tight leading-tight">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+                    <h1 className="font-display font-bold text-[28px] sm:text-[32px] lg:text-[34px] text-ink tracking-tight leading-tight">
                       {category?.name || slug}
                     </h1>
                   </div>
                   {category?.description && (
-                    <p className="text-xs sm:text-sm text-muted leading-relaxed pl-3.5">
+                    <p className="text-xs sm:text-sm text-muted leading-relaxed pl-4">
                       {category.description}
                     </p>
                   )}
@@ -739,8 +734,8 @@ export default function PublicCategoryPage() {
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
-                <h2 className="font-display font-bold text-xl sm:text-2xl text-ink">
+                <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+                <h2 className="font-display font-bold text-2xl sm:text-[26px] tracking-tight text-ink">
                   All {category?.name} Articles
                 </h2>
               </div>
