@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { LayoutDashboard, User, LogIn, Menu, X, Calendar, ChevronRight } from 'lucide-react';
+import { User, LogIn, Menu, X, Calendar, ChevronRight } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { FooterVectors, PageEndingVectors } from './HeroVectors';
 import { api } from '../api/client';
@@ -109,16 +109,6 @@ export default function PublicLayout({ children }) {
                   Sign In
                 </Link>
               )}
-
-              <Link
-                to="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-md bg-surface border border-border text-xs font-semibold text-ink hover:border-[#001A4D] hover:bg-[#EDF2FA] transition-colors"
-                aria-label="Admin Dashboard"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Admin</span>
-              </Link>
 
               {/* Mobile & Tablet Menu Toggle */}
               <button

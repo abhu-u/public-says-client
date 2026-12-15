@@ -1,5 +1,6 @@
 import { AlertCircle, X } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import BusyLabel from './BusyLabel';
 
 export default function ConfirmDialog({
   open,
@@ -52,7 +53,7 @@ export default function ConfirmDialog({
             disabled={loading}
             className="px-4 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
           >
-            {loading ? 'Working...' : confirmLabel}
+            {loading ? <BusyLabel>{confirmLabel}</BusyLabel> : confirmLabel}
           </button>
         </div>
       </div>

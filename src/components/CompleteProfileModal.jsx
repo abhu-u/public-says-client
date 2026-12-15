@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import ModalPortal from './ModalPortal';
 import CustomSelect from './CustomSelect';
+import BusyLabel from './BusyLabel';
 
 const STATE_OPTIONS = [
   { value: '', label: 'Select State' },
@@ -56,7 +57,9 @@ export default function CompleteProfileModal() {
 
   const [name, setName] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
+  const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
+  const [city, setCity] = useState('');
   const [gender, setGender] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -65,7 +68,9 @@ export default function CompleteProfileModal() {
     if (needsProfileModal && user) {
       setName(user.name || '');
       setAgeGroup(user.ageGroup || '');
+      setCountry(user.country || 'India');
       setLocation(user.location || '');
+      setCity(user.city || '');
       setGender(user.gender || '');
       setError('');
     }
@@ -85,7 +90,9 @@ export default function CompleteProfileModal() {
       await api.auth.updateMe({
         name: name.trim(),
         ageGroup,
+        country,
         location,
+        city: city.trim(),
         gender,
         consentGiven: true,
       });
@@ -163,17 +170,48 @@ export default function CompleteProfileModal() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">Country</label>
+                  <CustomSelect
+                    value={country}
+                    onChange={setCountry}
+                    options={[
+                      { value: 'India', label: 'India' },
+                      { value: 'United States', label: 'United States' },
+                      { value: 'United Kingdom', label: 'United Kingdom' },
+                      { value: 'Canada', label: 'Canada' },
+                      { value: 'Australia', label: 'Australia' },
+                      { value: 'United Arab Emirates', label: 'UAE' },
+                      { value: 'Singapore', label: 'Singapore' },
+                      { value: 'Other', label: 'Other Country' },
+                    ]}
+                    placeholder="Select Country"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-brand" /> State
+                    </span>
+                  </label>
+                  <CustomSelect
+                    value={location}
+                    onChange={setLocation}
+                    options={STATE_OPTIONS}
+                    placeholder="Select State"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-brand" /> State / Location
-                  </span>
-                </label>
-                <CustomSelect
-                  value={location}
-                  onChange={setLocation}
-                  options={STATE_OPTIONS}
-                  placeholder="Select State"
+                <label className="block text-xs font-semibold text-ink mb-1">City</label>
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Your city"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                 />
               </div>
 
@@ -200,7 +238,7 @@ export default function CompleteProfileModal() {
                   disabled={saving}
                   className="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold hover:opacity-95 disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : 'Save & Continue'}
+                  {saving ? <BusyLabel>Saving…</BusyLabel> : 'Save & Continue'}
                 </button>
                 <button
                   type="button"

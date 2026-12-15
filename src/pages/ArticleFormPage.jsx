@@ -287,26 +287,10 @@ export default function ArticleFormPage() {
           <button
             type="button"
             disabled={saving}
-            onClick={() => handleSaveArticle(null, 'Draft')}
-            className="px-4 py-2.5 rounded-md bg-surface border border-border text-ink hover:bg-brand-wash text-sm font-semibold transition-colors disabled:opacity-60"
-          >
-            Save Draft
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() =>
-              handleSaveArticle(null, status === 'Scheduled' ? 'Scheduled' : 'Published')
-            }
+            onClick={() => handleSaveArticle(null)}
             className="px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
           >
-            {saving
-              ? 'Saving...'
-              : status === 'Scheduled'
-              ? 'Schedule Article'
-              : isEdit
-              ? 'Update & Publish'
-              : 'Publish Article'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>

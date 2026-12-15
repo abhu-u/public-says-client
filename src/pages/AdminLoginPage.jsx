@@ -4,6 +4,7 @@ import { Lock, Mail, Eye, EyeOff, ArrowLeft, Shield } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAdminAuth } from '../components/AdminAuthContext';
 import { useToast } from '../components/ToastContext';
+import BusyLabel from '../components/BusyLabel';
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
@@ -147,7 +148,7 @@ export default function AdminLoginPage() {
                 disabled={submitting || !email.trim() || !password}
                 className="w-full py-2.5 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50"
               >
-                {submitting ? 'Signing In…' : 'Sign In to Admin Studio'}
+                {submitting ? <BusyLabel>Signing In…</BusyLabel> : 'Sign In to Admin Studio'}
               </button>
             </form>
           </div>

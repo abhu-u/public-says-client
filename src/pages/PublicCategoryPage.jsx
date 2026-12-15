@@ -13,6 +13,7 @@ import {
   Clock,
   X,
 } from 'lucide-react';
+import BusyLabel from '../components/BusyLabel';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import Pagination from '../components/Pagination';
@@ -112,22 +113,22 @@ export default function PublicCategoryPage() {
           (ch) => String(ch.categoryId) === catId
         );
         const pinnedPop = cfgPopEntry?.articles || [];
-        const autoPop = [...(popExRes.items || []), ...(popRes.items || [])];
+        const autoPop = popExRes.items || [];
         const mergedPop = new Array(SUB_LIMIT).fill(null);
-        const seen = new Set();
+        const seen = new Set(top5.map((a) => String(a._id)));
         for (let i = 0; i < Math.min(pinnedPop.length, SUB_LIMIT); i++) {
-          if (pinnedPop[i] && !seen.has(pinnedPop[i]._id)) {
+          if (pinnedPop[i] && !seen.has(String(pinnedPop[i]._id))) {
             mergedPop[i] = pinnedPop[i];
-            seen.add(pinnedPop[i]._id);
+            seen.add(String(pinnedPop[i]._id));
           }
         }
         let fbIdx = 0;
         for (let i = 0; i < SUB_LIMIT; i++) {
           if (!mergedPop[i]) {
-            while (fbIdx < autoPop.length && seen.has(autoPop[fbIdx]._id)) fbIdx++;
+            while (fbIdx < autoPop.length && seen.has(String(autoPop[fbIdx]._id))) fbIdx++;
             if (fbIdx < autoPop.length) {
               mergedPop[i] = autoPop[fbIdx];
-              seen.add(autoPop[fbIdx]._id);
+              seen.add(String(autoPop[fbIdx]._id));
               fbIdx++;
             }
           }
@@ -139,18 +140,25 @@ export default function PublicCategoryPage() {
   }, [slug, user?._id]);
 
   useEffect(() => {
+    if (loadingHeader) return;
     let active = true;
     setLoading(true);
+    const excludeSet = new Set([
+      ...bannerArticles.map((a) => String(a._id)),
+      ...popularArticles.map((a) => String(a._id)),
+    ]);
     api.articles
       .list({
         status: 'Published',
         categorySlug: slug,
+        excludeIds: Array.from(excludeSet).join(','),
         page,
         limit: LIST_LIMIT,
       })
       .then((res) => {
         if (!active) return;
-        setArticles(res.items || []);
+        const uniqueItems = (res.items || []).filter((a) => !excludeSet.has(String(a._id)));
+        setArticles(uniqueItems);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
       })
@@ -163,7 +171,7 @@ export default function PublicCategoryPage() {
     return () => {
       active = false;
     };
-  }, [slug, page]);
+  }, [slug, page, loadingHeader, bannerArticles, popularArticles]);
 
   const activeSlide = bannerArticles[bannerIdx] || null;
   const activePoll = activeSlide?.pollId || null;
@@ -597,9 +605,11 @@ export default function PublicCategoryPage() {
                                         }
                                         className="px-5 py-2 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
                                       >
-                                        {votingPollId === activeSlide.pollId._id
-                                          ? 'Submitting…'
-                                          : 'Submit Vote'}
+                                        {votingPollId === activeSlide.pollId._id ? (
+                                          <BusyLabel>Submitting…</BusyLabel>
+                                        ) : (
+                                          'Submit Vote'
+                                        )}
                                       </button>
                                     </div>
                                   </form>

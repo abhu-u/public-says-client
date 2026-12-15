@@ -18,6 +18,7 @@ import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import HeroPollDescription from '../components/HeroPollDescription';
 import ModalPortal from '../components/ModalPortal';
+import BusyLabel from '../components/BusyLabel';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import { getCardDisplayTitle } from '../utils/articleDisplay';
@@ -96,102 +97,81 @@ export default function PublicHomePage() {
         };
 
         const topPop = fillSlots(configuredHero, popRes.items || [], heroLimit);
-        const heroIdSet = new Set(topPop.map((a) => a._id));
+        const pageSeenIds = new Set(topPop.map((a) => String(a._id)));
+
+        const takeUnique = (list, limit) => {
+          const out = [];
+          for (const item of list || []) {
+            if (out.length >= limit) break;
+            if (item && item._id && !pageSeenIds.has(String(item._id))) {
+              pageSeenIds.add(String(item._id));
+              out.push(item);
+            }
+          }
+          return out;
+        };
+
         const rhsFallback = [...(latRes.items || []), ...(popRes.items || [])];
-        const initialRhs = fillSlots(configuredRhs, rhsFallback, 3, heroIdSet);
-        // If total articles are scarce, backfill RHS up to 3 from available articles so it never looks empty
-        const topLat = backfillUnique(initialRhs, rhsFallback, 3);
+        const topLat = fillSlots(configuredRhs, rhsFallback, 3, pageSeenIds);
+        topLat.forEach((a) => pageSeenIds.add(String(a._id)));
 
         setMainBanner(topPop);
         setSideBanner(topLat);
         setEvents(evRes.items || []);
 
-        const bannerIds = [...new Set([...topPop, ...topLat].map((a) => a._id))];
-
-        // Fetch Popular Posts first (excluding banners), then backfill up to FEED_LIMIT if needed
+        // Fetch Popular Posts excluding banners & already-seen articles
         const popularFeedRes = await api.articles.list({
           status: 'Published',
           sort: 'popular',
           page: 1,
-          limit: FEED_LIMIT,
-          excludeIds: bannerIds.join(','),
+          limit: FEED_LIMIT + 5,
+          excludeIds: Array.from(pageSeenIds).join(','),
         });
-        const popItems = backfillUnique(
-          popularFeedRes.items || [],
-          [...(popRes.items || []), ...(latRes.items || [])],
-          FEED_LIMIT
-        );
+        const popItems = takeUnique(popularFeedRes.items || [], FEED_LIMIT);
         setPopularPosts(popItems);
 
-        // Fetch New Posts excluding banners & Popular Posts, backfilling automatically if needed
-        const newExcludeIds = [...new Set([...bannerIds, ...popItems.map((p) => p._id)])];
+        // Fetch New Posts excluding banners & Popular Posts
         const newFeedRes = await api.articles.list({
           status: 'Published',
           page: 1,
-          limit: FEED_LIMIT,
-          excludeIds: newExcludeIds.join(','),
+          limit: FEED_LIMIT + 5,
+          excludeIds: Array.from(pageSeenIds).join(','),
         });
-        const newItems = backfillUnique(
-          newFeedRes.items || [],
-          [...(latRes.items || []), ...(popRes.items || [])],
-          FEED_LIMIT
-        );
+        const newItems = takeUnique(newFeedRes.items || [], FEED_LIMIT);
         setNewPosts(newItems);
 
-        // Build per-category blocks using admin categoryHighlights when configured
+        // Build per-category blocks excluding any article already shown on the page
         const highlightMap = new Map(
           (siteCfg?.categoryHighlights || []).map((ch) => [String(ch.categoryId), ch.articles || []])
         );
         const activeCats = Array.isArray(catsRes) ? catsRes : catsRes.items || [];
-        const blocks = await Promise.all(
-          activeCats.slice(0, 5).map(async (cat) => {
-            const customList = highlightMap.get(String(cat._id)) || [];
-            const filledCount = customList.filter(Boolean).length;
-            if (filledCount >= 4) {
-              return {
-                category: cat,
-                lead: customList[0] || null,
-                others: customList.slice(1, 4),
-              };
-            }
-            if (filledCount > 0) {
-              const catFillRes = await api.articles.list({
-                status: 'Published',
-                categoryId: cat._id,
-                page: 1,
-                limit: 6,
-                excludeIds: customList.filter(Boolean).map((a) => a._id).join(','),
-              });
-              const merged = fillSlots(customList, catFillRes.items || [], 4);
-              return {
-                category: cat,
-                lead: merged[0] || null,
-                others: merged.slice(1, 4),
-              };
-            }
-            const popCat = await api.articles.list({
+        const blocks = [];
+        for (const cat of activeCats.slice(0, 5)) {
+          const customList = (highlightMap.get(String(cat._id)) || []).filter(
+            (a) => a && a._id && !pageSeenIds.has(String(a._id))
+          );
+          let catArticles = takeUnique(customList, 4);
+          if (catArticles.length < 4) {
+            const needed = 4 - catArticles.length;
+            const catFillRes = await api.articles.list({
               status: 'Published',
               categoryId: cat._id,
-              sort: 'popular',
+              sort: catArticles.length === 0 ? 'popular' : undefined,
               page: 1,
-              limit: 1,
+              limit: needed + 6,
+              excludeIds: Array.from(pageSeenIds).join(','),
             });
-            const lead = (popCat.items || [])[0] || null;
-            const newCat = await api.articles.list({
-              status: 'Published',
-              categoryId: cat._id,
-              page: 1,
-              limit: 3,
-              excludeIds: lead ? lead._id : '',
-            });
-            return {
+            catArticles = [...catArticles, ...takeUnique(catFillRes.items || [], needed)];
+          }
+          if (catArticles.length > 0) {
+            blocks.push({
               category: cat,
-              lead,
-              others: newCat.items || [],
-            };
-          })
-        );
-        setCategoryBlocks(blocks.filter((b) => b.lead || b.others.length > 0));
+              lead: catArticles[0] || null,
+              others: catArticles.slice(1, 4),
+            });
+          }
+        }
+        setCategoryBlocks(blocks);
       })
       .catch(() => { })
       .finally(() => setLoadingBanners(false));
@@ -602,9 +582,11 @@ export default function PublicHomePage() {
                                   }
                                   className="px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
                                 >
-                                  {votingPollId === activeSlide.pollId._id
-                                    ? 'Submitting…'
-                                    : 'Submit Vote'}
+                                  {votingPollId === activeSlide.pollId._id ? (
+                                    <BusyLabel>Submitting…</BusyLabel>
+                                  ) : (
+                                    'Submit Vote'
+                                  )}
                                 </button>
                               </div>
                             </form>

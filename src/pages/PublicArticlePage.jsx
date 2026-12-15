@@ -22,6 +22,7 @@ import {
   ChevronRight,
   Play,
 } from 'lucide-react';
+import BusyLabel from '../components/BusyLabel';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import ShareEmbedModal from '../components/ShareEmbedModal';
@@ -568,11 +569,13 @@ export default function PublicArticlePage() {
                         disabled={voting || !selectedOptionId}
                         className="px-6 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50 disabled:shadow-none"
                       >
-                        {voting
-                          ? 'Saving…'
-                          : editingVote
-                          ? 'Save Updated Vote'
-                          : 'Submit Vote'}
+                        {voting ? (
+                          <BusyLabel>Saving…</BusyLabel>
+                        ) : editingVote ? (
+                          'Save Updated Vote'
+                        ) : (
+                          'Submit Vote'
+                        )}
                       </button>
                       {editingVote && (
                         <button
@@ -890,8 +893,14 @@ export default function PublicArticlePage() {
                 disabled={postingComment || !commentText.trim()}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors disabled:opacity-50"
               >
-                <Send className="w-3.5 h-3.5" />
-                {postingComment ? 'Posting…' : user ? 'Post Comment' : 'Sign In & Post'}
+                {postingComment ? (
+                  <BusyLabel>Posting…</BusyLabel>
+                ) : (
+                  <>
+                    <Send className="w-3.5 h-3.5" />
+                    {user ? 'Post Comment' : 'Sign In & Post'}
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -1046,7 +1055,7 @@ export default function PublicArticlePage() {
                   disabled={reporting || !reportReason.trim()}
                   className="px-4 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark disabled:opacity-50"
                 >
-                  {reporting ? 'Submitting…' : 'Submit Report'}
+                  {reporting ? <BusyLabel>Submitting…</BusyLabel> : 'Submit Report'}
                 </button>
               </div>
             </form>

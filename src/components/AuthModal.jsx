@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from './AuthContext';
 import CustomSelect from './CustomSelect';
 import ModalPortal from './ModalPortal';
+import BusyLabel from './BusyLabel';
 
 const STATE_OPTIONS = [
   { value: '', label: 'Select State' },
@@ -47,7 +48,9 @@ export default function AuthModal() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
+  const [city, setCity] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -73,7 +76,9 @@ export default function AuthModal() {
           try {
             const res = await api.auth.google({
               credential: response.credential,
+              country,
               location,
+              city,
               ageGroup,
               consentGiven: true,
             });
@@ -131,7 +136,9 @@ export default function AuthModal() {
           email: email.trim(),
           password,
           ageGroup,
+          country,
           location,
+          city,
           consentGiven: true,
         });
         setOtpStep(true);
@@ -266,7 +273,9 @@ export default function AuthModal() {
                           email: email.trim(),
                           password,
                           ageGroup,
+                          country,
                           location,
+                          city,
                           consentGiven: true,
                         });
                         setDemoOtp(res.demoOtp || '');
@@ -278,7 +287,7 @@ export default function AuthModal() {
                     }}
                     className="text-brand font-semibold hover:underline disabled:opacity-50"
                   >
-                    Resend code
+                    {submitting ? <BusyLabel>Sending…</BusyLabel> : 'Resend code'}
                   </button>
                 </div>
                 <button
@@ -286,7 +295,7 @@ export default function AuthModal() {
                   disabled={submitting || !otpCode.trim()}
                   className="w-full py-2.5 rounded-lg bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
                 >
-                  {submitting ? 'Verifying…' : 'Verify & Create Account'}
+                  {submitting ? <BusyLabel>Verifying…</BusyLabel> : 'Verify & Create Account'}
                 </button>
               </>
             ) : (
@@ -331,28 +340,55 @@ export default function AuthModal() {
             </div>
 
             {tab === 'signup' && (
-              <div className="grid grid-cols-2 gap-2.5">
-                <CustomSelect
-                  value={ageGroup}
-                  onChange={setAgeGroup}
-                  size="xs"
-                  ariaLabel="Age group"
-                  options={[
-                    { value: '', label: 'Age group' },
-                    { value: '18-24', label: '18–24' },
-                    { value: '25-34', label: '25–34' },
-                    { value: '35-44', label: '35–44' },
-                    { value: '45-54', label: '45–54' },
-                    { value: '55+', label: '55+' },
-                  ]}
-                />
-                <CustomSelect
-                  value={location}
-                  onChange={setLocation}
-                  size="xs"
-                  ariaLabel="State"
-                  options={STATE_OPTIONS}
-                />
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <CustomSelect
+                    value={ageGroup}
+                    onChange={setAgeGroup}
+                    size="xs"
+                    ariaLabel="Age group"
+                    options={[
+                      { value: '', label: 'Age group' },
+                      { value: '18-24', label: '18–24' },
+                      { value: '25-34', label: '25–34' },
+                      { value: '35-44', label: '35–44' },
+                      { value: '45-54', label: '45–54' },
+                      { value: '55+', label: '55+' },
+                    ]}
+                  />
+                  <CustomSelect
+                    value={country}
+                    onChange={setCountry}
+                    size="xs"
+                    ariaLabel="Country"
+                    options={[
+                      { value: 'India', label: 'India' },
+                      { value: 'United States', label: 'United States' },
+                      { value: 'United Kingdom', label: 'United Kingdom' },
+                      { value: 'Canada', label: 'Canada' },
+                      { value: 'Australia', label: 'Australia' },
+                      { value: 'United Arab Emirates', label: 'UAE' },
+                      { value: 'Singapore', label: 'Singapore' },
+                      { value: 'Other', label: 'Other Country' },
+                    ]}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <CustomSelect
+                    value={location}
+                    onChange={setLocation}
+                    size="xs"
+                    ariaLabel="State"
+                    options={STATE_OPTIONS}
+                  />
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="City"
+                    className="px-3 py-2 rounded-lg border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
               </div>
             )}
 
@@ -361,7 +397,13 @@ export default function AuthModal() {
               disabled={submitting}
               className="w-full py-2.5 rounded-lg bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50"
             >
-              {submitting ? 'Please wait…' : tab === 'login' ? 'Sign In' : 'Continue & Verify Email'}
+              {submitting ? (
+                <BusyLabel>Please wait…</BusyLabel>
+              ) : tab === 'login' ? (
+                'Sign In'
+              ) : (
+                'Continue & Verify Email'
+              )}
             </button>
               </>
             )}

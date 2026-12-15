@@ -32,6 +32,7 @@ import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Pagination from '../components/Pagination';
+import BusyLabel from '../components/BusyLabel';
 
 const MODAL_LIMIT = 6;
 
@@ -180,7 +181,7 @@ function LinkArticlesModal({ category, onClose }) {
         }`}
       >
         {linking === article._id ? (
-          '…'
+          <BusyLabel>{action === 'link' ? 'Linking…' : 'Updating…'}</BusyLabel>
         ) : action === 'link' ? (
           <>
             <Link2 className="w-3.5 h-3.5" /> Link
@@ -710,8 +711,14 @@ export default function CategoriesPage() {
                   disabled={saving}
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold disabled:opacity-60"
                 >
-                  <Check className="w-4 h-4" />
-                  {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Category'}
+                  {saving ? (
+                    <BusyLabel>Saving...</BusyLabel>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" />
+                      {editing ? 'Save Changes' : 'Create Category'}
+                    </>
+                  )}
                 </button>
               </div>
             </form>

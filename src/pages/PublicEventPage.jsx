@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import BusyLabel from '../components/BusyLabel';
 import PublicLayout from '../components/PublicLayout';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -154,7 +155,7 @@ function EventPollCard({ initialPoll, onVoted }) {
               disabled={voting || !selectedId}
               className="w-full py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-45 disabled:shadow-none"
             >
-              {voting ? 'Submitting…' : 'Submit Vote'}
+              {voting ? <BusyLabel>Submitting…</BusyLabel> : 'Submit Vote'}
             </button>
           </form>
         ) : poll.resultsHidden ? (

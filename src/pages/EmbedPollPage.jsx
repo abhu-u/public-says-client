@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import BrandLogo from '../components/BrandLogo';
+import BusyLabel from '../components/BusyLabel';
 
 export default function EmbedPollPage() {
   const { id } = useParams();
@@ -125,7 +126,7 @@ export default function EmbedPollPage() {
               disabled={voting || !selectedOptionId}
               className="w-full py-2 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
             >
-              {voting ? 'Saving…' : 'Vote'}
+              {voting ? <BusyLabel>Saving…</BusyLabel> : 'Vote'}
             </button>
           </form>
         )}

@@ -26,6 +26,7 @@ import CustomSelect from '../components/CustomSelect';
 import DateTimePicker from '../components/DateTimePicker';
 import ModalPortal from '../components/ModalPortal';
 import { MARKER_COLOR_OPTIONS, getMarkerColorHex } from '../utils/markerColors';
+import BusyLabel from '../components/BusyLabel';
 
 const PER_CATEGORY_LIMIT = 10;
 
@@ -331,8 +332,14 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
               ) : (
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-dashed border-border hover:border-brand bg-surface cursor-pointer text-xs font-semibold text-ink shrink-0">
-                    <Upload className="w-4 h-4 text-brand" />
-                    {uploadingImage ? 'Uploading…' : 'Upload Image'}
+                    {uploadingImage ? (
+                      <BusyLabel>Uploading…</BusyLabel>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4 text-brand" />
+                        Upload Image
+                      </>
+                    )}
                     <input
                       type="file"
                       accept="image/*"
@@ -565,8 +572,14 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
                 disabled={saving}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
               >
-                <Check className="w-4 h-4" />
-                {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Event'}
+                {saving ? (
+                  <BusyLabel>Saving…</BusyLabel>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    {editing ? 'Save Changes' : 'Create Event'}
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -1319,8 +1332,14 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                 disabled={saving}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
               >
-                <Check className="w-4 h-4" />
-                {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Marker'}
+                {saving ? (
+                  <BusyLabel>Saving…</BusyLabel>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    {editing ? 'Save Changes' : 'Add Marker'}
+                  </>
+                )}
               </button>
             </div>
           </form>

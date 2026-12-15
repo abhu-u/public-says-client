@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldCheck, Lock, Mail, Eye, EyeOff, ArrowLeft, Terminal, KeyRound } from 'lucide-react';
+import BusyLabel from '../components/BusyLabel';
 import BrandLogo from '../components/BrandLogo';
 import { api } from '../api/client';
 import { useAdminAuth } from '../components/AdminAuthContext';
@@ -262,11 +263,13 @@ export default function SuperAdminLoginPage() {
                 disabled={submitting || !email.trim() || !password}
                 className="w-full py-2.5 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50"
               >
-                {submitting
-                  ? 'Authenticating…'
-                  : showWebSetup
-                    ? 'Create Initial Super Admin'
-                    : 'Sign In to Super Admin Console'}
+                {submitting ? (
+                  <BusyLabel>Authenticating…</BusyLabel>
+                ) : showWebSetup ? (
+                  'Create Initial Super Admin'
+                ) : (
+                  'Sign In to Super Admin Console'
+                )}
               </button>
             </form>
           </div>

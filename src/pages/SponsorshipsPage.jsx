@@ -12,6 +12,7 @@ import {
   FolderKanban,
   Calendar,
 } from 'lucide-react';
+import BusyLabel from '../components/BusyLabel';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import Pagination from '../components/Pagination';
@@ -347,8 +348,14 @@ function HomepagePlacementsSection({ categories }) {
               : 'bg-surface text-caption border border-border cursor-not-allowed opacity-70'
           }`}
         >
-          <Save className="w-4 h-4" />
-          {saving ? 'Saving…' : 'Save Placements'}
+          {saving ? (
+            <BusyLabel>Saving…</BusyLabel>
+          ) : (
+            <>
+              <Save className="w-4 h-4" />
+              Save Placements
+            </>
+          )}
         </button>
       </div>
 

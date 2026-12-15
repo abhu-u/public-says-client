@@ -21,6 +21,7 @@ import {
   Lock,
   Info,
 } from 'lucide-react';
+import BusyLabel from '../components/BusyLabel';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
 import VotingTimelineChart from '../components/VotingTimelineChart';
@@ -949,7 +950,7 @@ export default function ProfilePage() {
                 disabled={saving}
                 className="px-5 py-2.5 rounded-md bg-brand text-white text-sm font-semibold hover:bg-brand-dark disabled:opacity-50"
               >
-                {saving ? 'Saving…' : 'Save Settings'}
+                {saving ? <BusyLabel>Saving…</BusyLabel> : 'Save Settings'}
               </button>
             </form>
 
