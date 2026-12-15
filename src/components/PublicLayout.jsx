@@ -100,23 +100,14 @@ export default function PublicLayout({ children }) {
                   <span className="hidden sm:inline">{user.name}</span>
                 </Link>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-[0_6px_16px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
-                  >
-                    <LogIn className="w-3.5 h-3.5" />
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/signup"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="hidden sm:inline-flex items-center px-3 py-1.5 sm:py-2 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
-                  >
-                    Sign Up
-                  </Link>
-                </div>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-[0_6px_16px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Sign In
+                </Link>
               )}
 
               <Link
@@ -255,21 +246,14 @@ export default function PublicLayout({ children }) {
               </div>
 
               {!user && (
-                <div className="sm:hidden grid grid-cols-2 gap-2 pt-1 border-t border-border/70">
+                <div className="sm:hidden pt-1 border-t border-border/70">
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold"
+                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     Sign In
-                  </Link>
-                  <Link
-                    to="/signup"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center py-2.5 rounded-xl bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold"
-                  >
-                    Create Account
                   </Link>
                 </div>
               )}
