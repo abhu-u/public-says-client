@@ -362,7 +362,7 @@ export default function AnalyticsPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 isActive
-                  ? 'bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_6px_16px_-6px_rgba(255,90,0,0.45)]'
+                  ? 'bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_6px_16px_-6px_rgba(255,47,117,0.45)]'
                   : 'text-muted hover:text-ink hover:bg-surface'
               }`}
             >
@@ -578,7 +578,7 @@ export default function AnalyticsPage() {
                 </p>
               </div>
 
-              <div className="bg-white border border-brand-border rounded-2xl p-5 space-y-2 bg-gradient-to-br from-white to-[#FFF7F2]">
+              <div className="bg-white border border-brand-border rounded-2xl p-5 space-y-2 bg-gradient-to-br from-white to-[#FFF0F5]">
                 <div className="flex items-center justify-between text-xs font-semibold text-brand-dark uppercase tracking-wider">
                   <span>Voting Pulse</span>
                   <Flame className="w-4 h-4 text-brand" />
@@ -833,7 +833,7 @@ export default function AnalyticsPage() {
                 {totals.activePolls ?? 0} active · {totals.closedPolls ?? 0} closed
               </p>
             </div>
-            <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF7F2]">
+            <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
               <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
                 Votes (Filtered)
               </p>

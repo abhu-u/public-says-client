@@ -51,7 +51,7 @@ export default function ArticlesPage() {
         setCategories(cats);
         setTags(tgs);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const effectiveLimit = search.trim() ? 100 : LIMIT;
@@ -127,7 +127,7 @@ export default function ArticlesPage() {
 
         <Link
           to="/admin/articles/new"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
         >
           <Plus className="w-4 h-4" />
           Create Article
@@ -199,11 +199,10 @@ export default function ArticlesPage() {
                 key={opt.label}
                 type="button"
                 onClick={() => setHasPoll(opt.value)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                  hasPoll === opt.value
-                    ? 'bg-brand text-white'
-                    : 'bg-white border border-border text-muted hover:text-ink'
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${hasPoll === opt.value
+                  ? 'bg-brand text-white'
+                  : 'bg-white border border-border text-muted hover:text-ink'
+                  }`}
               >
                 {opt.label}
               </button>
@@ -313,9 +312,8 @@ export default function ArticlesPage() {
 
                     <td className="py-4 px-4 whitespace-nowrap">
                       <span
-                        className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                          STATUS_BADGES[article.status] || STATUS_BADGES.Draft
-                        }`}
+                        className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${STATUS_BADGES[article.status] || STATUS_BADGES.Draft
+                          }`}
                       >
                         {article.status}
                       </span>

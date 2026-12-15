@@ -98,9 +98,9 @@ export default function PublicHomePage() {
         const topPop = fillSlots(configuredHero, popRes.items || [], heroLimit);
         const heroIdSet = new Set(topPop.map((a) => a._id));
         const rhsFallback = [...(latRes.items || []), ...(popRes.items || [])];
-        const initialRhs = fillSlots(configuredRhs, rhsFallback, 4, heroIdSet);
-        // If total articles are scarce, backfill RHS up to 4 from available articles so it never looks empty
-        const topLat = backfillUnique(initialRhs, rhsFallback, 4);
+        const initialRhs = fillSlots(configuredRhs, rhsFallback, 3, heroIdSet);
+        // If total articles are scarce, backfill RHS up to 3 from available articles so it never looks empty
+        const topLat = backfillUnique(initialRhs, rhsFallback, 3);
 
         setMainBanner(topPop);
         setSideBanner(topLat);
@@ -282,28 +282,28 @@ export default function PublicHomePage() {
       <div className="space-y-9">
         <SponsoredSpotlight placement="Homepage" />
 
-        {/* ─── HERO ROW: Main Banner (LHS) + Side Banner · 4 latest (RHS) ─── */}
-        <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* ─── HERO ROW: Expanded Main Banner (LHS) + Editorial Side Banner · 3 latest (RHS) ─── */}
+        <section className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_336px] gap-4 items-stretch">
           <HomeHeroOuterVectors />
           {/* Left: Main banner */}
-          <div className="lg:col-span-8 flex flex-col relative z-10">
+          <div className="flex flex-col relative z-10 min-w-0">
             {/* Soft ambient glow behind hero card */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/15 via-[#FD4040]/10 to-[#FF2F75]/15 blur-xl opacity-80"
+              className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/15 via-[#FD4040]/10 to-[#FF5A00]/15 blur-xl opacity-80"
             />
             <div
               onMouseEnter={() => setIsHoveringHero(true)}
               onMouseLeave={() => setIsHoveringHero(false)}
-              className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF5EE]/95 via-white/95 to-[#FFF0F6]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-4 sm:p-6 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,90,0,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[476px]"
+              className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF0F5]/95 via-white/95 to-[#FFF5F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-3.5 sm:p-5 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,47,117,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[500px] lg:h-[520px] xl:h-[540px]"
             >
               {/* Voice wave & silk ribbon SVG vector shapes */}
               <HomeHeroCardVectors />
               {loadingBanners ? (
-                <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-center h-full animate-pulse">
-                  <div className="space-y-3">
-                    <div className="w-full aspect-[4/3] rounded-2xl bg-[#E4E8F2]/80" />
-                    <div className="flex items-center justify-between px-1">
+                <div className="grid grid-cols-1 md:grid-cols-[1.32fr_1fr] xl:grid-cols-[1.5fr_1fr] gap-4 sm:gap-5 items-stretch h-full animate-pulse">
+                  <div className="flex flex-col gap-2.5 h-full min-h-0">
+                    <div className="w-full aspect-[4/3] md:aspect-auto md:flex-1 min-h-0 rounded-2xl bg-[#E4E8F2]/80" />
+                    <div className="flex items-center justify-between px-1 shrink-0">
                       <div className="h-3 w-24 rounded bg-[#E4E8F2]/60" />
                       <div className="h-2 w-16 rounded-full bg-[#E4E8F2]/60" />
                     </div>
@@ -316,11 +316,11 @@ export default function PublicHomePage() {
                         <div className="h-6 w-4/5 rounded bg-[#E4E8F2]/80" />
                       </div>
                       <div className="space-y-2 pt-1">
-                        <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
-                        <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
-                        <div className="h-10 w-full rounded-xl bg-[#E4E8F2]/60" />
+                        <div className="h-11 w-full rounded-xl bg-[#E4E8F2]/60" />
+                        <div className="h-11 w-full rounded-xl bg-[#E4E8F2]/60" />
+                        <div className="h-11 w-full rounded-xl bg-[#E4E8F2]/60" />
                       </div>
-                      <div className="h-9 w-32 rounded-full bg-[#E4E8F2]/80" />
+                      <div className="h-10 w-32 rounded-full bg-[#E4E8F2]/80" />
                     </div>
                     <div className="flex items-center justify-between pt-3 border-t border-border/60">
                       <div className="h-5 w-24 rounded-full bg-[#E4E8F2]/60" />
@@ -336,13 +336,13 @@ export default function PublicHomePage() {
                   No published articles yet.
                 </div>
               ) : (
-                <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-stretch flex-1 min-h-0">
-                  {/* Left: Clean Landscape Image + Subtle Meta Strip */}
-                  <div className="flex flex-col justify-center gap-3">
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.32fr_1fr] xl:grid-cols-[1.5fr_1fr] gap-4 sm:gap-5 items-stretch flex-1 min-h-0">
+                  {/* Left: Large Edge-Filling Landscape Image + Subtle Meta Strip */}
+                  <div className="flex flex-col gap-2.5 h-full min-h-0">
                     <Link
                       key={activeSlide._id}
                       to={`/article/${activeSlide.slug}`}
-                      className="relative group/hero-img block w-full aspect-[4/3] rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/60 shadow-sm animate-slide-fade"
+                      className="relative group/hero-img block w-full aspect-[4/3] md:aspect-auto md:flex-1 min-h-0 rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/60 shadow-sm animate-slide-fade"
                     >
                       {activeSlide.featuredImage ? (
                         <img
@@ -367,7 +367,7 @@ export default function PublicHomePage() {
                     </Link>
 
                     {/* Clean meta & slide dots underneath image */}
-                    <div className="flex items-center justify-between gap-2 px-1">
+                    <div className="flex items-center justify-between gap-2 px-1 shrink-0">
                       <span className="text-xs font-medium text-caption">
                         {new Date(activeSlide.createdAt).toLocaleDateString(undefined, {
                           month: 'short',
@@ -401,8 +401,8 @@ export default function PublicHomePage() {
 
                   {/* Right: Headline, Interactive Poll & Pinned Actions */}
                   <div className="relative z-10 flex flex-col justify-between gap-3 py-0.5 min-h-[330px] md:min-h-0">
-                    <div className="flex items-center justify-between gap-2 min-h-[26px] shrink-0">
-                      <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand">
+                    <div className="flex items-center justify-between gap-1.5 min-h-[26px] shrink-0">
+                      <span className="inline-flex items-center gap-1.5 text-[10.5px] xl:text-[11px] font-semibold uppercase tracking-[0.07em] text-brand whitespace-nowrap">
                         {activeSlide.pollId?.options?.length > 0 ? (
                           <>
                             <span className="w-2 h-2 rounded-full bg-brand ring-4 ring-brand/15 shrink-0" />
@@ -420,14 +420,14 @@ export default function PublicHomePage() {
                         <button
                           type="button"
                           onClick={() => setInsightsSlide(activeSlide)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-brand-dark border border-brand-border hover:bg-brand hover:border-brand hover:text-white text-[11px] font-semibold transition-colors shrink-0"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-brand-dark border border-brand-border hover:bg-brand hover:border-brand hover:text-white text-[10.5px] xl:text-[11px] font-semibold transition-colors shrink-0"
                         >
                           <TrendingUp className="w-3 h-3" />
                           Insights
                         </button>
                       ) : (
                         pollAllowsInsights && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/80 border border-brand-border/80 text-caption text-[11px] font-medium shrink-0">
+                          <span className="inline-flex items-center gap-1 px-2 xl:px-2.5 py-1 rounded-full bg-white/80 border border-brand-border/80 text-caption text-[10.5px] xl:text-[11px] font-medium shrink-0 whitespace-nowrap">
                             <TrendingUp className="w-3 h-3 text-brand" />
                             Insights after vote
                           </span>
@@ -439,14 +439,14 @@ export default function PublicHomePage() {
                       key={activeSlide._id}
                       className="flex-1 flex flex-col min-h-0 overflow-y-auto animate-slide-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                      <div className="my-auto space-y-3.5 py-1">
+                      <div className="my-auto space-y-4 py-1">
 
                       <Link
                         to={`/article/${activeSlide.slug}`}
                         title={activeSlide.pollId?.question || activeSlide.title}
                         className="block group"
                       >
-                        <h1 className="font-display font-bold text-lg sm:text-[21px] text-ink group-hover:text-brand transition-colors leading-[1.28] tracking-[-0.01em] line-clamp-3">
+                        <h1 className="font-display font-bold text-lg sm:text-[21px] xl:text-[23px] text-ink group-hover:text-brand transition-colors leading-[1.24] tracking-[-0.01em] line-clamp-3">
                           {activeSlide.pollId?.question || activeSlide.title}
                         </h1>
                       </Link>
@@ -454,13 +454,13 @@ export default function PublicHomePage() {
                       {!activeSlide.pollId?.options?.length && (
                         <div className="space-y-4 pt-1">
                           {activeSlide.excerpt && (
-                            <p className="text-sm text-muted leading-relaxed line-clamp-3">
+                            <p className="text-sm xl:text-[15px] text-muted leading-relaxed line-clamp-4">
                               {activeSlide.excerpt}
                             </p>
                           )}
                           <Link
                             to={`/article/${activeSlide.slug}`}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
                           >
                             Read Full Story <ArrowRight className="w-4 h-4" />
                           </Link>
@@ -476,7 +476,7 @@ export default function PublicHomePage() {
                           if (votedOptionId) {
                             const showPct = activeSlide.pollId.chartsVisible;
                             return (
-                              <div className="space-y-2 pt-0.5">
+                              <div className="space-y-2.5 pt-0.5">
                                 {activeSlide.pollId.options.slice(0, 4).map((opt, idx) => {
                                   const color = getPollOptionColor(idx);
                                   const pct = opt.percentage ?? 0;
@@ -489,7 +489,7 @@ export default function PublicHomePage() {
                                   return (
                                     <div
                                       key={opt._id || idx}
-                                      className={`space-y-1.5 rounded-xl px-3 py-2 border transition-colors ${isCorrect
+                                      className={`space-y-1.5 rounded-xl px-3.5 py-2.5 border transition-colors ${isCorrect
                                         ? 'bg-white/95 border-brand shadow-sm'
                                         : isUserChoice
                                           ? 'bg-white/90 border-brand-border shadow-sm'
@@ -556,17 +556,17 @@ export default function PublicHomePage() {
                           return (
                             <form
                               onSubmit={(e) => handleBannerVoteSubmit(e, activeSlide.pollId._id)}
-                              className="space-y-3 pt-0.5"
+                              className="space-y-3.5 pt-0.5"
                             >
-                              <div className="space-y-1.5">
+                              <div className="space-y-2">
                                 {activeSlide.pollId.options.slice(0, 4).map((opt) => {
                                   const isChecked =
                                     selectedOptions[activeSlide.pollId._id] === String(opt._id);
                                   return (
                                     <label
                                       key={opt._id}
-                                      className={`group/opt flex items-center gap-3 px-3.5 py-2 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${isChecked
-                                        ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                                      className={`group/opt flex items-center gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${isChecked
+                                        ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
                                         : 'bg-white/90 border-brand-border/70 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_16px_-10px_rgba(0,26,77,0.14)]'
                                         }`}
                                     >
@@ -606,7 +606,7 @@ export default function PublicHomePage() {
                                     votingPollId === activeSlide.pollId._id ||
                                     !selectedOptions[activeSlide.pollId._id]
                                   }
-                                  className="px-5 py-2 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
+                                  className="px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
                                 >
                                   {votingPollId === activeSlide.pollId._id
                                     ? 'Submitting…'
@@ -661,79 +661,171 @@ export default function PublicHomePage() {
             </div>
           </div>
 
-          {/* Right: Side banner · 4 latest */}
-          <div className="lg:col-span-4 flex flex-col relative z-10">
-            <div className="flex items-center justify-between px-1 mb-2.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
+          {/* Right: Editorial Side banner · 1 Lead + 2 Compact (3 latest) */}
+          <div className="flex flex-col relative z-10 min-w-0">
+            <div className="flex items-center justify-between px-1 mb-2.5 shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand" />
                 Latest Stories
               </span>
               <span className="text-[11px] font-medium text-caption">Quick Reads</span>
             </div>
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-4 gap-3">
-              {loadingBanners ? (
-                Array.from({ length: 4 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-white/90 border border-border/80 animate-pulse"
-                  >
-                    <div className="w-24 aspect-[4/3] rounded-xl bg-[#E4E8F2]/80 shrink-0" />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="h-3 w-20 rounded bg-[#E4E8F2]/60" />
-                      <div className="h-3.5 w-full rounded bg-[#E4E8F2]/80" />
-                      <div className="h-3.5 w-4/5 rounded bg-[#E4E8F2]/80" />
-                    </div>
+
+            {loadingBanners ? (
+              <div className="flex-1 flex flex-col gap-2.5 animate-pulse">
+                <div className="rounded-2xl bg-white/95 border border-border/80 overflow-hidden shrink-0">
+                  <div className="w-full h-[180px] sm:h-[200px] lg:h-[154px] xl:h-[168px] bg-[#E4E8F2]/80" />
+                  <div className="p-3 space-y-2">
+                    <div className="h-4 w-full rounded bg-[#E4E8F2]/80" />
+                    <div className="h-4 w-3/4 rounded bg-[#E4E8F2]/80" />
+                    <div className="h-3 w-1/2 rounded bg-[#E4E8F2]/60 pt-0.5" />
                   </div>
-                ))
-              ) : sideBanner.length === 0 ? (
-                <div className="p-5 rounded-2xl bg-white/80 border border-border text-xs text-caption flex items-center justify-center">
-                  No recent stories yet.
                 </div>
-              ) : (
-                sideBanner.slice(0, 4).map((art) => (
-                  <Link
-                    key={art._id}
-                    to={`/article/${art.slug}`}
-                    className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-border/90 hover:bg-gradient-to-r hover:from-white hover:to-brand-wash/60 hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_10px_24px_-12px_rgba(255,90,0,0.2)] transition-all duration-200 group min-w-0"
-                  >
-                    <div className="w-24 aspect-[4/3] rounded-xl overflow-hidden bg-surface ring-1 ring-ink/5 shrink-0 flex items-center justify-center">
-                      {art.featuredImage ? (
-                        <img
-                          src={art.featuredImage}
-                          alt={getCardDisplayTitle(art)}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                        />
-                      ) : (
-                        <ImageIcon className="w-4 h-4 text-brand-light" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-brand truncate">
-                          {art.categoryId?.name || 'Story'}
-                          <span className="text-caption font-normal">
-                            {' '}
-                            ·{' '}
-                            {new Date(art.createdAt).toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                            })}
-                          </span>
-                        </span>
-                        {art.pollId && (
-                          <BarChart3 className="w-3.5 h-3.5 text-brand shrink-0" />
-                        )}
+                <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                  {Array.from({ length: 2 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-stretch gap-3 p-2.5 rounded-2xl bg-white/95 border border-border/80"
+                    >
+                      <div className="w-[104px] sm:w-[110px] min-h-[84px] rounded-xl bg-[#E4E8F2]/80 shrink-0" />
+                      <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                        <div className="h-3 w-20 rounded bg-[#E4E8F2]/60" />
+                        <div className="space-y-1.5">
+                          <div className="h-3.5 w-full rounded bg-[#E4E8F2]/80" />
+                          <div className="h-3.5 w-4/5 rounded bg-[#E4E8F2]/80" />
+                        </div>
+                        <div className="h-2.5 w-16 rounded bg-[#E4E8F2]/60" />
                       </div>
-                      <p className="font-display text-[13.5px] font-semibold text-ink group-hover:text-brand line-clamp-2 leading-snug transition-colors">
-                        {getCardDisplayTitle(art)}
-                      </p>
                     </div>
-                  </Link>
-                ))
-              )}
-            </div>
+                  ))}
+                </div>
+              </div>
+            ) : sideBanner.length === 0 ? (
+              <div className="flex-1 rounded-2xl bg-white/90 border border-border/90 p-5 text-xs text-caption flex items-center justify-center">
+                No recent stories yet.
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col gap-2.5">
+                {(() => {
+                  const [leadStory, ...restStories] = sideBanner.slice(0, 3);
+                  return (
+                    <>
+                      {leadStory && (
+                        <Link
+                          key={leadStory._id}
+                          to={`/article/${leadStory.slug}`}
+                          className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl overflow-hidden shadow-[0_10px_28px_-16px_rgba(0,26,77,0.12)] hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_14px_30px_-14px_rgba(255,47,117,0.22)] transition-all duration-200 group flex flex-col shrink-0"
+                        >
+                          <div className="relative w-full h-[180px] sm:h-[200px] lg:h-[154px] xl:h-[168px] bg-surface overflow-hidden shrink-0">
+                            {leadStory.featuredImage ? (
+                              <img
+                                src={leadStory.featuredImage}
+                                alt={getCardDisplayTitle(leadStory)}
+                                loading="lazy"
+                                decoding="async"
+                                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash via-surface to-brand-border/40 text-brand-light">
+                                <ImageIcon className="w-6 h-6" />
+                              </div>
+                            )}
+                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-white/60 shadow-sm text-[10.5px] font-semibold text-ink">
+                              {leadStory.categoryId?.name || 'Latest'}
+                            </span>
+                            {leadStory.pollId && (
+                              <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-white/60 shadow-sm text-[10.5px] font-semibold text-brand-dark">
+                                <BarChart3 className="w-3 h-3 text-brand" />
+                                Poll
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-3 space-y-1.5">
+                            <p className="font-display text-[14.5px] font-bold text-ink group-hover:text-brand line-clamp-2 leading-snug transition-colors">
+                              {getCardDisplayTitle(leadStory)}
+                            </p>
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-caption">
+                              <span>
+                                {new Date(leadStory.createdAt).toLocaleDateString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                })}
+                                {leadStory.pollId?.chartsVisible && leadStory.pollId?.totalVotes != null
+                                  ? ` · ${leadStory.pollId.totalVotes} votes`
+                                  : leadStory.views > 0
+                                    ? ` · ${leadStory.views} views`
+                                    : ''}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
+                                {leadStory.pollId ? 'Vote' : 'Read'}
+                                <ArrowRight className="w-3 h-3" />
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      )}
+
+                      {restStories.length > 0 && (
+                        <div
+                          className={`flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 ${
+                            restStories.length === 2 ? 'lg:grid-rows-2' : ''
+                          }`}
+                        >
+                          {restStories.map((art) => (
+                            <Link
+                              key={art._id}
+                              to={`/article/${art.slug}`}
+                              className="flex items-stretch gap-3 p-2.5 rounded-2xl bg-white/95 backdrop-blur-sm border border-border/90 shadow-[0_8px_22px_-16px_rgba(0,26,77,0.10)] hover:bg-gradient-to-r hover:from-white hover:to-brand-wash/55 hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_12px_26px_-14px_rgba(255,47,117,0.2)] transition-all duration-200 group min-w-0"
+                            >
+                              <div className="w-[104px] sm:w-[110px] min-h-[84px] self-stretch rounded-xl overflow-hidden bg-surface ring-1 ring-ink/5 shrink-0 flex items-center justify-center">
+                                {art.featuredImage ? (
+                                  <img
+                                    src={art.featuredImage}
+                                    alt={getCardDisplayTitle(art)}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                                  />
+                                ) : (
+                                  <ImageIcon className="w-4 h-4 text-brand-light" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="text-[11px] font-semibold text-brand truncate">
+                                    {art.categoryId?.name || 'Story'}
+                                  </span>
+                                  {art.pollId && (
+                                    <BarChart3 className="w-3.5 h-3.5 text-brand shrink-0" />
+                                  )}
+                                </div>
+                                <p className="font-display text-[13px] xl:text-[13.5px] font-semibold text-ink group-hover:text-brand line-clamp-2 leading-[1.3] transition-colors">
+                                  {getCardDisplayTitle(art)}
+                                </p>
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-caption">
+                                  <span>
+                                    {new Date(art.createdAt).toLocaleDateString(undefined, {
+                                      month: 'short',
+                                      day: 'numeric',
+                                    })}
+                                    {art.pollId?.chartsVisible && art.pollId?.totalVotes != null
+                                      ? ` · ${art.pollId.totalVotes} votes`
+                                      : art.views > 0
+                                        ? ` · ${art.views} views`
+                                        : ''}
+                                  </span>
+                                  <ArrowRight className="w-3 h-3 text-brand opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                                </div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            )}
           </div>
         </section>
 
@@ -939,7 +1031,7 @@ export default function PublicHomePage() {
                 {lead && (
                   <Link
                     to={`/article/${lead.slug}`}
-                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 flex flex-col group"
+                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,47,117,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 flex flex-col group"
                   >
                     <div className="relative bg-surface aspect-[16/10] w-full overflow-hidden">
                       {lead.featuredImage ? (
@@ -983,7 +1075,7 @@ export default function PublicHomePage() {
                   <Link
                     key={art._id}
                     to={`/article/${art.slug}`}
-                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 flex flex-col group"
+                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,47,117,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 flex flex-col group"
                   >
                     <div className="relative bg-surface aspect-[16/10] w-full overflow-hidden">
                       {art.featuredImage ? (
@@ -1050,7 +1142,7 @@ export default function PublicHomePage() {
                   <Link
                     key={ev._id}
                     to={`/event/${ev.slug}`}
-                    className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.20),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
+                    className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,47,117,0.20),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
                   >
                     <div className="shrink-0 w-12 text-center rounded-xl overflow-hidden bg-white border border-brand-border/80 shadow-sm group-hover:border-brand/50 transition-colors">
                       <p className="bg-[#001A4D] text-[9px] font-bold uppercase tracking-wider text-white py-0.5">

@@ -16,10 +16,10 @@ function dayKey(d) {
 }
 
 function getTileClasses(count, isFuture) {
-  if (count >= 5) return 'bg-[#FF2F75] border-[#D91B5C]';
-  if (count >= 3) return 'bg-[#FF5A00] border-[#D94400]';
-  if (count === 2) return 'bg-[#FFA770] border-[#FF8533]';
-  if (count === 1) return 'bg-[#FFE3D1] border-[#FFC7A3]';
+  if (count >= 5) return 'bg-[#D91B5C] border-[#B01048]';
+  if (count >= 3) return 'bg-[#FF2F75] border-[#D91B5C]';
+  if (count === 2) return 'bg-[#FF85AE] border-[#FF5C93]';
+  if (count === 1) return 'bg-[#FFE0EC] border-[#FFC2D8]';
   if (isFuture) return 'bg-[#FAFBFD] border-dashed border-[#E4E8F2]';
   return 'bg-[#F3F5FA] border-[#E4E8F2]';
 }
@@ -230,10 +230,10 @@ export default function VotingTimelineChart({ opinionHistory = [] }) {
           <span className="inline-flex items-center gap-1.5">
             <span>Less</span>
             <span className="w-3 h-3 rounded-[3px] bg-[#F3F5FA] border border-[#E4E8F2] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#FFE3D1] border border-[#FFC7A3] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#FFA770] border border-[#FF8533] inline-block" />
-            <span className="w-3 h-3 rounded-[3px] bg-[#FF5A00] border border-[#D94400] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#FFE0EC] border border-[#FFC2D8] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#FF85AE] border border-[#FF5C93] inline-block" />
             <span className="w-3 h-3 rounded-[3px] bg-[#FF2F75] border border-[#D91B5C] inline-block" />
+            <span className="w-3 h-3 rounded-[3px] bg-[#D91B5C] border border-[#B01048] inline-block" />
             <span>More</span>
           </span>
         </div>

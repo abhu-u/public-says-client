@@ -27,7 +27,7 @@ export default function AdminTeamPage() {
             to="/super-admin"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#001A4D] text-white text-xs font-semibold hover:opacity-90 transition-opacity shrink-0"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#FF8533]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#FF6B9D]" />
             Open Super Admin Console
           </Link>
         )}

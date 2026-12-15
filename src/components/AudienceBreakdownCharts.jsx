@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BarChart2, PieChart, SlidersHorizontal } from 'lucide-react';
 
-const SEGMENT_PALETTE = ['#001A4D', '#FF5A00', '#10B981', '#FF2F75', '#0EA5E9', '#8B5CF6'];
+const SEGMENT_PALETTE = ['#001A4D', '#FF2F75', '#10B981', '#FD4040', '#0EA5E9', '#8B5CF6'];
 
 export const AUDIENCE_CHART_MODES = [
   { key: 'bars', label: 'Stacked Bars', icon: SlidersHorizontal },
@@ -135,7 +135,7 @@ function StackedBarCards({ items, dimensionLabel, optionColorMap }) {
                   className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full"
                   style={{
                     width: `${Math.max(b.pct, 3)}%`,
-                    backgroundColor: optionColorMap.get(b.optionId) || '#FF5A00',
+                    backgroundColor: optionColorMap.get(b.optionId) || '#FF2F75',
                   }}
                 />
               ))}
@@ -237,7 +237,7 @@ function CohortColumnChart({ items, options, optionColorMap }) {
                     width={Math.max(groupW - 6, 10)}
                     height={innerH + 8}
                     rx="8"
-                    fill="#FF5A00"
+                    fill="#FF2F75"
                     opacity={isHovered ? 0.06 : 0}
                   />
 
@@ -247,7 +247,7 @@ function CohortColumnChart({ items, options, optionColorMap }) {
                     const barH = pct > 0 ? Math.max(4, (pct / 100) * innerH) : 2;
                     const x = startX + oIdx * (barW + barGap);
                     const y = padT + innerH - barH;
-                    const color = optionColorMap.get(opt._id) || '#FF5A00';
+                    const color = optionColorMap.get(opt._id) || '#FF2F75';
                     return (
                       <g key={`${seg.label}-${opt._id}`}>
                         <rect
@@ -415,7 +415,7 @@ function AudienceDonutRings({ items, knownTotal, dimensionLabel, optionColorMap 
             key: b.optionId,
             label: b.text,
             pct: b.pct,
-            color: optionColorMap.get(b.optionId) || '#FF5A00',
+            color: optionColorMap.get(b.optionId) || '#FF2F75',
           }));
 
           return (

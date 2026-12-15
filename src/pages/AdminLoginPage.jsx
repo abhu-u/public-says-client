@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
         <div className="relative">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-r from-[#FF5A00]/14 via-[#FD4040]/10 to-[#FF2F75]/14 blur-xl opacity-80"
+            className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-r from-[#FF2F75]/14 via-[#FD4040]/10 to-[#FF5A00]/14 blur-xl opacity-80"
           />
           <div className="relative bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16)] space-y-6">
             <div className="space-y-2">
@@ -145,7 +145,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={submitting || !email.trim() || !password}
-                className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50"
               >
                 {submitting ? 'Signing In…' : 'Sign In to Admin Studio'}
               </button>

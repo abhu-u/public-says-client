@@ -81,7 +81,7 @@ export default function SuperAdminLoginPage() {
     <div className="min-h-screen bg-[#001236] text-white flex flex-col justify-center items-center px-4 py-10 relative overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-28 -left-24 w-96 h-96 rounded-full bg-[#FF5A00]/15 blur-3xl"
+        className="pointer-events-none absolute -top-28 -left-24 w-96 h-96 rounded-full bg-[#FF2F75]/15 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -99,19 +99,19 @@ export default function SuperAdminLoginPage() {
           </Link>
           <Link
             to="/admin/login"
-            className="font-semibold text-[#FF8533] hover:text-white transition-colors"
+            className="font-semibold text-[#FF6B9D] hover:text-white transition-colors"
           >
             Admin Studio Login &rarr;
           </Link>
         </div>
 
         <div className="bg-[#001A4D] border border-white/15 rounded-2xl overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]">
-          <div className="h-1 w-full bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75]" />
+          <div className="h-1 w-full bg-gradient-to-r from-[#FF2F75] via-[#FD4040] to-[#FF5A00]" />
           <div className="p-6 sm:p-8 space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <BrandLogo withTagline darkBg compact />
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-wider text-[#FF8533]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-wider text-[#FF6B9D]">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Root Access
                 </span>
@@ -143,8 +143,8 @@ export default function SuperAdminLoginPage() {
             )}
 
             {bootstrapInfo.checked && !bootstrapInfo.hasSuperAdmin && (
-              <div className="p-3.5 rounded-lg bg-[#001236] border border-[#FF5A00]/40 space-y-2 text-xs">
-                <p className="font-semibold text-[#FF8533] flex items-center gap-1.5">
+              <div className="p-3.5 rounded-lg bg-[#001236] border border-[#FF2F75]/40 space-y-2 text-xs">
+                <p className="font-semibold text-[#FF6B9D] flex items-center gap-1.5">
                   <Terminal className="w-3.5 h-3.5" />
                   No Super Admin exists yet
                 </p>
@@ -165,7 +165,7 @@ export default function SuperAdminLoginPage() {
                       setShowWebSetup((v) => !v);
                       setError('');
                     }}
-                    className="text-[11px] font-semibold text-[#FF8533] hover:underline"
+                    className="text-[11px] font-semibold text-[#FF6B9D] hover:underline"
                   >
                     {showWebSetup ? 'Back to Sign In' : 'Use Server Setup Key instead'}
                   </button>
@@ -194,7 +194,7 @@ export default function SuperAdminLoginPage() {
                         onChange={(e) => setSetupKey(e.target.value)}
                         placeholder="SUPER_ADMIN_SETUP_KEY from .env"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5A00]"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF2F75]"
                       />
                     </div>
                   </div>
@@ -207,7 +207,7 @@ export default function SuperAdminLoginPage() {
                       value={setupName}
                       onChange={(e) => setSetupName(e.target.value)}
                       required
-                      className="w-full px-3.5 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5A00]"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF2F75]"
                     />
                   </div>
                 </>
@@ -226,7 +226,7 @@ export default function SuperAdminLoginPage() {
                     placeholder="founder@publicsays.com"
                     required
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5A00]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF2F75]"
                   />
                 </div>
               </div>
@@ -244,7 +244,7 @@ export default function SuperAdminLoginPage() {
                     placeholder="Enter password"
                     required
                     autoComplete="current-password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF5A00]"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-md bg-[#001236] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FF2F75]"
                   />
                   <button
                     type="button"
@@ -260,7 +260,7 @@ export default function SuperAdminLoginPage() {
               <button
                 type="submit"
                 disabled={submitting || !email.trim() || !password}
-                className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50"
+                className="w-full py-2.5 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50"
               >
                 {submitting
                   ? 'Authenticating…'

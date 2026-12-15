@@ -37,14 +37,14 @@ export default function CategoryLeaderboardChart({
     mode === 'views_mix'
       ? [
           { key: 'articleViews', label: 'Article Views', color: '#001A4D' },
-          { key: 'pollViews', label: 'Poll Views', color: '#FF5A00' },
-          { key: 'eventViews', label: 'Event Views', color: '#FF2F75' },
+          { key: 'pollViews', label: 'Poll Views', color: '#FF2F75' },
+          { key: 'eventViews', label: 'Event Views', color: '#FD4040' },
         ]
       : mode === 'conversion'
         ? [{ key: 'votePer100Views', label: 'Votes per 100 Article Views', color: '#10B981' }]
         : [
             { key: 'totalViews', label: 'Total Views', color: '#001A4D' },
-            { key: 'totalVotes', label: 'Poll Votes', color: '#FF5A00' },
+            { key: 'totalVotes', label: 'Poll Votes', color: '#FF2F75' },
           ];
 
   const groupW = innerW / Math.max(1, categories.length);
@@ -160,7 +160,7 @@ export default function CategoryLeaderboardChart({
                         width={Math.max(groupW - 8, 12)}
                         height={innerH + 8}
                         rx="8"
-                        fill="#FF5A00"
+                        fill="#FF2F75"
                         opacity={isSelected ? 0.1 : isHovered ? 0.06 : 0}
                       />
 
@@ -201,7 +201,7 @@ export default function CategoryLeaderboardChart({
                         x={center}
                         y={height - 22}
                         textAnchor="middle"
-                        fill={isSelected ? '#FF5A00' : '#001A4D'}
+                        fill={isSelected ? '#FF2F75' : '#001A4D'}
                         fontSize="11"
                         fontWeight="700"
                         fontFamily="DM Sans, sans-serif"

@@ -43,11 +43,11 @@ async function generateBadgeSharePng({ ach, userName }) {
   canvas.height = 520;
   const ctx = canvas.getContext('2d');
 
-  const badgeColor = ach.badgeBg || '#FF5A00';
+  const badgeColor = ach.badgeBg || '#FF2F75';
 
   // Soft branded gradient backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, 1000, 520);
-  bgGrad.addColorStop(0, '#FFF2EB');
+  bgGrad.addColorStop(0, '#FFF0F5');
   bgGrad.addColorStop(0.6, '#F7F8FC');
   bgGrad.addColorStop(1, '#FFEFF5');
   ctx.fillStyle = bgGrad;
@@ -212,8 +212,8 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // Brand Wash Background
   const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
-  bgGrad.addColorStop(0, '#FFF2EB');
-  bgGrad.addColorStop(1, '#FFEFF5');
+  bgGrad.addColorStop(0, '#FFF0F5');
+  bgGrad.addColorStop(1, '#FFF5F5');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
 
@@ -230,9 +230,9 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
   drawRoundedRect(ctx, 44, 40, 1112, 550, 28);
   ctx.clip();
   const topGrad = ctx.createLinearGradient(44, 40, 1156, 40);
-  topGrad.addColorStop(0, '#FF5A00');
+  topGrad.addColorStop(0, '#FF2F75');
   topGrad.addColorStop(0.5, '#FD4040');
-  topGrad.addColorStop(1, '#FF2F75');
+  topGrad.addColorStop(1, '#FF5A00');
   ctx.fillStyle = topGrad;
   ctx.fillRect(44, 40, 1112, 12);
   ctx.restore();
@@ -247,9 +247,9 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // Persona pill
   drawRoundedRect(ctx, 88, 134, 300, 42, 21);
-  ctx.fillStyle = '#FFF2EB';
+  ctx.fillStyle = '#FFF0F5';
   ctx.fill();
-  ctx.fillStyle = '#D94400';
+  ctx.fillStyle = '#D91B5C';
   ctx.font = 'bold 18px sans-serif';
   ctx.fillText(persona, 110, 161);
 
@@ -268,8 +268,8 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 
   // 4 Stat Tiles
   const tiles = [
-    { label: 'Polls Voted', value: String(stats.uniquePollsVoted || 0), bg: '#FFF2EB', fg: '#D94400' },
-    { label: 'Day Streak', value: `${user.streakCount || 0}d`, bg: '#FFF0F5', fg: '#D91B5C' },
+    { label: 'Polls Voted', value: String(stats.uniquePollsVoted || 0), bg: '#FFF0F5', fg: '#D91B5C' },
+    { label: 'Day Streak', value: `${user.streakCount || 0}d`, bg: '#FFF2F2', fg: '#FD4040' },
     { label: 'Majority Match', value: `${stats.consensusRate || 0}%`, bg: '#EDF2FA', fg: '#001A4D' },
     { label: 'Comments', value: String(stats.commentsPosted || 0), bg: '#F7F8FC', fg: '#001A4D' },
   ];
@@ -476,7 +476,7 @@ export default function ProfilePage() {
       title: '7-Day Streak',
       desc: 'Vote 7 days in a row',
       milestone: '7 DAYS',
-      badgeBg: '#FF5A00',
+      badgeBg: '#FF2F75',
       icon: Flame,
       current: user.streakCount || 0,
       target: 7,
@@ -487,7 +487,7 @@ export default function ProfilePage() {
       title: 'Civic Commentator',
       desc: 'Share your perspective in comments',
       milestone: 'COMMENT',
-      badgeBg: '#D94400',
+      badgeBg: '#D91B5C',
       icon: MessageSquare,
       current: stats.commentsPosted,
       target: 1,

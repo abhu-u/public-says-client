@@ -10,7 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 
-const PALETTE = ['#001A4D', '#FF5A00', '#10B981', '#FF2F75', '#0EA5E9', '#8B5CF6', '#F59E0B'];
+const PALETTE = ['#001A4D', '#FF2F75', '#10B981', '#FD4040', '#0EA5E9', '#8B5CF6', '#F59E0B'];
 
 function SimpleDonut({ items = [], total = 0, centerLabel = 'users' }) {
   const [hoverIdx, setHoverIdx] = useState(null);
@@ -275,7 +275,7 @@ export default function AudienceInsightsPanel({
           </p>
         </div>
 
-        <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF7F2]">
+        <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
           <div className="flex items-center justify-between text-xs text-brand-dark font-semibold uppercase tracking-wider">
             <span>Active Users (Filtered)</span>
             <Activity className="w-4 h-4 text-brand" />

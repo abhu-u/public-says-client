@@ -290,7 +290,7 @@ export default function AdminAccountsManager({
             className="bg-white border border-border rounded-lg p-5 space-y-4 shadow-sm"
           >
             <div className="flex items-center gap-2.5 pb-3 border-b border-border">
-              <div className="w-9 h-9 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white flex items-center justify-center shrink-0">
                 <UserPlus className="w-4 h-4" />
               </div>
               <div>
@@ -370,7 +370,7 @@ export default function AdminAccountsManager({
             <button
               type="submit"
               disabled={creating || !allChecksPass || !name.trim() || !email.trim()}
-              className="w-full py-2.5 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50 disabled:shadow-none"
+              className="w-full py-2.5 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-50 disabled:shadow-none"
             >
               {creating ? 'Creating Account…' : 'Create Admin Account'}
             </button>
@@ -558,12 +558,12 @@ export default function AdminAccountsManager({
       {resetTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 backdrop-blur-xs p-4">
           <div className="w-full max-w-md bg-white border border-border rounded-xl shadow-[0_24px_48px_-16px_rgba(0,26,77,0.28)] overflow-hidden">
-            <div className="h-1 w-full bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75]" />
+            <div className="h-1 w-full bg-gradient-to-r from-[#FF2F75] via-[#FD4040] to-[#FF5A00]" />
             <form onSubmit={handleResetAdminPassword} className="p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-md bg-[#001A4D] text-white flex items-center justify-center shrink-0">
-                    <KeyRound className="w-4 h-4 text-[#FF8533]" />
+                    <KeyRound className="w-4 h-4 text-[#FF6B9D]" />
                   </div>
                   <div>
                     <h3 className="font-display font-bold text-base text-ink">
@@ -610,7 +610,7 @@ export default function AdminAccountsManager({
                 <button
                   type="submit"
                   disabled={resettingPwd || !allResetChecksPass}
-                  className="px-4 py-2 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
+                  className="px-4 py-2 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
                 >
                   {resettingPwd ? 'Updating…' : 'Update Password'}
                 </button>

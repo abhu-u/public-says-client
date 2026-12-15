@@ -249,7 +249,7 @@ export default function PublicCategoryPage() {
           )}
           {loadingHeader ? (
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch animate-pulse">
-              <div className="lg:col-span-8 bg-gradient-to-br from-[#FFF4ED] via-[#FFF9F6] to-[#FFEFF5] border border-brand-border/90 rounded-2xl p-4 sm:p-6 md:h-[476px]">
+              <div className="lg:col-span-8 bg-gradient-to-br from-[#FFF0F5] via-[#FFF6F9] to-[#FFF2F2] border border-brand-border/90 rounded-2xl p-4 sm:p-6 md:h-[476px]">
                 <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 sm:gap-6 items-center h-full">
                   <div className="space-y-3">
                     <div className="w-full aspect-[4/3] rounded-2xl bg-[#E4E8F2]/80" />
@@ -322,9 +322,9 @@ export default function PublicCategoryPage() {
                 <div className="lg:col-span-8 flex flex-col relative z-10">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/15 via-[#FD4040]/10 to-[#FF2F75]/15 blur-xl opacity-80"
+                    className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/15 via-[#FD4040]/10 to-[#FF5A00]/15 blur-xl opacity-80"
                   />
-                  <div className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF5EE]/95 via-white/95 to-[#FFF0F6]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-4 sm:p-6 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,90,0,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[476px]">
+                  <div className="relative z-10 overflow-hidden flex-1 md:flex-none bg-gradient-to-br from-[#FFF0F5]/95 via-white/95 to-[#FFF5F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-4 sm:p-6 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,47,117,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] flex flex-col justify-between md:h-[476px]">
                     {/* Architectural facet & prism SVG vector shapes */}
                     <CategoryHeroCardVectors />
 
@@ -452,7 +452,7 @@ export default function PublicCategoryPage() {
                               )}
                               <Link
                                 to={`/article/${activeSlide.slug}`}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
                               >
                                 Read Full Story <ArrowRight className="w-4 h-4" />
                               </Link>
@@ -560,7 +560,7 @@ export default function PublicCategoryPage() {
                                         <label
                                           key={opt._id}
                                           className={`group/opt flex items-center gap-3 px-3.5 py-2 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${isChecked
-                                            ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                                            ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
                                             : 'bg-white/90 border-brand-border/70 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_16px_-10px_rgba(0,26,77,0.14)]'
                                             }`}
                                         >
@@ -600,7 +600,7 @@ export default function PublicCategoryPage() {
                                         votingPollId === activeSlide.pollId._id ||
                                         !selectedOptions[activeSlide.pollId._id]
                                       }
-                                      className="px-5 py-2 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
+                                      className="px-5 py-2 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
                                     >
                                       {votingPollId === activeSlide.pollId._id
                                         ? 'Submitting…'
@@ -775,7 +775,7 @@ export default function PublicCategoryPage() {
                 {articles.map((art) => (
                   <article
                     key={art._id}
-                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
+                    className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/45 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,47,117,0.22),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
                   >
                     <div>
                       <Link
@@ -862,7 +862,7 @@ export default function PublicCategoryPage() {
                     <Link
                       key={ev._id}
                       to={`/event/${ev.slug}`}
-                      className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,90,0,0.20),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
+                      className="bg-white/95 border border-border/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_8px_24px_-16px_rgba(0,26,77,0.10)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(255,47,117,0.20),0_8px_18px_-10px_rgba(0,26,77,0.10)] transition-all duration-200 group"
                     >
                       <div className="shrink-0 w-12 text-center rounded-xl overflow-hidden bg-white border border-brand-border/80 shadow-sm group-hover:border-brand/50 transition-colors">
                         <p className="bg-[#001A4D] text-[9px] font-bold uppercase tracking-wider text-white py-0.5">

@@ -123,7 +123,7 @@ export default function EmbedPollPage() {
             <button
               type="submit"
               disabled={voting || !selectedOptionId}
-              className="w-full py-2 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
+              className="w-full py-2 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
             >
               {voting ? 'Saving…' : 'Vote'}
             </button>

@@ -132,7 +132,7 @@ export default function ArticleDeepDivePanel({
           </p>
         </div>
 
-        <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF7F2]">
+        <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
             Active Readers
           </p>

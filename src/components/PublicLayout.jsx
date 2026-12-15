@@ -32,12 +32,17 @@ export default function PublicLayout({ children }) {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#F7F8FC] relative"
+      className="min-h-screen flex flex-col bg-[#F7F8FC] relative overflow-x-clip"
       style={{
         backgroundImage:
-          'radial-gradient(ellipse 85% 48% at 12% 0%, rgba(255, 90, 0, 0.08) 0%, transparent 60%), radial-gradient(ellipse 70% 42% at 90% 3%, rgba(255, 47, 117, 0.065) 0%, transparent 55%), radial-gradient(ellipse 65% 40% at 80% 72%, rgba(0, 26, 77, 0.04) 0%, transparent 60%), linear-gradient(180deg, #F8FAFE 0%, #FFFFFF 45%, #F7F8FC 100%)',
+          'radial-gradient(ellipse 85% 48% at 12% 0%, rgba(255, 47, 117, 0.08) 0%, transparent 60%), radial-gradient(ellipse 70% 42% at 90% 3%, rgba(253, 64, 64, 0.065) 0%, transparent 55%), radial-gradient(ellipse 60% 38% at 15% 48%, rgba(255, 47, 117, 0.055) 0%, transparent 60%), radial-gradient(ellipse 65% 40% at 85% 62%, rgba(253, 64, 64, 0.05) 0%, transparent 60%), radial-gradient(ellipse 65% 40% at 80% 82%, rgba(0, 26, 77, 0.04) 0%, transparent 60%), linear-gradient(180deg, #F8FAFE 0%, #FFFFFF 45%, #F7F8FC 100%)',
       }}
     >
+      {/* Mid/lower ambient background glares */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        <div className="absolute top-[42%] -left-24 w-[460px] h-[380px] rounded-full bg-[#FF2F75]/[0.06] blur-3xl" />
+        <div className="absolute top-[56%] -right-24 w-[480px] h-[400px] rounded-full bg-gradient-to-br from-[#FD4040]/[0.055] to-[#FF5A00]/[0.045] blur-3xl" />
+      </div>
       {/* Subtle faded architectural dot grid & beginning waves behind top viewport */}
       <div
         aria-hidden="true"
@@ -52,7 +57,7 @@ export default function PublicLayout({ children }) {
       <PageBeginningVectors />
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-border/80 shadow-[0_1px_0_rgba(0,26,77,0.04)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-5 lg:px-6">
           <div className="h-16 flex items-center justify-between gap-4">
             <Link to="/" className="shrink-0">
               <BrandLogo />
@@ -76,7 +81,7 @@ export default function PublicLayout({ children }) {
               {featuredEvent && (
                 <Link
                   to={`/event/${featuredEvent.slug}`}
-                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#FFF2EB] to-[#FFF0F5] border border-[#FF2F75]/25 text-ink text-xs font-bold whitespace-nowrap hover:border-brand/50 transition-colors ml-1"
+                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#FFF0F5] to-[#FFF5F5] border border-[#FF2F75]/30 text-ink text-xs font-bold whitespace-nowrap hover:border-brand/60 transition-colors ml-1"
                 >
                   {featuredEvent.customTitle || featuredEvent.name}
                 </Link>
@@ -87,7 +92,7 @@ export default function PublicLayout({ children }) {
               {user ? (
                 <Link
                   to="/profile"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-brand-wash text-brand-dark border border-brand-border text-xs font-semibold hover:bg-[#FF5A00] hover:bg-gradient-to-r hover:from-[#FF5A00] hover:via-[#FD4040] hover:to-[#FF2F75] hover:text-white hover:border-transparent transition-all"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-brand-wash text-brand-dark border border-brand-border text-xs font-semibold hover:bg-[#FF2F75] hover:bg-gradient-to-r hover:from-[#FF2F75] hover:to-[#FD4040] hover:text-white hover:border-transparent transition-all"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">{user.name}</span>
@@ -96,7 +101,7 @@ export default function PublicLayout({ children }) {
                 <button
                   type="button"
                   onClick={() => openAuthModal()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-xs font-semibold shadow-[0_6px_16px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-[0_6px_16px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   Sign In
@@ -144,7 +149,7 @@ export default function PublicLayout({ children }) {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-5 lg:px-6 py-7">
         {children}
       </main>
 
@@ -154,8 +159,8 @@ export default function PublicLayout({ children }) {
       {/* Footer */}
       <footer className="bg-[#001A4D] text-white mt-12 relative overflow-hidden">
         <FooterVectors />
-        <div className="relative z-10 h-1 w-full bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75]" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="relative z-10 h-1 w-full bg-gradient-to-r from-[#FF2F75] via-[#FD4040] to-[#FF5A00]" />
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-5 lg:px-6 py-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-white/10">
             <div className="md:col-span-5 space-y-3">
               <BrandLogo withTagline darkBg compact />
@@ -166,7 +171,7 @@ export default function PublicLayout({ children }) {
                 Editorial &amp; Partnerships:{' '}
                 <a
                   href="mailto:hello@publicsays.com"
-                  className="text-white/90 hover:text-[#FF8533] transition-colors font-medium"
+                  className="text-white/90 hover:text-[#FF6B9D] transition-colors font-medium"
                 >
                   hello@publicsays.com
                 </a>

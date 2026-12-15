@@ -235,7 +235,7 @@ export default function PublicArticlePage() {
   if (loading) {
     return (
       <PublicLayout>
-        <div className="max-w-6xl mx-auto space-y-8 animate-pulse">
+        <div className="max-w-7xl mx-auto space-y-8 animate-pulse">
           <div className="h-3.5 w-48 rounded bg-slate-200/80" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-8 space-y-6">
@@ -331,7 +331,7 @@ export default function PublicArticlePage() {
 
   return (
     <PublicLayout>
-      <article className="max-w-6xl mx-auto space-y-8">
+      <article className="max-w-7xl mx-auto space-y-8">
         {/* Two-Column Hero: LHS (Header + Excerpt + Hero Image + Tabs) | RHS (Reader Poll) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LHS */}
@@ -493,9 +493,9 @@ export default function PublicArticlePage() {
             <div className="lg:col-span-5 relative">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-br from-[#FF5A00]/12 via-[#FD4040]/8 to-[#FF2F75]/12 blur-lg opacity-85"
+                className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-br from-[#FF2F75]/12 via-[#FD4040]/8 to-[#FF5A00]/12 blur-lg opacity-85"
               />
-              <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,90,0,0.08)] space-y-4">
+              <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,47,117,0.08)] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand text-white text-xs font-semibold">
                   <BarChart3 className="w-3.5 h-3.5" />
@@ -532,7 +532,7 @@ export default function PublicArticlePage() {
                           key={opt._id}
                           className={`flex items-center gap-3 px-4 py-3 rounded-full border cursor-pointer transition-all ${
                             selectedOptionId === String(opt._id)
-                              ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                              ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
                               : 'bg-white border-border hover:border-brand/50 hover:-translate-y-px hover:shadow-[0_6px_14px_-10px_rgba(0,26,77,0.14)]'
                           }`}
                         >
@@ -566,7 +566,7 @@ export default function PublicArticlePage() {
                       <button
                         type="submit"
                         disabled={voting || !selectedOptionId}
-                        className="px-6 py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50 disabled:shadow-none"
+                        className="px-6 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity disabled:opacity-50 disabled:shadow-none"
                       >
                         {voting
                           ? 'Saving…'
@@ -813,24 +813,43 @@ export default function PublicArticlePage() {
           )}
         </div>
 
-        {/* Article Body (below Hero Image & Poll) */}
-        {article.content && (
-          <section
-            id="article-body"
-            className="bg-white border border-border rounded-2xl p-6 space-y-4"
-          >
-            <div
-              className="prose-article text-ink leading-relaxed text-base"
-              dangerouslySetInnerHTML={{ __html: article.content }}
-            />
-          </section>
-        )}
+        {/* Article Body & Comments with soft ambient background glares */}
+        <div className="relative space-y-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-x-12 -inset-y-8 z-0 overflow-visible">
+            <div className="absolute -top-8 -left-16 w-80 sm:w-[420px] h-72 sm:h-[340px] rounded-full bg-[#FF2F75]/[0.11] blur-3xl" />
+            <div className="absolute top-1/3 -right-16 w-80 sm:w-[440px] h-72 sm:h-[360px] rounded-full bg-gradient-to-br from-[#FD4040]/[0.10] to-[#FF5A00]/[0.08] blur-3xl" />
+            <div className="absolute -bottom-10 left-1/4 w-72 sm:w-[400px] h-64 sm:h-[300px] rounded-full bg-gradient-to-r from-[#FF2F75]/[0.08] via-[#001A4D]/[0.045] to-[#FD4040]/[0.08] blur-3xl" />
+          </div>
 
-        {/* 5.6 Comments (below poll option) */}
-        <section
-          id="article-comments"
-          className="bg-white border border-border rounded-2xl p-6 space-y-5"
-        >
+          {/* Article Body (below Hero Image & Poll) */}
+          {article.content && (
+            <div className="relative z-10">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-1 rounded-[20px] bg-gradient-to-r from-[#FF2F75]/10 via-transparent to-[#FD4040]/10 blur-lg opacity-75"
+              />
+              <section
+                id="article-body"
+                className="relative bg-white/[0.92] backdrop-blur-md border border-border/90 rounded-2xl p-6 shadow-[0_16px_40px_-22px_rgba(0,26,77,0.12),0_6px_18px_-12px_rgba(255,47,117,0.10)] space-y-4"
+              >
+                <div
+                  className="prose-article text-ink leading-relaxed text-base"
+                  dangerouslySetInnerHTML={{ __html: article.content }}
+                />
+              </section>
+            </div>
+          )}
+
+          {/* 5.6 Comments (below poll option) */}
+          <div className="relative z-10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1 rounded-[20px] bg-gradient-to-br from-[#FD4040]/10 via-transparent to-[#FF2F75]/10 blur-lg opacity-75"
+            />
+            <section
+              id="article-comments"
+              className="relative bg-white/[0.92] backdrop-blur-md border border-border/90 rounded-2xl p-6 shadow-[0_16px_40px_-22px_rgba(0,26,77,0.12),0_6px_18px_-12px_rgba(255,47,117,0.10)] space-y-5"
+            >
           <h2 className="font-display font-semibold text-xl text-ink flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-brand" />
             Comments ({comments.length})
@@ -919,7 +938,9 @@ export default function PublicArticlePage() {
               ))}
             </div>
           )}
-        </section>
+            </section>
+          </div>
+        </div>
 
         {/* Poll Analytics & Insights (only shown after user answers or poll closes) */}
         {canShowResults && !poll?.chartsHidden && (

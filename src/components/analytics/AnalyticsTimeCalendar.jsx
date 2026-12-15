@@ -192,8 +192,8 @@ export default function AnalyticsTimeCalendar({
     if (seriesMode === 'views_split') {
       return [
         { key: 'articleViews', label: 'Article Views', color: '#001A4D' },
-        { key: 'pollViews', label: 'Poll Views', color: '#FF5A00' },
-        { key: 'eventViews', label: 'Event Views', color: '#FF2F75' },
+        { key: 'pollViews', label: 'Poll Views', color: '#FF2F75' },
+        { key: 'eventViews', label: 'Event Views', color: '#FD4040' },
       ];
     }
     if (seriesMode === 'votes_split') {
@@ -205,7 +205,7 @@ export default function AnalyticsTimeCalendar({
     }
     return [
       { key: 'totalViews', label: 'Total Views', color: '#001A4D' },
-      { key: 'totalVotes', label: 'Poll Votes', color: '#FF5A00' },
+      { key: 'totalVotes', label: 'Poll Votes', color: '#FF2F75' },
     ];
   }, [seriesMode]);
 
@@ -542,7 +542,7 @@ export default function AnalyticsTimeCalendar({
                     y1={padT}
                     x2={getX(hoveredIdx)}
                     y2={padT + innerH}
-                    stroke="#FF5A00"
+                    stroke="#FF2F75"
                     strokeWidth="1"
                     strokeDasharray="2 2"
                     opacity="0.6"
@@ -738,11 +738,11 @@ export default function AnalyticsTimeCalendar({
                     score === 0
                       ? 'bg-surface/60 border-border/70'
                       : ratio >= 0.75
-                        ? 'bg-[#FFF0E6] border-[#FF8533]'
+                        ? 'bg-[#FFE0EC] border-[#FF6B9D]'
                         : ratio >= 0.45
-                          ? 'bg-[#FFF5EE] border-[#FFB68A]'
+                          ? 'bg-[#FFEDF3] border-[#FF9EC0]'
                           : ratio >= 0.2
-                            ? 'bg-[#FFF9F5] border-[#FFD6BF]'
+                            ? 'bg-[#FFF5F8] border-[#FFC2D8]'
                             : 'bg-white border-border';
                   const isSelected = activeDayDetail?.date === day.date;
                   const mainDelta =

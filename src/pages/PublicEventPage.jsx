@@ -123,7 +123,7 @@ function EventPollCard({ initialPoll, onVoted }) {
                     key={opt._id}
                     className={`group/opt flex items-center gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer transition-all ${
                       isChecked
-                        ? 'bg-[#FFF7F2] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,90,0,0.28)] ring-2 ring-brand/15'
+                        ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
                         : 'bg-white border-border/80 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_14px_-10px_rgba(0,26,77,0.14)]'
                     }`}
                   >
@@ -153,7 +153,7 @@ function EventPollCard({ initialPoll, onVoted }) {
             <button
               type="submit"
               disabled={voting || !selectedId}
-              className="w-full py-2.5 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 transition-opacity disabled:opacity-45 disabled:shadow-none"
+              className="w-full py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 transition-opacity disabled:opacity-45 disabled:shadow-none"
             >
               {voting ? 'Submitting…' : 'Submit Vote'}
             </button>
@@ -347,7 +347,7 @@ export default function PublicEventPage() {
     return (
       <PublicLayout>
         <div className="space-y-8 animate-pulse">
-          <div className="bg-gradient-to-br from-white via-[#FFF9F6] to-[#FFF0F5] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(255,90,0,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="bg-gradient-to-br from-white via-[#FFF6F9] to-[#FFF0F5] border border-brand-border/90 rounded-2xl p-5 sm:p-7 shadow-[0_14px_38px_-16px_rgba(255,47,117,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex gap-2">
                 <div className="h-5 w-24 rounded-full bg-white/80" />
@@ -438,9 +438,9 @@ export default function PublicEventPage() {
           <EventHeroOuterVectors />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/14 via-[#FD4040]/9 to-[#FF2F75]/14 blur-xl opacity-80"
+            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/14 via-[#FD4040]/9 to-[#FF5A00]/14 blur-xl opacity-80"
           />
-          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF9F6]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-5 sm:p-7 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,90,0,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
+          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF6F9]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-5 sm:p-7 shadow-[0_20px_48px_-22px_rgba(0,26,77,0.16),0_8px_20px_-12px_rgba(255,47,117,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
           {/* Spotlight & horizon vector shapes */}
           <EventHeroCardVectors />
 

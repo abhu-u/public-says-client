@@ -188,7 +188,7 @@ function HomepagePlacementsSection({ categories }) {
 
   const [heroCount, setHeroCount] = useState(5);
   const [heroArticles, setHeroArticles] = useState([]);
-  const [rhsArticles, setRhsArticles] = useState([null, null, null, null]);
+  const [rhsArticles, setRhsArticles] = useState([null, null, null]);
   const [catHighlights, setCatHighlights] = useState({});
   const [catPopular, setCatPopular] = useState({});
   const [events, setEvents] = useState([]);
@@ -216,7 +216,7 @@ function HomepagePlacementsSection({ categories }) {
     return JSON.stringify({
       heroCount: count,
       hero: hero.map((a) => a?._id || null),
-      rhs: [0, 1, 2, 3].map((i) => rhs[i]?._id || null),
+      rhs: [0, 1, 2].map((i) => rhs[i]?._id || null),
       cats: sortedCats,
       pop: sortedPop,
       highlightedEventId: eventId || '',
@@ -231,7 +231,7 @@ function HomepagePlacementsSection({ categories }) {
       .then(([cfg, evRes]) => {
         const count = cfg.heroCount || 5;
         const hero = (cfg.heroArticles || []).filter(Boolean);
-        const rhs = normalizeSlots(cfg.rhsArticles, 4);
+        const rhs = normalizeSlots(cfg.rhsArticles, 3);
         const map = {};
         for (const ch of cfg.categoryHighlights || []) {
           map[String(ch.categoryId)] = normalizeSlots(ch.articles, 4);
@@ -292,7 +292,7 @@ function HomepagePlacementsSection({ categories }) {
       await api.siteConfig.updateHomepage({
         heroCount,
         heroArticleIds: heroArticles.filter(Boolean).map((a) => a._id),
-        rhsArticleIds: [0, 1, 2, 3].map((i) => rhsArticles[i]?._id || null),
+        rhsArticleIds: [0, 1, 2].map((i) => rhsArticles[i]?._id || null),
         categoryHighlights,
         categoryPopular,
         highlightedEventId: highlightedEventId || null,
@@ -557,7 +557,7 @@ function HomepagePlacementsSection({ categories }) {
                 max: heroCount,
               })
             }
-            className="lg:col-span-8 text-left rounded-2xl bg-brand/15 hover:bg-brand/25 border border-brand/20 p-4 min-h-[168px] flex flex-col justify-between transition-colors group"
+            className="lg:col-span-9 text-left rounded-2xl bg-brand/15 hover:bg-brand/25 border border-brand/20 p-4 min-h-[168px] flex flex-col justify-between transition-colors group"
           >
             <div className="space-y-1">
               {heroArticles.length > 0 ? (
@@ -587,9 +587,9 @@ function HomepagePlacementsSection({ categories }) {
             </div>
           </button>
 
-          <div className="lg:col-span-4 flex flex-col justify-between gap-2">
+          <div className="lg:col-span-3 flex flex-col justify-between gap-2">
             <div className="space-y-2 flex-1 flex flex-col justify-between">
-              {[0, 1, 2, 3].map((slotIdx) => {
+              {[0, 1, 2].map((slotIdx) => {
                 const item = rhsArticles[slotIdx];
                 return (
                   <button
@@ -613,7 +613,7 @@ function HomepagePlacementsSection({ categories }) {
               })}
             </div>
             <p className="text-xs font-medium text-muted pt-1">
-              Side banner · {rhsArticles.filter(Boolean).length > 0 ? `${rhsArticles.filter(Boolean).length}/4 pinned` : '4 latest'}
+              Side banner · {rhsArticles.filter(Boolean).length > 0 ? `${rhsArticles.filter(Boolean).length}/3 pinned` : '3 latest'}
             </p>
           </div>
         </div>
@@ -1014,10 +1014,10 @@ function HomepagePlacementsSection({ categories }) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="font-display font-bold text-lg text-ink">
-                Right-Hand Sidebar ({rhsArticles.filter(Boolean).length}/4)
+                Right-Hand Sidebar ({rhsArticles.filter(Boolean).length}/3)
               </h3>
               <p className="text-xs text-caption mt-0.5">
-                Select up to 4 items for the homepage RHS. Leave empty for 4 latest stories.
+                Select up to 3 items for the homepage RHS. Leave empty for 3 latest stories.
               </p>
             </div>
 
@@ -1026,8 +1026,8 @@ function HomepagePlacementsSection({ categories }) {
               onClick={() =>
                 setPicker({
                   mode: 'rhs',
-                  title: 'Select 4 Right-Hand Sidebar Items',
-                  max: 4,
+                  title: 'Select 3 Right-Hand Sidebar Items',
+                  max: 3,
                 })
               }
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
@@ -1038,7 +1038,7 @@ function HomepagePlacementsSection({ categories }) {
 
           {rhsArticles.filter(Boolean).length === 0 ? (
             <p className="text-xs text-caption bg-surface border border-border rounded-md p-4 text-center">
-              Auto mode: showing 4 latest stories. Click Select to choose exact RHS items.
+              Auto mode: showing 3 latest stories. Click Select to choose exact RHS items.
             </p>
           ) : (
             <div className="divide-y divide-border border border-border rounded-md">
@@ -1200,13 +1200,13 @@ function HomepagePlacementsSection({ categories }) {
             } else if (picker.mode === 'rhs') {
               if (picker.slotIndex !== undefined) {
                 setRhsArticles((prev) => {
-                  const next = normalizeSlots(prev, 4);
+                  const next = normalizeSlots(prev, 3);
                   next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
                   return next;
                 });
                 setPicker(null);
               } else {
-                setRhsArticles((prev) => togglePositionalSlot(prev, 4, art));
+                setRhsArticles((prev) => togglePositionalSlot(prev, 3, art));
               }
             } else if (picker.mode === 'categoryPopular') {
               if (picker.slotIndex !== undefined) {

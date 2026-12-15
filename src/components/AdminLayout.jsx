@@ -126,7 +126,7 @@ export default function AdminLayout({ children }) {
     const isCompact = !isMobile && collapsed;
     return (
       <div className="flex flex-col h-full bg-[#001A4D] text-white border-r border-white/10">
-        <div className="h-1 w-full bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] shrink-0" />
+        <div className="h-1 w-full bg-gradient-to-r from-[#FF2F75] via-[#FD4040] to-[#FF5A00] shrink-0" />
         <div
           className={`border-b border-white/10 flex items-center ${
             isCompact ? 'px-2.5 py-4 justify-center flex-col gap-3' : 'px-4 py-4 justify-between gap-2'
@@ -203,7 +203,7 @@ export default function AdminLayout({ children }) {
                       <div
                         className={`w-7 h-7 rounded-sm flex items-center justify-center shrink-0 transition-all ${
                           isActive
-                            ? 'bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_4px_12px_-4px_rgba(255,90,0,0.65)]'
+                            ? 'bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_4px_12px_-4px_rgba(255,47,117,0.65)]'
                             : 'bg-white/10 text-white/70 group-hover:bg-white/15 group-hover:text-white'
                         }`}
                       >
@@ -291,7 +291,7 @@ export default function AdminLayout({ children }) {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#001A4D] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
                 title="Open Super Admin Console"
               >
-                <Shield className="w-3.5 h-3.5 text-[#FF8533]" />
+                <Shield className="w-3.5 h-3.5 text-[#FF6B9D]" />
                 <span className="hidden sm:inline">Super Admin Console</span>
               </Link>
             )}
@@ -312,7 +312,7 @@ export default function AdminLayout({ children }) {
                   onClick={() => setAccountMenuOpen((v) => !v)}
                   className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-brand-wash border border-brand-border text-xs font-semibold text-brand-dark hover:border-brand transition-colors"
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-[11px] font-bold flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-[11px] font-bold flex items-center justify-center">
                     {userInitial}
                   </span>
                   <span className="hidden sm:inline max-w-[120px] truncate">{adminUser.name}</span>
@@ -353,7 +353,7 @@ export default function AdminLayout({ children }) {
           </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-8 lg:p-10 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-5 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

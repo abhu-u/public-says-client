@@ -20,12 +20,12 @@ export function HomeHeroOuterVectors() {
       >
         <defs>
           <linearGradient id="hh-outer-tl-fill" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.18" />
             <stop offset="55%" stopColor="#FD4040" stopOpacity="0.1" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="hh-outer-tl-stroke" x1="12" y1="12" x2="156" y2="156" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.45" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.08" />
           </linearGradient>
         </defs>
@@ -49,7 +49,7 @@ export function HomeHeroOuterVectors() {
           fill="#001A4D"
           fillOpacity="0.08"
         />
-        <circle cx="52" cy="14" r="3.5" fill="#FF5A00" fillOpacity="0.36" />
+        <circle cx="52" cy="14" r="3.5" fill="#FF2F75" fillOpacity="0.36" />
       </svg>
 
       {/* Bottom-right: fluid ribbon sweep & voice equalizer micro-pills */}
@@ -61,7 +61,7 @@ export function HomeHeroOuterVectors() {
         <defs>
           <linearGradient id="hh-outer-br-fill" x1="40" y1="190" x2="195" y2="35" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#FF5A00" stopOpacity="0.03" />
+            <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.03" />
           </linearGradient>
           <linearGradient id="hh-outer-br-stroke" x1="50" y1="190" x2="196" y2="55" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.4" />
@@ -80,7 +80,7 @@ export function HomeHeroOuterVectors() {
         />
         <g transform="translate(152, 148)" fill="#001A4D" fillOpacity="0.14">
           <rect x="0" y="10" width="4" height="14" rx="2" />
-          <rect x="8" y="4" width="4" height="26" rx="2" fill="#FF5A00" fillOpacity="0.32" />
+          <rect x="8" y="4" width="4" height="26" rx="2" fill="#FF2F75" fillOpacity="0.32" />
           <rect x="16" y="12" width="4" height="12" rx="2" />
         </g>
       </svg>
@@ -92,7 +92,7 @@ export function HomeHeroCardVectors() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
       {/* Ambient soft warmth */}
-      <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-[#FF5A00]/10 blur-3xl" />
+      <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-[#FF2F75]/10 blur-3xl" />
       <div className="absolute -bottom-24 -left-16 w-60 h-60 rounded-full bg-[#FF2F75]/10 blur-3xl" />
 
       {/* Top-right: Layered flowing silk voice-waves + soft rounded pill cluster */}
@@ -103,16 +103,16 @@ export function HomeHeroCardVectors() {
       >
         <defs>
           <linearGradient id="hh-silk-back" x1="120" y1="0" x2="440" y2="230" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.11" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.11" />
             <stop offset="55%" stopColor="#FD4040" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.03" />
           </linearGradient>
           <linearGradient id="hh-silk-front" x1="190" y1="0" x2="430" y2="190" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#FF5A00" stopOpacity="0.02" />
+            <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.02" />
           </linearGradient>
           <linearGradient id="hh-silk-line" x1="110" y1="10" x2="440" y2="200" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.28" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.28" />
             <stop offset="50%" stopColor="#FD4040" stopOpacity="0.22" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.06" />
           </linearGradient>
@@ -146,12 +146,12 @@ export function HomeHeroCardVectors() {
         {/* Delicate floating acoustic bars & node */}
         <g transform="translate(362, 24)">
           <rect x="0" y="8" width="5" height="14" rx="2.5" fill="#001A4D" fillOpacity="0.1" />
-          <rect x="9" y="2" width="5" height="24" rx="2.5" fill="#FF5A00" fillOpacity="0.24" />
+          <rect x="9" y="2" width="5" height="24" rx="2.5" fill="#FF2F75" fillOpacity="0.24" />
           <rect x="18" y="6" width="5" height="18" rx="2.5" fill="#FF2F75" fillOpacity="0.2" />
           <rect x="27" y="10" width="5" height="10" rx="2.5" fill="#001A4D" fillOpacity="0.1" />
         </g>
-        <circle cx="294" cy="48" r="3.5" fill="#FF5A00" fillOpacity="0.28" />
-        <circle cx="294" cy="48" r="8" stroke="#FF5A00" strokeOpacity="0.15" strokeWidth="1" />
+        <circle cx="294" cy="48" r="3.5" fill="#FF2F75" fillOpacity="0.28" />
+        <circle cx="294" cy="48" r="8" stroke="#FF2F75" strokeOpacity="0.15" strokeWidth="1" />
       </svg>
 
       {/* Bottom-left: Sculpted speech-arc crescent + clean gradient dot matrix */}
@@ -172,7 +172,7 @@ export function HomeHeroCardVectors() {
             <rect x="0" y="40" width="180" height="140" fill="url(#hh-dot-mask-grad)" />
           </mask>
           <linearGradient id="hh-bl-curve" x1="0" y1="180" x2="210" y2="90" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.12" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.12" />
             <stop offset="65%" stopColor="#FF2F75" stopOpacity="0.06" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </linearGradient>
@@ -220,7 +220,7 @@ export function CategoryHeroOuterVectors() {
       >
         <defs>
           <radialGradient id="ch-halo-tr" cx="0.65" cy="0.35" r="0.65">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.18" />
             <stop offset="60%" stopColor="#FF2F75" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </radialGradient>
@@ -228,7 +228,7 @@ export function CategoryHeroOuterVectors() {
         <circle cx="132" cy="64" r="64" fill="url(#ch-halo-tr)" />
         <path
           d="M66 22 C112 10, 168 38, 182 96"
-          stroke="#FF5A00"
+          stroke="#FF2F75"
           strokeOpacity="0.24"
           strokeWidth="1.5"
           strokeLinecap="round"
@@ -252,7 +252,7 @@ export function CategoryHeroOuterVectors() {
         <defs>
           <linearGradient id="ch-arc-bl" x1="18" y1="155" x2="148" y2="85" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#FF5A00" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.05" />
           </linearGradient>
         </defs>
         <path
@@ -262,7 +262,7 @@ export function CategoryHeroOuterVectors() {
           strokeLinecap="round"
         />
         <circle cx="34" cy="144" r="2.5" fill="#001A4D" fillOpacity="0.16" />
-        <circle cx="136" cy="154" r="3" fill="#FF5A00" fillOpacity="0.3" />
+        <circle cx="136" cy="154" r="3" fill="#FF2F75" fillOpacity="0.3" />
       </svg>
     </div>
   );
@@ -272,7 +272,7 @@ export function CategoryHeroCardVectors() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
       {/* Ambient soft illumination */}
-      <div className="absolute -top-24 -right-20 w-64 h-64 rounded-full bg-[#FF5A00]/10 blur-3xl" />
+      <div className="absolute -top-24 -right-20 w-64 h-64 rounded-full bg-[#FF2F75]/10 blur-3xl" />
       <div className="absolute -bottom-24 -left-16 w-60 h-60 rounded-full bg-[#FF2F75]/10 blur-3xl" />
 
       {/* Top-right: Overlapping smooth crescent halos & luminous rings */}
@@ -283,16 +283,16 @@ export function CategoryHeroCardVectors() {
       >
         <defs>
           <radialGradient id="ch-orb-main" cx="0.72" cy="0.22" r="0.68">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.12" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.12" />
             <stop offset="52%" stopColor="#FD4040" stopOpacity="0.07" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="ch-orb-inner" cx="0.62" cy="0.3" r="0.58">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#FF5A00" stopOpacity="0" />
+            <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="ch-crescent-stroke" x1="160" y1="12" x2="405" y2="210" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.26" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.26" />
             <stop offset="55%" stopColor="#FD4040" stopOpacity="0.18" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.05" />
           </linearGradient>
@@ -323,7 +323,7 @@ export function CategoryHeroCardVectors() {
           strokeLinecap="round"
         />
 
-        <circle cx="238" cy="48" r="3" fill="#FF5A00" fillOpacity="0.28" />
+        <circle cx="238" cy="48" r="3" fill="#FF2F75" fillOpacity="0.28" />
         <circle cx="256" cy="94" r="2.2" fill="#FF2F75" fillOpacity="0.26" />
       </svg>
 
@@ -336,12 +336,12 @@ export function CategoryHeroCardVectors() {
         <defs>
           <linearGradient id="ch-petal-fill" x1="0" y1="175" x2="210" y2="75" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.1" />
-            <stop offset="55%" stopColor="#FF5A00" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="#FF5A00" stopOpacity="0" />
+            <stop offset="55%" stopColor="#FF2F75" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="ch-petal-stroke" x1="0" y1="90" x2="225" y2="175" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#001A4D" stopOpacity="0.09" />
-            <stop offset="65%" stopColor="#FF5A00" stopOpacity="0.2" />
+            <stop offset="65%" stopColor="#FF2F75" stopOpacity="0.2" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.05" />
           </linearGradient>
         </defs>
@@ -357,7 +357,7 @@ export function CategoryHeroCardVectors() {
           strokeLinecap="round"
         />
         <circle cx="48" cy="136" r="24" stroke="#001A4D" strokeOpacity="0.065" strokeWidth="1" />
-        <circle cx="152" cy="144" r="3" fill="#FF5A00" fillOpacity="0.26" />
+        <circle cx="152" cy="144" r="3" fill="#FF2F75" fillOpacity="0.26" />
       </svg>
     </div>
   );
@@ -377,14 +377,14 @@ export function EventHeroOuterVectors() {
       >
         <defs>
           <radialGradient id="ev-outer-glow-tl" cx="0.3" cy="0.3" r="0.7">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </radialGradient>
         </defs>
         <circle cx="56" cy="52" r="56" fill="url(#ev-outer-glow-tl)" />
         <path
           d="M16 112 C22 54, 62 22, 128 20"
-          stroke="#FF5A00"
+          stroke="#FF2F75"
           strokeOpacity="0.26"
           strokeWidth="1.5"
           strokeLinecap="round"
@@ -410,7 +410,7 @@ export function EventHeroOuterVectors() {
           strokeLinecap="round"
         />
         <circle cx="160" cy="144" r="14" stroke="#001A4D" strokeOpacity="0.08" strokeWidth="1.15" />
-        <circle cx="160" cy="144" r="3" fill="#FF5A00" fillOpacity="0.3" />
+        <circle cx="160" cy="144" r="3" fill="#FF2F75" fillOpacity="0.3" />
       </svg>
     </div>
   );
@@ -430,13 +430,13 @@ export function EventHeroCardVectors() {
       >
         <defs>
           <linearGradient id="ev-card-wave" x1="120" y1="0" x2="440" y2="210" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.1" />
             <stop offset="60%" stopColor="#FD4040" stopOpacity="0.07" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.02" />
           </linearGradient>
           <linearGradient id="ev-card-arc" x1="130" y1="10" x2="430" y2="190" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.26" />
-            <stop offset="55%" stopColor="#FF5A00" stopOpacity="0.22" />
+            <stop offset="55%" stopColor="#FF2F75" stopOpacity="0.22" />
             <stop offset="100%" stopColor="#001A4D" stopOpacity="0.06" />
           </linearGradient>
         </defs>
@@ -452,9 +452,9 @@ export function EventHeroCardVectors() {
           strokeLinecap="round"
         />
         <circle cx="348" cy="48" r="64" stroke="#001A4D" strokeOpacity="0.055" strokeWidth="1" />
-        <circle cx="348" cy="48" r="38" stroke="#FF5A00" strokeOpacity="0.14" strokeWidth="1.15" />
+        <circle cx="348" cy="48" r="38" stroke="#FF2F75" strokeOpacity="0.14" strokeWidth="1.15" />
         <circle cx="294" cy="76" r="3" fill="#FF2F75" fillOpacity="0.28" />
-        <circle cx="236" cy="44" r="2.5" fill="#FF5A00" fillOpacity="0.3" />
+        <circle cx="236" cy="44" r="2.5" fill="#FF2F75" fillOpacity="0.3" />
       </svg>
 
       {/* Bottom-left fluid contour */}
@@ -465,7 +465,7 @@ export function EventHeroCardVectors() {
       >
         <defs>
           <linearGradient id="ev-card-bl" x1="0" y1="160" x2="210" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.09" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.09" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.01" />
           </linearGradient>
         </defs>
@@ -500,7 +500,7 @@ export function PageBeginningVectors() {
       >
         <defs>
           <linearGradient id="pg-top-left" x1="0" y1="0" x2="380" y2="280" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.09" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.09" />
             <stop offset="55%" stopColor="#FD4040" stopOpacity="0.05" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </linearGradient>
@@ -530,8 +530,8 @@ export function PageBeginningVectors() {
         <defs>
           <radialGradient id="pg-top-right-orb" cx="0.7" cy="0.3" r="0.65">
             <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.08" />
-            <stop offset="60%" stopColor="#FF5A00" stopOpacity="0.04" />
-            <stop offset="100%" stopColor="#FF5A00" stopOpacity="0" />
+            <stop offset="60%" stopColor="#FF2F75" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </radialGradient>
         </defs>
         <circle cx="310" cy="110" r="140" fill="url(#pg-top-right-orb)" />
@@ -562,12 +562,12 @@ export function PageEndingVectors() {
       >
         <defs>
           <linearGradient id="pg-end-wave-fill" x1="0" y1="0" x2="1440" y2="120" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.075" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.075" />
             <stop offset="50%" stopColor="#FD4040" stopOpacity="0.045" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.075" />
           </linearGradient>
           <linearGradient id="pg-end-wave-stroke" x1="0" y1="60" x2="1440" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.22" />
             <stop offset="50%" stopColor="#001A4D" stopOpacity="0.1" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0.22" />
           </linearGradient>
@@ -604,7 +604,7 @@ export function FooterVectors() {
       >
         <defs>
           <radialGradient id="ft-orb-tr" cx="0.7" cy="0.3" r="0.65">
-            <stop offset="0%" stopColor="#FF5A00" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#FF2F75" stopOpacity="0.16" />
             <stop offset="55%" stopColor="#FF2F75" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#FF2F75" stopOpacity="0" />
           </radialGradient>
@@ -627,7 +627,7 @@ export function FooterVectors() {
       >
         <path
           d="M-12 72 C48 64, 92 104, 152 122 C208 138, 250 168, 272 208"
-          stroke="#FF5A00"
+          stroke="#FF2F75"
           strokeOpacity="0.16"
           strokeWidth="1.3"
           strokeLinecap="round"

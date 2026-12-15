@@ -18,20 +18,20 @@ async function generateResultCardPng(poll, shareUrl) {
 
   // Soft branded gradient background
   const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
-  bgGrad.addColorStop(0, '#FFF2EB');
+  bgGrad.addColorStop(0, '#FFF0F5');
   bgGrad.addColorStop(0.55, '#F7F8FC');
-  bgGrad.addColorStop(1, '#FFEFF5');
+  bgGrad.addColorStop(1, '#FFF5F5');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1200, 630);
 
   // Subtle decorative ambient glows
   ctx.save();
   ctx.globalAlpha = 0.08;
-  ctx.fillStyle = '#FF5A00';
+  ctx.fillStyle = '#FF2F75';
   ctx.beginPath();
   ctx.arc(1120, 90, 180, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#FF2F75';
+  ctx.fillStyle = '#FD4040';
   ctx.beginPath();
   ctx.arc(80, 560, 150, 0, Math.PI * 2);
   ctx.fill();
@@ -57,9 +57,9 @@ async function generateResultCardPng(poll, shareUrl) {
   drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
   ctx.clip();
   const barGrad = ctx.createLinearGradient(44, 38, 1156, 38);
-  barGrad.addColorStop(0, '#FF5A00');
+  barGrad.addColorStop(0, '#FF2F75');
   barGrad.addColorStop(0.5, '#FD4040');
-  barGrad.addColorStop(1, '#FF2F75');
+  barGrad.addColorStop(1, '#FF5A00');
   ctx.fillStyle = barGrad;
   ctx.fillRect(44, 38, 1112, 10);
   ctx.restore();
@@ -76,13 +76,13 @@ async function generateResultCardPng(poll, shareUrl) {
   const pillW = metaTextWidth + 36;
   const pillX = 1116 - pillW;
   drawRoundedRect(ctx, pillX, 74, pillW, 38, 19);
-  ctx.fillStyle = '#FFF2EB';
+  ctx.fillStyle = '#FFF0F5';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#FFD6BF';
+  ctx.strokeStyle = '#FFC2D8';
   ctx.stroke();
 
-  ctx.fillStyle = '#D94400';
+  ctx.fillStyle = '#D91B5C';
   ctx.fillText(metaText, pillX + 18, 99);
 
   // Poll Question
@@ -112,10 +112,10 @@ async function generateResultCardPng(poll, shareUrl) {
     const isLeader = !poll.chartsHidden && totalVotes > 0 && votes === maxVotes;
 
     drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
-    ctx.fillStyle = isLeader ? '#FFF7F2' : '#F7F8FC';
+    ctx.fillStyle = isLeader ? '#FFF0F5' : '#F7F8FC';
     ctx.fill();
     ctx.lineWidth = isLeader ? 2 : 1.5;
-    ctx.strokeStyle = isLeader ? '#FF8533' : '#E4E8F2';
+    ctx.strokeStyle = isLeader ? '#FF6B9D' : '#E4E8F2';
     ctx.stroke();
 
     // Option text
@@ -127,7 +127,7 @@ async function generateResultCardPng(poll, shareUrl) {
     if (!poll.chartsHidden) {
       const pctLabel = `${pct}%`;
       ctx.font = '700 20px "Outfit", "DM Sans", sans-serif';
-      ctx.fillStyle = isLeader ? '#D94400' : '#001A4D';
+      ctx.fillStyle = isLeader ? '#D91B5C' : '#001A4D';
       const pw = ctx.measureText(pctLabel).width;
       ctx.fillText(pctLabel, 1092 - pw, rowY + 28);
 
@@ -170,9 +170,8 @@ async function generateResultCardPng(poll, shareUrl) {
   const ctaX = 1116 - ctaW;
   drawRoundedRect(ctx, ctaX, 539, ctaW, 34, 17);
   const ctaGrad = ctx.createLinearGradient(ctaX, 539, ctaX + ctaW, 539);
-  ctaGrad.addColorStop(0, '#FF5A00');
-  ctaGrad.addColorStop(0.5, '#FD4040');
-  ctaGrad.addColorStop(1, '#FF2F75');
+  ctaGrad.addColorStop(0, '#FF2F75');
+  ctaGrad.addColorStop(1, '#FD4040');
   ctx.fillStyle = ctaGrad;
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';

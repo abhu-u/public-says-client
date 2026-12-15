@@ -73,9 +73,9 @@ export default function PublicEventsListPage() {
           <EventHeroOuterVectors />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF5A00]/12 via-[#FD4040]/8 to-[#FF2F75]/12 blur-xl opacity-75"
+            className="pointer-events-none absolute -inset-1.5 rounded-[24px] bg-gradient-to-r from-[#FF2F75]/12 via-[#FD4040]/8 to-[#FF5A00]/12 blur-xl opacity-75"
           />
-          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF9F6]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFD6BF]/85 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_6px_18px_-12px_rgba(255,90,0,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
+          <section className="relative z-10 overflow-hidden bg-gradient-to-br from-white/95 via-[#FFF6F9]/95 to-[#FFF0F5]/95 backdrop-blur-md border border-[#FFC2D8]/85 rounded-2xl p-5 sm:p-7 shadow-[0_18px_42px_-22px_rgba(0,26,77,0.14),0_6px_18px_-12px_rgba(255,47,117,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
             <EventHeroCardVectors />
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-1.5">
@@ -185,7 +185,7 @@ export default function PublicEventsListPage() {
                 <Link
                   key={ev._id}
                   to={`/event/${ev.slug}`}
-                  className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(0,26,77,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(255,90,0,0.2)] transition-all duration-200 flex flex-col justify-between group"
+                  className="bg-white/95 border border-border/90 rounded-2xl overflow-hidden shadow-[0_6px_20px_-14px_rgba(0,26,77,0.08)] hover:border-brand/50 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(255,47,117,0.2)] transition-all duration-200 flex flex-col justify-between group"
                 >
                   <div>
                     <div

@@ -17,13 +17,13 @@ export default function SuperAdminPage() {
     <div className="min-h-screen bg-[#F7F8FC] flex flex-col">
       {/* Dedicated Ink Navy Super Admin Header */}
       <header className="bg-[#001A4D] text-white border-b border-white/10">
-        <div className="h-1 w-full bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="h-1 w-full bg-gradient-to-r from-[#FF2F75] via-[#FD4040] to-[#FF5A00]" />
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link to="/super-admin" className="shrink-0">
               <BrandLogo darkBg compact />
             </Link>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FF8533]">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FF6B9D]">
               <ShieldCheck className="w-3.5 h-3.5" />
               Super Admin Console
             </span>

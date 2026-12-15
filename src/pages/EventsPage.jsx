@@ -255,326 +255,323 @@ function EventFormModal({ open, editing, categories, onSave, onClose, saving, pr
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-[1px] p-4">
-      <div className="bg-white border border-border rounded-lg max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="font-display font-bold text-xl text-ink">
-              {editing ? 'Edit Event' : 'Create Event'}
-            </h2>
-            <p className="text-xs text-caption mt-0.5">
-              Set event dates (time &amp; end date optional), assign categories, and link multiple polls.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-sm text-caption hover:text-ink hover:bg-surface transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {error && (
-          <div className="mb-4 p-3 rounded-md bg-brand-wash border border-brand-border text-sm text-ink">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Event Name & Custom Event Title */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="bg-white border border-border rounded-lg max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+          <div className="flex items-center justify-between mb-5">
             <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5">
-                Event Name <span className="text-accent">*</span>
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g., World Cup Live Townhall"
-                autoFocus
-                className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
-              />
+              <h2 className="font-display font-bold text-xl text-ink">
+                {editing ? 'Edit Event' : 'Create Event'}
+              </h2>
+              <p className="text-xs text-caption mt-0.5">
+                Set event dates (time &amp; end date optional), assign categories, and link multiple polls.
+              </p>
             </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5">
-                Custom Event Title <span className="text-xs font-normal text-caption">(optional)</span>
-              </label>
-              <input
-                type="text"
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder="Optional display headline…"
-                className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
-              />
-            </div>
-          </div>
-
-          {/* Hero Image (Upload or URL) */}
-          <div className="space-y-2">
-            <label className="block text-sm font-semibold text-ink">
-              Hero Image <span className="text-xs font-normal text-caption">(optional)</span>
-            </label>
-            {heroImage ? (
-              <div className="relative rounded-md overflow-hidden border border-border bg-surface">
-                <img src={heroImage} alt="Event hero preview" className="w-full h-36 object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setHeroImage('')}
-                  className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-ink hover:bg-white border border-border"
-                  title="Remove hero image"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-dashed border-border hover:border-brand bg-surface cursor-pointer text-xs font-semibold text-ink shrink-0">
-                  <Upload className="w-4 h-4 text-brand" />
-                  {uploadingImage ? 'Uploading…' : 'Upload Image'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleHeroImageUpload}
-                    disabled={uploadingImage}
-                    className="hidden"
-                  />
-                </label>
-                <input
-                  type="url"
-                  value={heroImage}
-                  onChange={(e) => setHeroImage(e.target.value)}
-                  placeholder="Or paste Hero Image URL (https://...)"
-                  className="flex-1 px-3.5 py-2.5 rounded-md border border-border text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5">Description</label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief description of the event..."
-              className="w-full px-4 py-2 rounded-md border border-border text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-none"
-            />
-          </div>
-
-          {/* Start Date, Optional Time, Optional End Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
-                Start Date <span className="text-accent">*</span>
-              </label>
-              <DateTimePicker
-                mode="date"
-                value={startDate}
-                onChange={setStartDate}
-                clearable={false}
-                size="sm"
-                className="w-full"
-                placeholder="Select start date…"
-                ariaLabel="Start Date"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
-                Time <span className="font-normal text-caption">(optional)</span>
-              </label>
-              <DateTimePicker
-                mode="time"
-                value={startTime}
-                onChange={setStartTime}
-                size="sm"
-                className="w-full"
-                placeholder="Optional time…"
-                ariaLabel="Event Time"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
-                End Date <span className="font-normal text-caption">(optional)</span>
-              </label>
-              <DateTimePicker
-                mode="date"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={setEndDate}
-                size="sm"
-                className="w-full"
-                placeholder="Optional end date…"
-                ariaLabel="End Date"
-              />
-            </div>
-          </div>
-
-          {/* Categories (Multi-select, optional) */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-semibold text-ink">
-                Categories <span className="text-xs font-normal text-caption">(optional)</span>
-              </label>
-              {categoryIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setCategoryIds([])}
-                  className="text-xs font-medium text-muted hover:text-ink"
-                >
-                  Clear ({categoryIds.length})
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => {
-                const selected = categoryIds.includes(cat._id);
-                return (
-                  <button
-                    key={cat._id}
-                    type="button"
-                    onClick={() => toggleCategory(cat._id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                      selected
-                        ? 'bg-brand-wash border-brand text-brand-dark'
-                        : 'bg-surface border-border text-muted hover:text-ink'
-                    }`}
-                  >
-                    {selected && <Check className="w-3.5 h-3.5 text-brand" />}
-                    {cat.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Searchable Multi-Select Polls */}
-          <div className="space-y-2.5 pt-2 border-t border-border">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold text-ink flex items-center gap-1.5">
-                <BarChart3 className="w-4 h-4 text-brand" />
-                Link Polls{' '}
-                <span className="text-xs font-normal text-caption">
-                  (optional, multiple allowed · {selectedPolls.length} selected)
-                </span>
-              </label>
-              {selectedPolls.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedPolls([])}
-                  className="text-xs font-medium text-muted hover:text-ink"
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-
-            {selectedPolls.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {selectedPolls.map((p) => (
-                  <span
-                    key={p._id}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-wash border border-brand-border text-xs font-semibold text-brand-dark max-w-xs"
-                  >
-                    <span className="truncate">{p.question}</span>
-                    <button
-                      type="button"
-                      onClick={() => togglePoll(p)}
-                      className="text-brand-dark hover:text-ink"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="relative">
-              <Search className="w-4 h-4 text-caption absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={pollSearch}
-                onChange={(e) => {
-                  setPollSearch(e.target.value);
-                  setPollPage(1);
-                }}
-                placeholder="Search polls by question to add or remove…"
-                className="w-full pl-9 pr-4 py-2 rounded-md border border-border bg-surface text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand focus:bg-white"
-              />
-            </div>
-
-            <div className="border border-border rounded-md divide-y divide-border max-h-48 overflow-y-auto">
-              {loadingPolls ? (
-                <p className="p-3 text-xs text-caption text-center">Searching polls…</p>
-              ) : pollResults.length === 0 ? (
-                <p className="p-3 text-xs text-caption text-center">No matching polls.</p>
-              ) : (
-                pollResults.map((p) => {
-                  const checked = selectedPolls.some((sp) => String(sp._id) === String(p._id));
-                  return (
-                    <button
-                      key={p._id}
-                      type="button"
-                      onClick={() => togglePoll(p)}
-                      className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
-                        checked ? 'bg-brand-wash/50' : 'hover:bg-surface'
-                      }`}
-                    >
-                      <span className="text-xs font-medium text-ink truncate">{p.question}</span>
-                      <span
-                        className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 ${
-                          checked
-                            ? 'bg-brand border-brand text-white'
-                            : 'bg-white border-border'
-                        }`}
-                      >
-                        {checked && <Check className="w-3.5 h-3.5" />}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {pollTotalPages > 1 && (
-              <Pagination
-                page={pollPage}
-                totalPages={pollTotalPages}
-                total={pollTotal}
-                limit={effectivePollLimit}
-                onPageChange={setPollPage}
-                compact
-                itemLabel="polls"
-              />
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              disabled={saving}
-              className="px-4 py-2.5 rounded-md bg-surface text-muted hover:text-ink text-sm font-medium transition-colors"
+              className="p-1.5 rounded-sm text-caption hover:text-ink hover:bg-surface transition-colors"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
-            >
-              <Check className="w-4 h-4" />
-              {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Event'}
+              <X className="w-5 h-5" />
             </button>
           </div>
-        </form>
+
+          {error && (
+            <div className="mb-4 p-3 rounded-md bg-brand-wash border border-brand-border text-sm text-ink">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Event Name & Custom Event Title */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  Event Name <span className="text-accent">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g., World Cup Live Townhall"
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  Custom Event Title <span className="text-xs font-normal text-caption">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={customTitle}
+                  onChange={(e) => setCustomTitle(e.target.value)}
+                  placeholder="Optional display headline…"
+                  className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand"
+                />
+              </div>
+            </div>
+
+            {/* Hero Image (Upload or URL) */}
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-ink">
+                Hero Image <span className="text-xs font-normal text-caption">(optional)</span>
+              </label>
+              {heroImage ? (
+                <div className="relative rounded-md overflow-hidden border border-border bg-surface">
+                  <img src={heroImage} alt="Event hero preview" className="w-full h-36 object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setHeroImage('')}
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-ink hover:bg-white border border-border"
+                    title="Remove hero image"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-dashed border-border hover:border-brand bg-surface cursor-pointer text-xs font-semibold text-ink shrink-0">
+                    <Upload className="w-4 h-4 text-brand" />
+                    {uploadingImage ? 'Uploading…' : 'Upload Image'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleHeroImageUpload}
+                      disabled={uploadingImage}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="url"
+                    value={heroImage}
+                    onChange={(e) => setHeroImage(e.target.value)}
+                    placeholder="Or paste Hero Image URL (https://...)"
+                    className="flex-1 px-3.5 py-2.5 rounded-md border border-border text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-semibold text-ink mb-1.5">Description</label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Brief description of the event..."
+                className="w-full px-4 py-2 rounded-md border border-border text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-none"
+              />
+            </div>
+
+            {/* Start Date, Optional Time, Optional End Date */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1.5">
+                  Start Date <span className="text-accent">*</span>
+                </label>
+                <DateTimePicker
+                  mode="date"
+                  value={startDate}
+                  onChange={setStartDate}
+                  clearable={false}
+                  size="sm"
+                  className="w-full"
+                  placeholder="Select start date…"
+                  ariaLabel="Start Date"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1.5">
+                  Time <span className="font-normal text-caption">(optional)</span>
+                </label>
+                <DateTimePicker
+                  mode="time"
+                  value={startTime}
+                  onChange={setStartTime}
+                  size="sm"
+                  className="w-full"
+                  placeholder="Optional time…"
+                  ariaLabel="Event Time"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1.5">
+                  End Date <span className="font-normal text-caption">(optional)</span>
+                </label>
+                <DateTimePicker
+                  mode="date"
+                  value={endDate}
+                  min={startDate || undefined}
+                  onChange={setEndDate}
+                  size="sm"
+                  className="w-full"
+                  placeholder="Optional end date…"
+                  ariaLabel="End Date"
+                />
+              </div>
+            </div>
+
+            {/* Categories (Multi-select, optional) */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-sm font-semibold text-ink">
+                  Categories <span className="text-xs font-normal text-caption">(optional)</span>
+                </label>
+                {categoryIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryIds([])}
+                    className="text-xs font-medium text-muted hover:text-ink"
+                  >
+                    Clear ({categoryIds.length})
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {categories.map((cat) => {
+                  const selected = categoryIds.includes(cat._id);
+                  return (
+                    <button
+                      key={cat._id}
+                      type="button"
+                      onClick={() => toggleCategory(cat._id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${selected
+                        ? 'bg-brand-wash border-brand text-brand-dark'
+                        : 'bg-surface border-border text-muted hover:text-ink'
+                        }`}
+                    >
+                      {selected && <Check className="w-3.5 h-3.5 text-brand" />}
+                      {cat.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Searchable Multi-Select Polls */}
+            <div className="space-y-2.5 pt-2 border-t border-border">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-semibold text-ink flex items-center gap-1.5">
+                  <BarChart3 className="w-4 h-4 text-brand" />
+                  Link Polls{' '}
+                  <span className="text-xs font-normal text-caption">
+                    (optional, multiple allowed · {selectedPolls.length} selected)
+                  </span>
+                </label>
+                {selectedPolls.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPolls([])}
+                    className="text-xs font-medium text-muted hover:text-ink"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              {selectedPolls.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedPolls.map((p) => (
+                    <span
+                      key={p._id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-wash border border-brand-border text-xs font-semibold text-brand-dark max-w-xs"
+                    >
+                      <span className="truncate">{p.question}</span>
+                      <button
+                        type="button"
+                        onClick={() => togglePoll(p)}
+                        className="text-brand-dark hover:text-ink"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="relative">
+                <Search className="w-4 h-4 text-caption absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={pollSearch}
+                  onChange={(e) => {
+                    setPollSearch(e.target.value);
+                    setPollPage(1);
+                  }}
+                  placeholder="Search polls by question to add or remove…"
+                  className="w-full pl-9 pr-4 py-2 rounded-md border border-border bg-surface text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand focus:bg-white"
+                />
+              </div>
+
+              <div className="border border-border rounded-md divide-y divide-border max-h-48 overflow-y-auto">
+                {loadingPolls ? (
+                  <p className="p-3 text-xs text-caption text-center">Searching polls…</p>
+                ) : pollResults.length === 0 ? (
+                  <p className="p-3 text-xs text-caption text-center">No matching polls.</p>
+                ) : (
+                  pollResults.map((p) => {
+                    const checked = selectedPolls.some((sp) => String(sp._id) === String(p._id));
+                    return (
+                      <button
+                        key={p._id}
+                        type="button"
+                        onClick={() => togglePoll(p)}
+                        className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${checked ? 'bg-brand-wash/50' : 'hover:bg-surface'
+                          }`}
+                      >
+                        <span className="text-xs font-medium text-ink truncate">{p.question}</span>
+                        <span
+                          className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 ${checked
+                            ? 'bg-brand border-brand text-white'
+                            : 'bg-white border-border'
+                            }`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5" />}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {pollTotalPages > 1 && (
+                <Pagination
+                  page={pollPage}
+                  totalPages={pollTotalPages}
+                  total={pollTotal}
+                  limit={effectivePollLimit}
+                  onPageChange={setPollPage}
+                  compact
+                  itemLabel="polls"
+                />
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="px-4 py-2.5 rounded-md bg-surface text-muted hover:text-ink text-sm font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
+              >
+                <Check className="w-4 h-4" />
+                {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Event'}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
     </ModalPortal>
   );
 }
@@ -627,20 +624,18 @@ function CategoryGroup({ categoryName, events, onEdit, onDelete }) {
               return (
                 <div
                   key={ev._id}
-                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 ${
-                    isPast ? 'opacity-60' : ''
-                  }`}
+                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 ${isPast ? 'opacity-60' : ''
+                    }`}
                 >
                   <div className="flex items-start gap-4 min-w-0">
                     <div className="shrink-0 w-14 text-center">
                       <div
-                        className={`rounded-md px-2 py-1.5 ${
-                          isToday
-                            ? 'bg-accent text-white'
-                            : isPast
+                        className={`rounded-md px-2 py-1.5 ${isToday
+                          ? 'bg-accent text-white'
+                          : isPast
                             ? 'bg-surface border border-border'
                             : 'bg-brand-wash border border-brand-border'
-                        }`}
+                          }`}
                       >
                         <p className="text-[10px] font-semibold uppercase tracking-wider leading-none text-current opacity-70">
                           {new Date(ev.eventDate).toLocaleDateString(undefined, { month: 'short' })}
@@ -1033,11 +1028,10 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                           borderColor: selected ? opt.hex : undefined,
                           backgroundColor: selected ? `${opt.hex}14` : undefined,
                         }}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md border text-xs font-semibold transition-colors ${
-                          selected
-                            ? 'text-ink ring-1 ring-inset'
-                            : 'bg-surface border-border text-muted hover:text-ink'
-                        }`}
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md border text-xs font-semibold transition-colors ${selected
+                          ? 'text-ink ring-1 ring-inset'
+                          : 'bg-surface border-border text-muted hover:text-ink'
+                          }`}
                       >
                         <span
                           className="w-3 h-3 rounded-full shrink-0"
@@ -1081,17 +1075,15 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                         key={opt.key}
                         type="button"
                         onClick={() => setAssignTab(opt.key)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors ${
-                          active ? 'bg-brand text-white' : 'text-muted hover:text-ink'
-                        }`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors ${active ? 'bg-brand text-white' : 'text-muted hover:text-ink'
+                          }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
                         {opt.label}
                         {opt.count > 0 && (
                           <span
-                            className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none ${
-                              active ? 'bg-white/20 text-white' : 'bg-brand-wash text-brand-dark'
-                            }`}
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none ${active ? 'bg-white/20 text-white' : 'bg-brand-wash text-brand-dark'
+                              }`}
                           >
                             {opt.count}
                           </span>
@@ -1106,63 +1098,63 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
               {(selectedPolls.length > 0 ||
                 selectedCategoryIds.length > 0 ||
                 selectedEvents.length > 0) && (
-                <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-md bg-surface/70 border border-border">
-                  {selectedPolls.map((p) => (
-                    <span
-                      key={`sel-poll-${p._id}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-wash border border-brand-border text-[11px] font-semibold text-brand-dark max-w-xs"
-                    >
-                      <BarChart3 className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{p.question}</span>
-                      <button
-                        type="button"
-                        onClick={() => togglePoll(p)}
-                        className="text-brand-dark hover:text-ink"
-                        title="Remove poll"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                  {selectedCategoryIds.map((cid) => {
-                    const cat = categories.find((c) => String(c._id) === cid);
-                    return (
+                  <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-md bg-surface/70 border border-border">
+                    {selectedPolls.map((p) => (
                       <span
-                        key={`sel-cat-${cid}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-border text-[11px] font-semibold text-ink max-w-xs"
+                        key={`sel-poll-${p._id}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-wash border border-brand-border text-[11px] font-semibold text-brand-dark max-w-xs"
                       >
-                        <FolderKanban className="w-3 h-3 text-brand shrink-0" />
-                        <span className="truncate">{cat?.name || 'Category'}</span>
+                        <BarChart3 className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{p.question}</span>
                         <button
                           type="button"
-                          onClick={() => toggleCategory(cid)}
-                          className="text-muted hover:text-ink"
-                          title="Remove category"
+                          onClick={() => togglePoll(p)}
+                          className="text-brand-dark hover:text-ink"
+                          title="Remove poll"
                         >
                           <X className="w-3 h-3" />
                         </button>
                       </span>
-                    );
-                  })}
-                  {selectedEvents.map((ev) => (
-                    <span
-                      key={`sel-ev-${ev._id}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/15 border border-accent/35 text-[11px] font-semibold text-ink max-w-xs"
-                    >
-                      <Calendar className="w-3 h-3 text-accent shrink-0" />
-                      <span className="truncate">{ev.customTitle || ev.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => toggleEvent(ev)}
-                        className="text-muted hover:text-ink"
-                        title="Remove event"
+                    ))}
+                    {selectedCategoryIds.map((cid) => {
+                      const cat = categories.find((c) => String(c._id) === cid);
+                      return (
+                        <span
+                          key={`sel-cat-${cid}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-border text-[11px] font-semibold text-ink max-w-xs"
+                        >
+                          <FolderKanban className="w-3 h-3 text-brand shrink-0" />
+                          <span className="truncate">{cat?.name || 'Category'}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleCategory(cid)}
+                            className="text-muted hover:text-ink"
+                            title="Remove category"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      );
+                    })}
+                    {selectedEvents.map((ev) => (
+                      <span
+                        key={`sel-ev-${ev._id}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/15 border border-accent/35 text-[11px] font-semibold text-ink max-w-xs"
                       >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
+                        <Calendar className="w-3 h-3 text-accent shrink-0" />
+                        <span className="truncate">{ev.customTitle || ev.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggleEvent(ev)}
+                          className="text-muted hover:text-ink"
+                          title="Remove event"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
 
               {/* Poll multi-select picker */}
               {assignTab === 'poll' && (
@@ -1194,17 +1186,15 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                             key={p._id}
                             type="button"
                             onClick={() => togglePoll(p)}
-                            className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
-                              checked ? 'bg-brand-wash/60' : 'hover:bg-surface'
-                            }`}
+                            className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${checked ? 'bg-brand-wash/60' : 'hover:bg-surface'
+                              }`}
                           >
                             <span className="text-xs font-medium text-ink truncate">{p.question}</span>
                             <span
-                              className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 ${
-                                checked
-                                  ? 'bg-brand border-brand text-white'
-                                  : 'bg-white border-border'
-                              }`}
+                              className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 ${checked
+                                ? 'bg-brand border-brand text-white'
+                                : 'bg-white border-border'
+                                }`}
                             >
                               {checked && <Check className="w-3.5 h-3.5" />}
                             </span>
@@ -1241,11 +1231,10 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                           key={cat._id}
                           type="button"
                           onClick={() => toggleCategory(cat._id)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                            selected
-                              ? 'bg-brand-wash border-brand text-brand-dark'
-                              : 'bg-surface border-border text-muted hover:text-ink'
-                          }`}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${selected
+                            ? 'bg-brand-wash border-brand text-brand-dark'
+                            : 'bg-surface border-border text-muted hover:text-ink'
+                            }`}
                         >
                           {selected && <Check className="w-3.5 h-3.5 text-brand" />}
                           {cat.name}
@@ -1283,9 +1272,8 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                             key={ev._id}
                             type="button"
                             onClick={() => toggleEvent(ev)}
-                            className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
-                              checked ? 'bg-brand-wash/60' : 'hover:bg-surface'
-                            }`}
+                            className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${checked ? 'bg-brand-wash/60' : 'hover:bg-surface'
+                              }`}
                           >
                             <div className="min-w-0">
                               <p className="text-xs font-medium text-ink truncate">
@@ -1300,11 +1288,10 @@ function EventMarkerFormModal({ open, editing, categories, onSave, onClose, savi
                               </p>
                             </div>
                             <span
-                              className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 ${
-                                checked
-                                  ? 'bg-brand border-brand text-white'
-                                  : 'bg-white border-border'
-                              }`}
+                              className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 ${checked
+                                ? 'bg-brand border-brand text-white'
+                                : 'bg-white border-border'
+                                }`}
                             >
                               {checked && <Check className="w-3.5 h-3.5" />}
                             </span>
@@ -1375,7 +1362,7 @@ export default function EventsPage() {
   const [deletingMarker, setDeletingMarker] = useState(false);
 
   useEffect(() => {
-    api.categories.list().then(setCategories).catch(() => {});
+    api.categories.list().then(setCategories).catch(() => { });
   }, []);
 
   const fetchEvents = useCallback(async () => {
@@ -1553,7 +1540,7 @@ export default function EventsPage() {
         <button
           type="button"
           onClick={activeTab === 'events' ? openCreate : openCreateMarker}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF5A00] bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white shadow-[0_8px_20px_-6px_rgba(255,90,0,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_8px_20px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 text-sm font-semibold transition-opacity shrink-0"
         >
           <Plus className="w-4 h-4" />
           {activeTab === 'events' ? 'Add Event' : 'Add Event Marker'}
@@ -1565,20 +1552,18 @@ export default function EventsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('events')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${
-            activeTab === 'events'
-              ? 'bg-brand text-white'
-              : 'text-muted hover:text-ink'
-          }`}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${activeTab === 'events'
+            ? 'bg-brand text-white'
+            : 'text-muted hover:text-ink'
+            }`}
         >
           <Calendar className="w-3.5 h-3.5" />
           Events
           <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-              activeTab === 'events'
-                ? 'bg-white/20 text-white'
-                : 'bg-brand-wash text-brand-dark'
-            }`}
+            className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === 'events'
+              ? 'bg-white/20 text-white'
+              : 'bg-brand-wash text-brand-dark'
+              }`}
           >
             {events.length}
           </span>
@@ -1587,20 +1572,18 @@ export default function EventsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('markers')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${
-            activeTab === 'markers'
-              ? 'bg-brand text-white'
-              : 'text-muted hover:text-ink'
-          }`}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${activeTab === 'markers'
+            ? 'bg-brand text-white'
+            : 'text-muted hover:text-ink'
+            }`}
         >
           <MapPin className="w-3.5 h-3.5" />
           Event Markers
           <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-              activeTab === 'markers'
-                ? 'bg-white/20 text-white'
-                : 'bg-brand-wash text-brand-dark'
-            }`}
+            className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === 'markers'
+              ? 'bg-white/20 text-white'
+              : 'bg-brand-wash text-brand-dark'
+              }`}
           >
             {markers.length}
           </span>
