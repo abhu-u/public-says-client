@@ -51,7 +51,7 @@ export default function AuthModal() {
   const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
   const [city, setCity] = useState('');
-  const [ageGroup, setAgeGroup] = useState('');
+  const [age, setAge] = useState('');
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [demoOtp, setDemoOtp] = useState('');
@@ -79,7 +79,7 @@ export default function AuthModal() {
               country,
               location,
               city,
-              ageGroup,
+              age,
               consentGiven: true,
             });
             handleAuthSuccess(res.token, res.user, { isNew: Boolean(res.isNew) });
@@ -272,7 +272,7 @@ export default function AuthModal() {
                           name: name.trim(),
                           email: email.trim(),
                           password,
-                          ageGroup,
+                          age,
                           country,
                           location,
                           city,
@@ -342,19 +342,15 @@ export default function AuthModal() {
             {tab === 'signup' && (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <CustomSelect
-                    value={ageGroup}
-                    onChange={setAgeGroup}
-                    size="xs"
-                    ariaLabel="Age group"
-                    options={[
-                      { value: '', label: 'Age group' },
-                      { value: '18-24', label: '18–24' },
-                      { value: '25-34', label: '25–34' },
-                      { value: '35-44', label: '35–44' },
-                      { value: '45-54', label: '45–54' },
-                      { value: '55+', label: '55+' },
-                    ]}
+                  <input
+                    type="number"
+                    min={13}
+                    max={120}
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    placeholder="Age"
+                    aria-label="Age"
+                    className="px-3 py-2 rounded-lg border border-border text-xs text-ink focus:outline-none focus:border-brand"
                   />
                   <CustomSelect
                     value={country}

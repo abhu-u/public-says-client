@@ -54,7 +54,7 @@ export function AuthProvider({ children }) {
     setAuthModalOpen(false);
     if (
       newUser?.authProvider === 'google' &&
-      (options.isNew || !newUser.ageGroup || !newUser.location)
+      (options.isNew || (!newUser.age && !newUser.ageGroup) || !newUser.location)
     ) {
       setNeedsProfileModal(true);
     }

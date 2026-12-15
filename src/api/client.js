@@ -3,6 +3,25 @@ const API_BASE =
   rawApiBase.startsWith('/') || /^https?:\/\//i.test(rawApiBase)
     ? rawApiBase
     : `https://${rawApiBase}`;
+const API_ORIGIN = API_BASE.startsWith('http') ? API_BASE.replace(/\/api$/i, '') : '';
+
+function normalizeUploads(value) {
+  if (!API_ORIGIN || value == null) return value;
+  if (typeof value === 'string') {
+    return value.startsWith('/uploads/') ? `${API_ORIGIN}${value}` : value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(normalizeUploads);
+  }
+  if (typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = normalizeUploads(v);
+    }
+    return out;
+  }
+  return value;
+}
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('public_says_token');
@@ -24,7 +43,7 @@ async function request(path, options = {}) {
     err.data = data;
     throw err;
   }
-  return data;
+  return normalizeUploads(data);
 }
 
 export const api = {

@@ -56,7 +56,7 @@ export default function CompleteProfileModal() {
   const { addToast } = useToast();
 
   const [name, setName] = useState('');
-  const [ageGroup, setAgeGroup] = useState('');
+  const [age, setAge] = useState('');
   const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
   const [city, setCity] = useState('');
@@ -67,7 +67,7 @@ export default function CompleteProfileModal() {
   useEffect(() => {
     if (needsProfileModal && user) {
       setName(user.name || '');
-      setAgeGroup(user.ageGroup || '');
+      setAge(user.age ? String(user.age) : '');
       setCountry(user.country || 'India');
       setLocation(user.location || '');
       setCity(user.city || '');
@@ -80,8 +80,13 @@ export default function CompleteProfileModal() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !ageGroup || !location) {
-      setError('Please fill in your name, age group, and state.');
+    if (!name.trim() || !age || !location) {
+      setError('Please fill in your name, age, and state.');
+      return;
+    }
+    const ageNum = Number(age);
+    if (!Number.isFinite(ageNum) || ageNum < 13 || ageNum > 120) {
+      setError('Please enter a valid age between 13 and 120.');
       return;
     }
     setError('');
@@ -89,7 +94,7 @@ export default function CompleteProfileModal() {
     try {
       await api.auth.updateMe({
         name: name.trim(),
-        ageGroup,
+        age: ageNum,
         country,
         location,
         city: city.trim(),
@@ -159,14 +164,18 @@ export default function CompleteProfileModal() {
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
                   <span className="inline-flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-brand" /> Age Group
+                    <Calendar className="w-3.5 h-3.5 text-brand" /> Age
                   </span>
                 </label>
-                <CustomSelect
-                  value={ageGroup}
-                  onChange={setAgeGroup}
-                  options={AGE_GROUPS}
-                  placeholder="Select Age Group"
+                <input
+                  type="number"
+                  required
+                  min={13}
+                  max={120}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="Enter your age"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                 />
               </div>
 
