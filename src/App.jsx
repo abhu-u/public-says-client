@@ -4,6 +4,7 @@ import { ToastProvider } from './components/ToastContext';
 import { AuthProvider } from './components/AuthContext';
 import { AdminAuthProvider, useAdminAuth } from './components/AdminAuthContext';
 import AuthModal from './components/AuthModal';
+import CompleteProfileModal from './components/CompleteProfileModal';
 import AdminLayout from './components/AdminLayout';
 import DashboardPage from './pages/DashboardPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -25,6 +26,7 @@ import PublicArticlePage from './pages/PublicArticlePage';
 import PublicEventPage from './pages/PublicEventPage';
 import PublicEventsListPage from './pages/PublicEventsListPage';
 import ProfilePage from './pages/ProfilePage';
+import AuthPage from './pages/AuthPage';
 import EmbedPollPage from './pages/EmbedPollPage';
 
 function ScrollToTop() {
@@ -122,6 +124,8 @@ export default function App() {
               <Route path="/events" element={<PublicEventsListPage />} />
               <Route path="/event/:slug" element={<PublicEventPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/login" element={<AuthPage initialMode="login" />} />
+              <Route path="/signup" element={<AuthPage initialMode="signup" />} />
               <Route path="/embed/poll/:id" element={<EmbedPollPage />} />
 
               {/* Super Admin Portal */}
@@ -143,6 +147,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             <AuthModal />
+            <CompleteProfileModal />
           </BrowserRouter>
         </AdminAuthProvider>
       </AuthProvider>

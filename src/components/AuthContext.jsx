@@ -7,6 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [needsProfileModal, setNeedsProfileModal] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
 
   const refreshUser = useCallback(async () => {
@@ -43,10 +44,20 @@ export function AuthProvider({ children }) {
     setPendingAction(null);
   };
 
-  const handleAuthSuccess = (token, newUser) => {
+  const closeProfileModal = () => {
+    setNeedsProfileModal(false);
+  };
+
+  const handleAuthSuccess = (token, newUser, options = {}) => {
     localStorage.setItem('public_says_token', token);
     setUser(newUser);
     setAuthModalOpen(false);
+    if (
+      newUser?.authProvider === 'google' &&
+      (options.isNew || !newUser.ageGroup || !newUser.location)
+    ) {
+      setNeedsProfileModal(true);
+    }
     const cb = pendingAction;
     setPendingAction(null);
     if (typeof cb === 'function') {
@@ -65,8 +76,10 @@ export function AuthProvider({ children }) {
         user,
         loading,
         authModalOpen,
+        needsProfileModal,
         openAuthModal,
         closeAuthModal,
+        closeProfileModal,
         handleAuthSuccess,
         logout,
         refreshUser,
