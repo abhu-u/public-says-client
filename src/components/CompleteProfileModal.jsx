@@ -56,6 +56,7 @@ export default function CompleteProfileModal() {
   const { addToast } = useToast();
 
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [age, setAge] = useState('');
   const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
@@ -67,6 +68,7 @@ export default function CompleteProfileModal() {
   useEffect(() => {
     if (needsProfileModal && user) {
       setName(user.name || '');
+      setUsername(user.username || '');
       setAge(user.age ? String(user.age) : '');
       setCountry(user.country || 'India');
       setLocation(user.location || '');
@@ -94,6 +96,7 @@ export default function CompleteProfileModal() {
     try {
       await api.auth.updateMe({
         name: name.trim(),
+        username: username.trim(),
         age: ageNum,
         country,
         location,
@@ -146,17 +149,32 @@ export default function CompleteProfileModal() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Full Name</label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-caption absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">Full Name</label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-caption absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your full name"
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">
+                    Username <span className="text-caption font-normal">(optional)</span>
+                  </label>
                   <input
                     type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Your full name"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Choose a username"
+                    maxLength={50}
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -232,29 +250,22 @@ export default function CompleteProfileModal() {
                   value={gender}
                   onChange={setGender}
                   options={[
-                    { value: '', label: 'Prefer not to say' },
+                    { value: '', label: 'Select gender' },
                     { value: 'Male', label: 'Male' },
                     { value: 'Female', label: 'Female' },
-                    { value: 'Non-binary', label: 'Non-binary' },
+                    { value: 'Prefer not to say', label: 'Prefer not to say' },
                   ]}
-                  placeholder="Prefer not to say"
+                  placeholder="Select gender"
                 />
               </div>
 
-              <div className="flex items-center gap-2.5 pt-2">
+              <div className="pt-2">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold hover:opacity-95 disabled:opacity-50"
+                  className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75] text-white text-sm font-semibold hover:opacity-95 disabled:opacity-50"
                 >
                   {saving ? <BusyLabel>Saving…</BusyLabel> : 'Save & Continue'}
-                </button>
-                <button
-                  type="button"
-                  onClick={closeProfileModal}
-                  className="px-4 py-2.5 rounded-lg bg-surface border border-border text-xs font-semibold text-muted hover:text-ink"
-                >
-                  Skip
                 </button>
               </div>
             </form>

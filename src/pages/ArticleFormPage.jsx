@@ -50,6 +50,7 @@ export default function ArticleFormPage() {
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
   const [featuredImage, setFeaturedImage] = useState('');
+  const [featuredImageFit, setFeaturedImageFit] = useState('contain');
   const [galleryImages, setGalleryImages] = useState([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState('');
   const [uploadingGallery, setUploadingGallery] = useState(false);
@@ -96,6 +97,7 @@ export default function ArticleFormPage() {
         setExcerpt(art.excerpt || '');
         setContent(art.content || '');
         setFeaturedImage(art.featuredImage || '');
+        setFeaturedImageFit(art.featuredImageFit || 'contain');
         setGalleryImages(art.galleryImages || []);
         setYoutubeUrl(art.youtubeUrl || '');
         setCategoryId(art.categoryId?._id || art.categoryId || '');
@@ -229,6 +231,7 @@ export default function ArticleFormPage() {
         excerpt: excerpt.trim(),
         content,
         featuredImage: featuredImage.trim(),
+        featuredImageFit,
         galleryImages: galleryImages.map((u) => u.trim()).filter(Boolean),
         youtubeUrl: youtubeUrl.trim(),
         categoryId,
@@ -525,7 +528,13 @@ export default function ArticleFormPage() {
                 <img
                   src={featuredImage}
                   alt="Featured preview"
-                  className="w-full h-44 object-cover"
+                  className={`w-full h-44 ${
+                    featuredImageFit === 'fill'
+                      ? 'object-fill'
+                      : featuredImageFit === 'cover'
+                      ? 'object-cover'
+                      : 'object-contain'
+                  }`}
                 />
                 <button
                   type="button"
@@ -566,6 +575,32 @@ export default function ArticleFormPage() {
                 placeholder="https://..."
                 className="w-full px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-ink mb-1.5">
+                Image Fit
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { value: 'contain', label: 'Fit to Frame' },
+                  { value: 'fill', label: 'Fill' },
+                  { value: 'cover', label: 'Crop' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setFeaturedImageFit(opt.value)}
+                    className={`px-2.5 py-2 rounded-md text-xs font-semibold border transition-colors ${
+                      featuredImageFit === opt.value
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-surface text-ink border-border hover:border-brand'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

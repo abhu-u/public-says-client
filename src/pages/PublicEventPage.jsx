@@ -77,7 +77,11 @@ function EventPollCard({ initialPoll, onVoted }) {
   const isClosed =
     poll.status !== 'Active' ||
     (poll.votingSettings?.closesAt && new Date() > new Date(poll.votingSettings.closesAt));
-  const canShowInsights = (hasVoted || isClosed) && !poll.resultsHidden && !poll.chartsHidden;
+  const canShowInsights =
+    (hasVoted || isClosed) &&
+    !poll.resultsHidden &&
+    !poll.chartsHidden &&
+    Boolean(poll.votingSettings?.showInsightsToViewers);
   const linkedArticles =
     poll.linkedArticles?.length > 0
       ? poll.linkedArticles
@@ -240,7 +244,8 @@ function EventPollCard({ initialPoll, onVoted }) {
           !hasVoted &&
           !isClosed &&
           !poll.resultsHidden &&
-          !poll.chartsHidden && (
+          !poll.chartsHidden &&
+          Boolean(poll.votingSettings?.showInsightsToViewers) && (
             <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-brand-wash/40 border border-brand-border/70">
               <TrendingUp className="w-4 h-4 text-brand shrink-0" />
               <p className="text-[11px] text-muted">

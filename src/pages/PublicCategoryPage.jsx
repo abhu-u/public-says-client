@@ -185,7 +185,10 @@ export default function PublicCategoryPage() {
         new Date() > new Date(activePoll.votingSettings.closesAt)))
   );
   const pollAllowsInsights = Boolean(
-    activePoll && !activePoll.chartsHidden && activePoll.resultsVisible !== false
+    activePoll &&
+      !activePoll.chartsHidden &&
+      activePoll.resultsVisible !== false &&
+      activePoll.votingSettings?.showInsightsToViewers
   );
   const insightsUnlockedHero = Boolean(pollAllowsInsights && (hasVotedHero || isClosedHero));
 
@@ -310,19 +313,7 @@ export default function PublicCategoryPage() {
               </div>
             </section>
           ) : !activeSlide && popularArticles.length === 0 ? (
-            <div className="px-1 space-y-1">
-              <div className="flex items-center gap-3">
-                <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
-                <h1 className="font-display font-bold text-[28px] sm:text-[32px] lg:text-[34px] text-ink tracking-tight leading-tight">
-                  {category?.name || slug}
-                </h1>
-              </div>
-              {category?.description && (
-                <p className="text-xs sm:text-sm text-muted leading-relaxed pl-4">
-                  {category.description}
-                </p>
-              )}
-            </div>
+            null
           ) : (activeSlide || popularArticles.length > 0) && (
             <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {activeSlide && (
@@ -434,8 +425,6 @@ export default function PublicCategoryPage() {
                         >
                           <div className="my-auto space-y-2.5 py-1">
 
-                            <HeroPollDescription slide={activeSlide} />
-
                             <Link
                               to={`/article/${activeSlide.slug}`}
                               title={activeSlide.pollId?.question || activeSlide.title}
@@ -445,6 +434,8 @@ export default function PublicCategoryPage() {
                                 {activeSlide.pollId?.question || activeSlide.title}
                               </h2>
                             </Link>
+
+                            <HeroPollDescription slide={activeSlide} />
 
                             {!activeSlide.pollId?.options?.length && (
                               <div className="space-y-4 pt-1">
@@ -664,25 +655,11 @@ export default function PublicCategoryPage() {
                 </div>
               )}
 
-              {/* RHS: Category Headline + Popular Articles */}
+              {/* RHS: Popular Articles */}
               <div
                 className={`${activeSlide ? 'lg:col-span-4' : 'lg:col-span-12'
                   } flex flex-col gap-3.5 relative z-10`}
               >
-                <div className="px-1 space-y-1">
-                  <div className="flex items-center gap-3">
-                    <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
-                    <h1 className="font-display font-bold text-[28px] sm:text-[32px] lg:text-[34px] text-ink tracking-tight leading-tight">
-                      {category?.name || slug}
-                    </h1>
-                  </div>
-                  {category?.description && (
-                    <p className="text-xs sm:text-sm text-muted leading-relaxed pl-4">
-                      {category.description}
-                    </p>
-                  )}
-                </div>
-
                 <div className="flex-1 bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 shadow-[0_12px_34px_-18px_rgba(0,26,77,0.12),0_2px_8px_-4px_rgba(0,26,77,0.04)] flex flex-col gap-3.5">
                   <div className="flex items-center justify-between pb-3 border-b border-border/70">
                     <div className="flex items-center gap-2.5">
@@ -746,7 +723,7 @@ export default function PublicCategoryPage() {
               <div className="flex items-center gap-2.5">
                 <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
                 <h2 className="font-display font-bold text-2xl sm:text-[26px] tracking-tight text-ink">
-                  All {category?.name} Articles
+                  Latest Articles
                 </h2>
               </div>
               {total > 0 && (

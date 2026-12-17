@@ -6,6 +6,7 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
   GitCompareArrows,
   Globe,
@@ -179,6 +180,69 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
       ? Math.round((crowdSummary.newVotersTotal / totalCrowdActions) * 100)
       : 100;
 
+  const buildPollExportRows = () => {
+    const question = data?.question || 'Poll';
+    const rows = [];
+    if (timeline.length > 0) {
+      for (const day of timeline) {
+        for (const share of day.shares || []) {
+          rows.push([
+            question,
+            share.text || '',
+            share.votes ?? 0,
+            `${share.pct ?? 0}%`,
+            day.date || '',
+          ]);
+        }
+      }
+    } else {
+      for (const opt of options) {
+        rows.push([
+          question,
+          opt.text || '',
+          opt.currentVotes ?? 0,
+          `${opt.currentPct ?? 0}%`,
+          '—',
+        ]);
+      }
+    }
+    return rows;
+  };
+
+  const handleExportCsv = () => {
+    const headers = ['Poll Question', 'Option', 'Vote Count', '% of Votes', 'Date of Vote'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(esc).join(','), ...buildPollExportRows().map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `poll-results-${pollId}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportExcel = () => {
+    const headers = ['Poll Question', 'Option', 'Vote Count', '% of Votes', 'Date of Vote'];
+    const escHtml = (v) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const thead = `<tr>${headers.map((h) => `<th>${escHtml(h)}</th>`).join('')}</tr>`;
+    const tbody = buildPollExportRows()
+      .map((r) => `<tr>${r.map((c) => `<td>${escHtml(c)}</td>`).join('')}</tr>`)
+      .join('');
+    const html = `<html><head><meta charset="utf-8" /></head><body><table border="1"><thead>${thead}</thead><tbody>${tbody}</tbody></table></body></html>`;
+    const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `poll-results-${pollId}-${new Date().toISOString().slice(0, 10)}.xls`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <section
       id="poll-insights"
@@ -196,7 +260,29 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-md bg-surface border border-border self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-border text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand-wash border border-brand-border text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Excel
+              </button>
+            </>
+          )}
+
+          <div className="inline-flex p-1 rounded-md bg-surface border border-border">
           <button
             type="button"
             onClick={() => setViewMode('chart')}
@@ -221,6 +307,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
             <Table2 className="w-3.5 h-3.5" />
             Table View
           </button>
+        </div>
         </div>
       </div>
 

@@ -66,6 +66,7 @@ export default function PollForm({
   // Chart display / minimum votes threshold
   const [chartMode, setChartMode] = useState('always'); // 'always' | 'threshold' | 'disabled'
   const [minVotesToShowCharts, setMinVotesToShowCharts] = useState('10');
+  const [showInsightsToViewers, setShowInsightsToViewers] = useState(false);
 
   // Event Markers for this poll
   const [pollMarkers, setPollMarkers] = useState([]);
@@ -157,6 +158,7 @@ export default function PollForm({
 
       // Pre-populate chart mode & minVotesToShowCharts
       const minV = vs.minVotesToShowCharts;
+      setShowInsightsToViewers(Boolean(vs.showInsightsToViewers));
       if (vs.chartsDisabled) {
         setChartMode('disabled');
         setMinVotesToShowCharts(minV > 0 ? String(minV) : '10');
@@ -248,6 +250,7 @@ export default function PollForm({
         closesAt: closesAt ? new Date(closesAt).toISOString() : null,
         chartsDisabled: resultsVisibility === 'never' || chartMode === 'disabled',
         minVotesToShowCharts: parsedMinVotes,
+        showInsightsToViewers,
       },
       correctAnswerConfig: {
         revealMode,
@@ -500,6 +503,40 @@ export default function PollForm({
                 )}
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Show Poll Insights to Viewers toggle */}
+        <div className="pt-2 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Show Poll Insights to Viewers?</p>
+            <p className="text-xs text-caption mt-0.5">
+              If No, viewers see only simple poll results (options, % &amp; vote count). Admins always see full insights.
+            </p>
+          </div>
+          <div className="inline-flex p-1 rounded-md bg-surface border border-border shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setShowInsightsToViewers(false)}
+              className={`px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-colors ${
+                !showInsightsToViewers
+                  ? 'bg-brand text-white'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              No
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowInsightsToViewers(true)}
+              className={`px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-colors ${
+                showInsightsToViewers
+                  ? 'bg-brand text-white'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              Yes
+            </button>
           </div>
         </div>
       </div>

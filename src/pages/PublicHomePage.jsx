@@ -196,7 +196,10 @@ export default function PublicHomePage() {
         new Date() > new Date(activePoll.votingSettings.closesAt)))
   );
   const pollAllowsInsights = Boolean(
-    activePoll && !activePoll.chartsHidden && activePoll.resultsVisible !== false
+    activePoll &&
+      !activePoll.chartsHidden &&
+      activePoll.resultsVisible !== false &&
+      activePoll.votingSettings?.showInsightsToViewers
   );
   const insightsUnlockedHero = Boolean(pollAllowsInsights && (hasVotedHero || isClosedHero));
 
@@ -413,8 +416,6 @@ export default function PublicHomePage() {
                     >
                       <div className="my-auto space-y-3 py-1">
 
-                      <HeroPollDescription slide={activeSlide} />
-
                       <Link
                         to={`/article/${activeSlide.slug}`}
                         title={activeSlide.pollId?.question || activeSlide.title}
@@ -424,6 +425,8 @@ export default function PublicHomePage() {
                           {activeSlide.pollId?.question || activeSlide.title}
                         </h1>
                       </Link>
+
+                      <HeroPollDescription slide={activeSlide} />
 
                       {!activeSlide.pollId?.options?.length && (
                         <div className="space-y-4 pt-1">

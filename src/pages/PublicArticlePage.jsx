@@ -384,7 +384,15 @@ export default function PublicArticlePage() {
                       src={activeHeroMedia.src}
                       alt={activeHeroMedia.alt}
                       decoding="async"
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${
+                        activeHeroMedia.src === article.featuredImage
+                          ? article.featuredImageFit === 'fill'
+                            ? 'object-fill'
+                            : article.featuredImageFit === 'cover'
+                            ? 'object-cover'
+                            : 'object-contain'
+                          : 'object-cover'
+                      }`}
                     />
                   )}
                   {heroMedia.length > 1 && (
@@ -468,7 +476,7 @@ export default function PublicArticlePage() {
                 <MessageSquare className="w-4 h-4" />
                 Comments ({comments.length})
               </a>
-              {canShowResults && !poll?.chartsHidden && (
+              {canShowResults && !poll?.chartsHidden && poll?.votingSettings?.showInsightsToViewers && (
                 <a
                   href="#poll-insights"
                   className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
@@ -550,19 +558,6 @@ export default function PublicArticlePage() {
                       ))}
                     </div>
 
-                    {editingVote && (
-                      <div>
-                        <input
-                          type="text"
-                          value={changeReason}
-                          onChange={(e) => setChangeReason(e.target.value)}
-                          placeholder="Optional: brief reason for changing your vote…"
-                          maxLength={300}
-                          className="w-full px-3.5 py-2 rounded-md border border-border bg-white text-xs text-ink placeholder:text-caption focus:outline-none focus:border-brand"
-                        />
-                      </div>
-                    )}
-
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="submit"
@@ -610,17 +605,6 @@ export default function PublicArticlePage() {
                         </div>
                       ) : (
                         <>
-                          {/* Location Comparison Banner */}
-                          {poll.locationComparison && (
-                            <div className="p-3 rounded-md bg-brand-wash border border-brand-border flex items-center gap-2 text-xs font-semibold text-brand-dark">
-                              <MapPin className="w-4 h-4 text-brand shrink-0" />
-                              <span>
-                                You are with {poll.locationComparison.percentage}% of voters in{' '}
-                                {poll.locationComparison.location}
-                              </span>
-                            </div>
-                          )}
-
                           {/* Toggle Graphical vs Tabular Results */}
                           <div className="flex justify-end">
                             <button
@@ -771,44 +755,46 @@ export default function PublicArticlePage() {
                   </div>
                 )}
 
-              {canShowResults && !poll?.chartsHidden ? (
-                <a
-                  href="#poll-insights"
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-brand-wash/70 border border-brand-border hover:border-brand transition-colors group"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
-                      <TrendingUp className="w-4 h-4" />
+              {poll?.votingSettings?.showInsightsToViewers && (
+                canShowResults && !poll?.chartsHidden ? (
+                  <a
+                    href="#poll-insights"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-brand-wash/70 border border-brand-border hover:border-brand transition-colors group"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
+                        <TrendingUp className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-ink">
+                          Poll Insights Available
+                        </p>
+                        <p className="text-[11px] text-muted truncate">
+                          View trend lines, switch flow &amp; event timeline below
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-ink">
-                        Poll Insights Available
-                      </p>
-                      <p className="text-[11px] text-muted truncate">
-                        View trend lines, switch flow &amp; event timeline below
-                      </p>
+                    <span className="text-xs font-semibold text-brand group-hover:translate-y-0.5 transition-transform shrink-0">
+                      View ↓
+                    </span>
+                  </a>
+                ) : (
+                  resultsTimingUnlocked &&
+                  !poll?.chartsHidden && (
+                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-wash/40 border border-brand-border/70">
+                      <div className="w-8 h-8 rounded-lg bg-brand-wash text-brand flex items-center justify-center shrink-0">
+                        <TrendingUp className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-ink">
+                          Vote to unlock Poll Insights
+                        </p>
+                        <p className="text-[11px] text-muted truncate">
+                          Trend lines, switch flow &amp; event timeline appear after voting
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-xs font-semibold text-brand group-hover:translate-y-0.5 transition-transform shrink-0">
-                    View ↓
-                  </span>
-                </a>
-              ) : (
-                resultsTimingUnlocked &&
-                !poll?.chartsHidden && (
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-wash/40 border border-brand-border/70">
-                    <div className="w-8 h-8 rounded-lg bg-brand-wash text-brand flex items-center justify-center shrink-0">
-                      <TrendingUp className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-ink">
-                        Vote to unlock Poll Insights
-                      </p>
-                      <p className="text-[11px] text-muted truncate">
-                        Trend lines, switch flow &amp; event timeline appear after voting
-                      </p>
-                    </div>
-                  </div>
+                  )
                 )
               )}
             </section>
@@ -951,8 +937,8 @@ export default function PublicArticlePage() {
           </div>
         </div>
 
-        {/* Poll Analytics & Insights (only shown after user answers or poll closes) */}
-        {canShowResults && !poll?.chartsHidden && (
+        {/* Poll Analytics & Insights (only shown when enabled for viewers & after voting/close) */}
+        {canShowResults && !poll?.chartsHidden && poll?.votingSettings?.showInsightsToViewers && (
           <PollAnalyticsSection pollId={poll._id} refreshKey={poll.totalVotes ?? 0} />
         )}
 
