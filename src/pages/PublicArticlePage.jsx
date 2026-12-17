@@ -619,21 +619,44 @@ export default function PublicArticlePage() {
                   <div className="space-y-3">
                     {canShowResults ? (
                       poll.chartsHidden ? (
-                        <div className="p-4 rounded-md bg-white border border-border flex items-center gap-3 text-sm text-muted">
-                          <Lock className="w-4 h-4 text-brand shrink-0" />
-                          <span>
-                            {poll.votingSettings?.chartsDisabled ? (
-                              'Graphical charts are disabled for this poll.'
-                            ) : (
-                              <>
-                                Graphical results are hidden until at least{' '}
-                                <strong className="text-ink">
-                                  {poll.votingSettings?.minVotesToShowCharts}
-                                </strong>{' '}
-                                votes are recorded.
-                              </>
-                            )}
-                          </span>
+                        <div className="space-y-3">
+                          <div className="p-4 rounded-md bg-white border border-border flex items-center gap-3 text-sm text-muted">
+                            <Lock className="w-4 h-4 text-brand shrink-0" />
+                            <span>
+                              {poll.votingSettings?.chartsDisabled ? (
+                                'Graphical charts are disabled for this poll.'
+                              ) : (
+                                <>
+                                  Graphical results are hidden until at least{' '}
+                                  <strong className="text-ink">
+                                    {poll.votingSettings?.minVotesToShowCharts}
+                                  </strong>{' '}
+                                  votes are recorded.
+                                </>
+                              )}
+                            </span>
+                          </div>
+                          {poll.isAnswerRevealed &&
+                            poll.correctAnswerConfig?.correctOptionId &&
+                            (() => {
+                              const correctOpt = poll.options?.find(
+                                (o) =>
+                                  String(o._id) ===
+                                  String(poll.correctAnswerConfig.correctOptionId)
+                              );
+                              if (!correctOpt) return null;
+                              return (
+                                <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-sm">
+                                  <span className="inline-flex items-center gap-2 font-semibold text-emerald-900">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    Correct Answer: {correctOpt.text}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase shrink-0">
+                                    Verified
+                                  </span>
+                                </div>
+                              );
+                            })()}
                         </div>
                       ) : (
                         <>
@@ -665,16 +688,33 @@ export default function PublicArticlePage() {
                                       poll.totalVotes > 0
                                         ? Math.round((votes / poll.totalVotes) * 100)
                                         : 0;
-                                    const color = getPollOptionColor(idx);
+                                    const isUserChoice = String(opt._id) === poll.userVoteOptionId;
+                                    const isCorrect =
+                                      Boolean(poll.isAnswerRevealed) &&
+                                      String(opt._id) ===
+                                        String(poll.correctAnswerConfig?.correctOptionId);
+                                    const color = getPollOptionColor(idx, { isCorrect });
                                     return (
-                                      <tr key={opt._id}>
+                                      <tr key={opt._id} className={isCorrect ? 'bg-emerald-50/70' : ''}>
                                         <td className="py-2.5 px-4 font-medium text-ink">
-                                          <span className="inline-flex items-center gap-2">
+                                          <span className="inline-flex items-center gap-2 flex-wrap">
                                             <span
                                               className="w-2.5 h-2.5 rounded-full shrink-0"
                                               style={{ backgroundColor: color }}
                                             />
-                                            {opt.text}
+                                            <span className={isCorrect ? 'font-semibold text-emerald-800' : ''}>
+                                              {opt.text}
+                                            </span>
+                                            {isUserChoice && (
+                                              <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
+                                                Your Vote
+                                              </span>
+                                            )}
+                                            {isCorrect && (
+                                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-semibold">
+                                                <CheckCircle2 className="w-3 h-3" /> Correct Answer
+                                              </span>
+                                            )}
                                           </span>
                                         </td>
                                         <td className="py-2.5 px-4 text-right font-semibold text-ink">
@@ -696,18 +736,18 @@ export default function PublicArticlePage() {
                                     : 0;
                                 const isUserChoice = String(opt._id) === poll.userVoteOptionId;
                                 const isCorrect =
-                                  poll.isAnswerRevealed &&
+                                  Boolean(poll.isAnswerRevealed) &&
                                   String(opt._id) === String(poll.correctAnswerConfig?.correctOptionId);
-                                const color = getPollOptionColor(idx);
+                                const color = getPollOptionColor(idx, { isCorrect });
                                 return (
                                   <div
                                     key={opt._id}
-                                    className={`p-3 rounded-md border bg-white ${
+                                    className={`p-3 rounded-md border ${
                                       isCorrect
-                                        ? 'border-brand'
+                                        ? 'border-emerald-400 bg-emerald-50/75'
                                         : isUserChoice
-                                        ? 'border-brand-border'
-                                        : 'border-border'
+                                        ? 'border-brand-border bg-white'
+                                        : 'border-border bg-white'
                                     }`}
                                   >
                                     <div className="flex items-center justify-between text-sm mb-1.5">
@@ -716,23 +756,25 @@ export default function PublicArticlePage() {
                                           className="w-2.5 h-2.5 rounded-full shrink-0"
                                           style={{ backgroundColor: color }}
                                         />
-                                        {opt.text}
+                                        <span className={isCorrect ? 'font-semibold text-emerald-800' : ''}>
+                                          {opt.text}
+                                        </span>
                                         {isUserChoice && (
                                           <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
                                             Your Vote
                                           </span>
                                         )}
                                         {isCorrect && (
-                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold">
-                                            <CheckCircle2 className="w-3 h-3" /> Correct
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-semibold">
+                                            <CheckCircle2 className="w-3 h-3" /> Correct Answer
                                           </span>
                                         )}
                                       </span>
-                                      <span className="text-xs font-semibold text-ink">
+                                      <span className={`text-xs font-semibold ${isCorrect ? 'text-emerald-800' : 'text-ink'}`}>
                                         {pct}%
                                       </span>
                                     </div>
-                                    <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
+                                    <div className={`w-full h-2 rounded-full overflow-hidden ${isCorrect ? 'bg-emerald-100' : 'bg-surface'}`}>
                                       <div
                                         className="h-full rounded-full transition-all"
                                         style={{

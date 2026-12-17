@@ -7,6 +7,8 @@ import {
   loadPublicSaysLogo,
   wrapText,
 } from '../utils/brandCanvas';
+import { getPollOptionColor } from '../utils/pollColors';
+import { isPollClosed, isPredictionPoll } from '../utils/pollPresentation';
 
 async function generateResultCardPng(poll, shareUrl) {
   const logoImg = await loadPublicSaysLogo();
@@ -63,26 +65,41 @@ async function generateResultCardPng(poll, shareUrl) {
   ctx.fillRect(44, 38, 1112, 10);
   ctx.restore();
 
-  // Header: Official Public Says Logo + Meta Pill (no results/votes/percentages in shared PNG)
+  // Header: Official Public Says Logo + Meta Pill
   drawBrandLogo(ctx, logoImg, 84, 72, 42);
 
-  const isPrediction =
-    Boolean(poll.isPredictionPoll) ||
-    (poll.correctAnswerConfig?.revealMode && poll.correctAnswerConfig.revealMode !== 'none') ||
-    Boolean(poll.correctAnswerConfig?.correctOptionId);
-  const metaText = isPrediction ? 'Prediction Poll' : 'Live Community Poll';
+  const isPrediction = isPredictionPoll(poll);
+  const closed = isPollClosed(poll);
+  const resultsPublic = closed && poll.resultsVisible !== false;
+  const showResults = resultsPublic && !poll.chartsHidden;
+  const revealedCorrectId =
+    resultsPublic &&
+    poll.isAnswerRevealed &&
+    poll.correctAnswerConfig?.correctOptionId
+      ? String(poll.correctAnswerConfig.correctOptionId)
+      : null;
+
+  const metaText = isPrediction
+    ? closed
+      ? 'Prediction Poll · Closed'
+      : 'Prediction Poll'
+    : closed
+      ? resultsPublic
+        ? 'Closed Poll · Results'
+        : 'Closed Poll'
+      : 'Live Community Poll';
   ctx.font = '600 18px "DM Sans", sans-serif';
   const metaTextWidth = ctx.measureText(metaText).width;
   const pillW = metaTextWidth + 36;
   const pillX = 1116 - pillW;
   drawRoundedRect(ctx, pillX, 74, pillW, 38, 19);
-  ctx.fillStyle = isPrediction ? '#EEF2FF' : '#FFF0F5';
+  ctx.fillStyle = isPrediction ? '#EEF2FF' : closed ? '#F1F5F9' : '#FFF0F5';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = isPrediction ? '#C7D2FE' : '#FFC2D8';
+  ctx.strokeStyle = isPrediction ? '#C7D2FE' : closed ? '#CBD5E1' : '#FFC2D8';
   ctx.stroke();
 
-  ctx.fillStyle = isPrediction ? '#3730A3' : '#D91B5C';
+  ctx.fillStyle = isPrediction ? '#001A4D' : closed ? '#334770' : '#D91B5C';
   ctx.fillText(metaText, pillX + 18, 99);
 
   // Poll Question
@@ -95,7 +112,7 @@ async function generateResultCardPng(poll, shareUrl) {
     y += 42;
   }
 
-  // Option rows (clean options only — never expose results/votes/percentages in shared image)
+  // Option rows: show voting results & correct answer ONLY when closed + results are public
   const options = (poll.options || []).slice(0, 4);
   const startY = qLines.length > 1 ? y + 10 : y + 20;
   const availableH = 516 - startY;
@@ -104,21 +121,68 @@ async function generateResultCardPng(poll, shareUrl) {
     68,
     Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length))
   );
+  const totalVotes = Number(poll.totalVotes || 0);
 
   options.forEach((opt, idx) => {
     const rowY = startY + idx * (rowH + rowGap);
+    const isCorrect = Boolean(revealedCorrectId && String(opt._id) === revealedCorrectId);
+    const barColor = getPollOptionColor(idx, { isCorrect });
+    const pct =
+      typeof opt.percentage === 'number'
+        ? opt.percentage
+        : totalVotes > 0
+          ? Math.round(((opt.votes || 0) / totalVotes) * 100)
+          : 0;
 
     drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
-    ctx.fillStyle = '#F7F8FC';
+    ctx.fillStyle = isCorrect && resultsPublic ? '#ECFDF5' : '#F7F8FC';
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#E4E8F2';
+
+    if (showResults && pct > 0) {
+      ctx.save();
+      drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
+      ctx.clip();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = barColor;
+      ctx.fillRect(84, rowY, Math.max(24, Math.round((1032 * pct) / 100)), rowH);
+      ctx.restore();
+    }
+
+    drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
+    ctx.lineWidth = isCorrect && resultsPublic ? 2 : 1.5;
+    ctx.strokeStyle = isCorrect && resultsPublic ? '#10B981' : '#E4E8F2';
     ctx.stroke();
+
+    // Colored option dot
+    ctx.beginPath();
+    ctx.arc(108, rowY + rowH / 2, 6, 0, Math.PI * 2);
+    ctx.fillStyle = barColor;
+    ctx.fill();
 
     ctx.fillStyle = '#001A4D';
     ctx.font = '600 20px "DM Sans", sans-serif';
-    const labelText = String(opt.text || '').slice(0, 58);
-    ctx.fillText(labelText, 108, rowY + rowH / 2 + 7);
+    const maxChars = showResults || (resultsPublic && isCorrect) ? 40 : 54;
+    const labelText = String(opt.text || '').slice(0, maxChars);
+    ctx.fillText(labelText, 126, rowY + rowH / 2 + 7);
+
+    if (resultsPublic && isCorrect) {
+      const badgeX = showResults ? 876 : 950;
+      const badgeY = rowY + rowH / 2 - 14;
+      drawRoundedRect(ctx, badgeX, badgeY, 138, 28, 14);
+      ctx.fillStyle = '#10B981';
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 13px "DM Sans", sans-serif';
+      ctx.fillText('✓ Correct Answer', badgeX + 14, rowY + rowH / 2 + 5);
+    }
+
+    if (showResults) {
+      const pctText = `${pct}%`;
+      ctx.font = '700 20px "DM Sans", sans-serif';
+      ctx.fillStyle = '#001A4D';
+      const pctW = ctx.measureText(pctText).width;
+      ctx.fillText(pctText, 1092 - pctW, rowY + rowH / 2 + 7);
+    }
   });
 
   // Footer divider & CTA
@@ -135,10 +199,21 @@ async function generateResultCardPng(poll, shareUrl) {
 
   ctx.fillStyle = '#5C6D91';
   ctx.font = '500 17px "DM Sans", sans-serif';
-  ctx.fillText(`Vote & join the discussion · ${maxUrlText}`, 84, 562);
+  const footerPrefix = resultsPublic
+    ? revealedCorrectId
+      ? 'Final results & correct answer'
+      : 'Final results'
+    : closed
+      ? 'Poll closed'
+      : 'Vote & join the discussion';
+  ctx.fillText(`${footerPrefix} · ${maxUrlText}`, 84, 562);
 
   // Right-side CTA pill
-  const ctaLabel = 'Cast Your Vote →';
+  const ctaLabel = resultsPublic
+    ? 'View Results →'
+    : closed
+      ? 'View Poll →'
+      : 'Cast Your Vote →';
   ctx.font = '700 16px "DM Sans", sans-serif';
   const ctaW = ctx.measureText(ctaLabel).width + 32;
   const ctaX = 1116 - ctaW;
@@ -200,12 +275,48 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl, artic
       ? `${window.location.origin}/api/share/poll/${poll._id}`
       : shareUrl;
 
-  const shareMessage = poll
-    ? `${headline} — Vote now on Public Says: ${socialShareUrl}`
-    : `${headline} — Read on Public Says: ${socialShareUrl}`;
+  const isClosed = isPollClosed(poll);
+  const canSharePublicResults = Boolean(poll && isClosed && poll.resultsVisible !== false);
+  let closedShareSummary = '';
+  if (canSharePublicResults) {
+    const parts = [];
+    if (!poll.chartsHidden && Array.isArray(poll.options)) {
+      const totalV = Number(poll.totalVotes || 0);
+      const breakdown = poll.options
+        .slice(0, 4)
+        .map((opt) => {
+          const pct =
+            typeof opt.percentage === 'number'
+              ? opt.percentage
+              : totalV > 0
+                ? Math.round(((opt.votes || 0) / totalV) * 100)
+                : 0;
+          return `${opt.text} (${pct}%)`;
+        })
+        .join(', ');
+      if (breakdown) parts.push(`Results: ${breakdown}`);
+    }
+    if (poll.isAnswerRevealed && poll.correctAnswerConfig?.correctOptionId && Array.isArray(poll.options)) {
+      const correctOpt = poll.options.find(
+        (o) => String(o._id) === String(poll.correctAnswerConfig.correctOptionId)
+      );
+      if (correctOpt?.text) parts.push(`Correct Answer: ${correctOpt.text}`);
+    }
+    closedShareSummary = parts.join(' | ');
+  }
+
+  const shareTextPrefix = poll
+    ? canSharePublicResults
+      ? `${headline} — Poll Closed${closedShareSummary ? ` | ${closedShareSummary}` : ''} · View on Public Says:`
+      : isClosed
+        ? `${headline} — Poll Closed · View on Public Says:`
+        : `${headline} — Vote now on Public Says:`
+    : `${headline} — Read on Public Says:`;
+
+  const shareMessage = `${shareTextPrefix} ${socialShareUrl}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
   const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-    poll ? `${headline} — Vote now on Public Says:` : `${headline} — Read on Public Says:`
+    shareTextPrefix
   )}&url=${encodeURIComponent(socialShareUrl)}`;
 
   const copyText = async (text, setter) => {

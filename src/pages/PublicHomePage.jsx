@@ -6,8 +6,6 @@ import {
   Clock,
   Image as ImageIcon,
   ArrowRight,
-  Check,
-  CheckCircle2,
   TrendingUp,
   Share2,
   X,
@@ -17,15 +15,15 @@ import PublicLayout from '../components/PublicLayout';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import HeroPollDescription from '../components/HeroPollDescription';
+import HeroPollBody from '../components/HeroPollBody';
 import ShareEmbedModal from '../components/ShareEmbedModal';
 import ModalPortal from '../components/ModalPortal';
-import BusyLabel from '../components/BusyLabel';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import { getCardDisplayTitle, getHeroImageProps } from '../utils/articleDisplay';
-import { getPollOptionColor } from '../utils/pollColors';
 import {
   formatCloseDateTime,
+  isPollClosed,
   isPollInsightsEnabled,
   isPredictionPoll,
 } from '../utils/pollPresentation';
@@ -223,12 +221,7 @@ export default function PublicHomePage() {
   const hasVotedHero = Boolean(
     activePoll && (votedPollMap[activePoll._id] || activePoll.userVoteOptionId)
   );
-  const isClosedHero = Boolean(
-    activePoll &&
-      (activePoll.status !== 'Active' ||
-        (activePoll.votingSettings?.closesAt &&
-          new Date() > new Date(activePoll.votingSettings.closesAt)))
-  );
+  const isClosedHero = isPollClosed(activePoll);
   const pollAllowsInsights = Boolean(activePoll && isPollInsightsEnabled(activePoll));
   const insightsUnlockedHero = Boolean(pollAllowsInsights && (hasVotedHero || isClosedHero));
   const activeIsPrediction = Boolean(activePoll && isPredictionPoll(activePoll));
@@ -309,7 +302,12 @@ export default function PublicHomePage() {
                   activeIsPrediction ? (
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#001A4D] whitespace-nowrap">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#001A4D] ring-[3px] ring-[#001A4D]/15 shrink-0" />
-                      Prediction Poll
+                      {isClosedHero ? 'Prediction Poll · Closed' : 'Prediction Poll'}
+                    </span>
+                  ) : isClosedHero ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-caption whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-caption/70 shrink-0" />
+                      Closed Poll
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-brand whitespace-nowrap">
@@ -502,158 +500,24 @@ export default function PublicHomePage() {
                           </div>
                         )}
 
-                        {/* Interactive Radio Voting or Results */}
-                        {activeSlide.pollId?.options?.length > 0 &&
-                          (() => {
-                            const votedOptionId =
-                              votedPollMap[activeSlide.pollId._id] ||
-                              activeSlide.pollId.userVoteOptionId;
-                            if (votedOptionId) {
-                              const showPct = activeSlide.pollId.chartsVisible;
-                              return (
-                                <div className="space-y-2.5 pt-0.5">
-                                  {activeSlide.pollId.options.slice(0, 4).map((opt, idx) => {
-                                    const color = getPollOptionColor(idx);
-                                    const pct = opt.percentage ?? 0;
-                                    const isUserChoice =
-                                      String(opt._id) === String(votedOptionId);
-                                    const isCorrect =
-                                      activeSlide.pollId.isAnswerRevealed &&
-                                      String(opt._id) ===
-                                        String(
-                                          activeSlide.pollId.correctAnswerConfig?.correctOptionId
-                                        );
-                                    return (
-                                      <div
-                                        key={opt._id || idx}
-                                        className={`space-y-1.5 rounded-xl px-3.5 py-2.5 border transition-colors ${
-                                          isCorrect
-                                            ? 'bg-white/95 border-brand shadow-sm'
-                                            : isUserChoice
-                                              ? 'bg-white/90 border-brand-border shadow-sm'
-                                              : 'bg-white/60 border-white/80'
-                                        }`}
-                                      >
-                                        <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
-                                          <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                            <span
-                                              className="w-2 h-2 rounded-full shrink-0"
-                                              style={{ backgroundColor: color }}
-                                            />
-                                            {isUserChoice && (
-                                              <Check className="w-3.5 h-3.5 text-brand shrink-0" />
-                                            )}
-                                            <span
-                                              className={`truncate ${
-                                                isUserChoice || isCorrect
-                                                  ? 'font-semibold text-brand-dark'
-                                                  : ''
-                                              }`}
-                                            >
-                                              {opt.text}
-                                            </span>
-                                            {isUserChoice && (
-                                              <span className="px-1.5 py-0.5 rounded-full bg-brand-wash border border-brand-border text-brand-dark text-[10px] font-semibold shrink-0">
-                                                Your vote
-                                              </span>
-                                            )}
-                                            {isCorrect && (
-                                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shrink-0">
-                                                <CheckCircle2 className="w-3 h-3" />
-                                                Correct
-                                              </span>
-                                            )}
-                                          </span>
-                                          {showPct && (
-                                            <span className="text-caption font-semibold tabular-nums shrink-0">
-                                              {pct}%
-                                            </span>
-                                          )}
-                                        </div>
-                                        {showPct && (
-                                          <div className="w-full h-1.5 rounded-full bg-brand-wash overflow-hidden">
-                                            <div
-                                              className="h-full rounded-full transition-all duration-500"
-                                              style={{
-                                                width: `${Math.max(pct, 4)}%`,
-                                                backgroundColor: color,
-                                              }}
-                                            />
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              );
-                            }
-                            return (
-                              <form
-                                onSubmit={(e) => handleBannerVoteSubmit(e, activeSlide.pollId._id)}
-                                className="space-y-3.5 pt-0.5"
-                              >
-                                <div className="space-y-2">
-                                  {activeSlide.pollId.options.slice(0, 4).map((opt) => {
-                                    const isChecked =
-                                      selectedOptions[activeSlide.pollId._id] === String(opt._id);
-                                    return (
-                                      <label
-                                        key={opt._id}
-                                        className={`group/opt flex items-center gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer text-[13.5px] font-medium transition-all ${
-                                          isChecked
-                                            ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
-                                            : 'bg-white/90 border-brand-border/70 text-ink hover:bg-white hover:border-brand/55 hover:-translate-y-px hover:shadow-[0_6px_16px_-10px_rgba(0,26,77,0.14)]'
-                                        }`}
-                                      >
-                                        <input
-                                          type="radio"
-                                          name={`hero-poll-${activeSlide.pollId._id}`}
-                                          value={opt._id}
-                                          checked={isChecked}
-                                          onChange={() =>
-                                            setSelectedOptions((prev) => ({
-                                              ...prev,
-                                              [activeSlide.pollId._id]: String(opt._id),
-                                            }))
-                                          }
-                                          className="sr-only"
-                                        />
-                                        <span
-                                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                                            isChecked
-                                              ? 'border-brand bg-brand'
-                                              : 'border-caption/40 bg-white group-hover/opt:border-brand'
-                                          }`}
-                                        >
-                                          {isChecked && (
-                                            <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                                          )}
-                                        </span>
-                                        <span className="truncate">{opt.text}</span>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-
-                                <div>
-                                  <button
-                                    type="submit"
-                                    disabled={
-                                      votingPollId === activeSlide.pollId._id ||
-                                      !selectedOptions[activeSlide.pollId._id]
-                                    }
-                                    className="px-5 py-2.5 rounded-full bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(255,47,117,0.45)] hover:opacity-95 hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-45 disabled:shadow-none disabled:translate-y-0"
-                                  >
-                                    {votingPollId === activeSlide.pollId._id ? (
-                                      <BusyLabel>Submitting…</BusyLabel>
-                                    ) : (
-                                      'Submit Vote'
-                                    )}
-                                  </button>
-                                </div>
-                              </form>
-                            );
-                          })()}
+                        {/* Interactive Radio Voting or Closed / Voted Results */}
+                        <HeroPollBody
+                          poll={activeSlide.pollId}
+                          inputPrefix="hero-poll"
+                          votedOptionId={
+                            votedPollMap[activeSlide.pollId?._id] ||
+                            activeSlide.pollId?.userVoteOptionId
+                          }
+                          selectedOptionId={selectedOptions[activeSlide.pollId?._id]}
+                          votingPollId={votingPollId}
+                          onSelectOption={(pollId, optId) =>
+                            setSelectedOptions((prev) => ({
+                              ...prev,
+                              [pollId]: optId,
+                            }))
+                          }
+                          onSubmitVote={handleBannerVoteSubmit}
+                        />
                       </div>
                     </div>
 

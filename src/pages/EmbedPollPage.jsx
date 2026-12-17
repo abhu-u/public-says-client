@@ -5,6 +5,7 @@ import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import BrandLogo from '../components/BrandLogo';
 import BusyLabel from '../components/BusyLabel';
+import { getPollOptionColor } from '../utils/pollColors';
 import { formatCloseDateTime, isPredictionPoll } from '../utils/pollPresentation';
 
 export default function EmbedPollPage() {
@@ -76,31 +77,77 @@ export default function EmbedPollPage() {
           {poll.question}
         </h1>
 
-        {poll.userVoteOptionId && poll.resultsHidden ? (
+        {(poll.userVoteOptionId || isClosed) && poll.resultsHidden ? (
           <div className="p-3 rounded-md bg-surface border border-border text-xs text-muted">
             {poll.votingSettings?.resultsVisibility === 'never'
-              ? 'Thank you for voting! Results for this poll are kept private.'
-              : 'Thank you for voting! Results will be available later.'}
+              ? isClosed && !poll.userVoteOptionId
+                ? 'This poll is closed. Results are kept private.'
+                : 'Thank you for voting! Results for this poll are kept private.'
+              : 'Results will be available later.'}
           </div>
-        ) : poll.userVoteOptionId && poll.chartsHidden ? (
-          <div className="p-3 rounded-md bg-surface border border-border text-xs text-muted">
-            {poll.votingSettings?.chartsDisabled
-              ? 'Graphical results are disabled for this poll.'
-              : `Results hidden until ${poll.votingSettings?.minVotesToShowCharts} votes are recorded.`}
-          </div>
-        ) : poll.userVoteOptionId && !poll.chartsHidden ? (
+        ) : (poll.userVoteOptionId || isClosed) && poll.chartsHidden ? (
           <div className="space-y-2">
-            {poll.options.map((opt) => {
-              const votes = opt.votes || 0;
-              const pct = poll.totalVotes > 0 ? Math.round((votes / poll.totalVotes) * 100) : 0;
-              return (
-                <div key={opt._id} className="p-2.5 rounded-md border border-border bg-surface">
-                  <div className="flex justify-between text-xs font-medium text-ink">
-                    <span>{opt.text}</span>
-                    <span>{pct}%</span>
+            <div className="p-3 rounded-md bg-surface border border-border text-xs text-muted">
+              {poll.votingSettings?.chartsDisabled
+                ? 'Graphical results are disabled for this poll.'
+                : `Results hidden until ${poll.votingSettings?.minVotesToShowCharts} votes are recorded.`}
+            </div>
+            {poll.isAnswerRevealed &&
+              poll.correctAnswerConfig?.correctOptionId &&
+              (() => {
+                const correctOpt = poll.options.find(
+                  (o) => String(o._id) === String(poll.correctAnswerConfig.correctOptionId)
+                );
+                if (!correctOpt) return null;
+                return (
+                  <div className="p-2.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                    ✓ Correct Answer: {correctOpt.text}
                   </div>
-                  <div className="w-full h-1.5 bg-white rounded-full mt-1 overflow-hidden">
-                    <div className="h-full bg-brand rounded-full" style={{ width: `${pct}%` }} />
+                );
+              })()}
+          </div>
+        ) : (poll.userVoteOptionId || isClosed) && !poll.chartsHidden ? (
+          <div className="space-y-2">
+            {poll.options.map((opt, idx) => {
+              const votes = opt.votes || 0;
+              const pct =
+                typeof opt.percentage === 'number'
+                  ? opt.percentage
+                  : poll.totalVotes > 0
+                    ? Math.round((votes / poll.totalVotes) * 100)
+                    : 0;
+              const isCorrect =
+                Boolean(poll.isAnswerRevealed) &&
+                String(opt._id) === String(poll.correctAnswerConfig?.correctOptionId);
+              const color = getPollOptionColor(idx, { isCorrect });
+              return (
+                <div
+                  key={opt._id}
+                  className={`p-2.5 rounded-md border ${
+                    isCorrect
+                      ? 'border-emerald-400 bg-emerald-50/75'
+                      : 'border-border bg-surface'
+                  }`}
+                >
+                  <div className="flex justify-between items-center gap-2 text-xs font-medium text-ink">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: color }}
+                      />
+                      <span className={`truncate ${isCorrect ? 'font-semibold text-emerald-800' : ''}`}>
+                        {opt.text}
+                      </span>
+                      {isCorrect && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold shrink-0">
+                          ✓ Correct Answer
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-semibold">{pct}%</span>
+                  </div>
+                  <div className={`w-full h-1.5 rounded-full mt-1 overflow-hidden ${isCorrect ? 'bg-emerald-100' : 'bg-white'}`}>
+                    <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
                   </div>
                 </div>
               );

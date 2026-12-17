@@ -19,6 +19,15 @@ export function formatCloseDateTime(dateStr) {
   });
 }
 
+export function isPollClosed(poll) {
+  if (!poll) return false;
+  if (poll.status && poll.status !== 'Active') return true;
+  if (poll.votingSettings?.closesAt) {
+    return new Date() >= new Date(poll.votingSettings.closesAt);
+  }
+  return false;
+}
+
 export function isPollInsightsEnabled(poll) {
   if (!poll) return false;
   return !poll.chartsHidden && poll.resultsVisible !== false;

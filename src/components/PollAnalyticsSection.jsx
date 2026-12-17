@@ -133,10 +133,13 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
   const optionColorMap = useMemo(() => {
     const map = new Map();
     options.forEach((opt, idx) => {
-      map.set(opt._id, getPollOptionColor(idx));
+      const isCorrect =
+        Boolean(answerInsight?.correctOptionId) &&
+        String(answerInsight.correctOptionId) === String(opt._id);
+      map.set(opt._id, getPollOptionColor(idx, { isCorrect }));
     });
     return map;
-  }, [options]);
+  }, [options, answerInsight?.correctOptionId]);
 
   const markerColorMap = useMemo(() => {
     const map = new Map();

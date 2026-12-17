@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BarChart2, PieChart, SlidersHorizontal } from 'lucide-react';
 
-const SEGMENT_PALETTE = ['#001A4D', '#FF2F75', '#10B981', '#FD4040', '#0EA5E9', '#8B5CF6'];
+const SEGMENT_PALETTE = ['#001A4D', '#FF2F75', '#FF5A00', '#0EA5E9', '#8B5CF6', '#F59E0B'];
 
 export const AUDIENCE_CHART_MODES = [
   { key: 'bars', label: 'Stacked Bars', icon: SlidersHorizontal },
