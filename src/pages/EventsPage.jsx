@@ -1381,7 +1381,16 @@ export default function EventsPage() {
   const [deletingMarker, setDeletingMarker] = useState(false);
 
   useEffect(() => {
-    api.categories.list().then(setCategories).catch(() => { });
+    api.categories
+      .list({ excludeSystem: 'true' })
+      .then((res) =>
+        setCategories(
+          (Array.isArray(res) ? res : res.items || []).filter(
+            (c) => !c.isSystem && c.slug !== 'home'
+          )
+        )
+      )
+      .catch(() => { });
   }, []);
 
   const fetchEvents = useCallback(async () => {

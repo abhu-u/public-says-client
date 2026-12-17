@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api } from '../api/client';
+import { isBasicProfileComplete } from '../utils/profileOptions';
 
 const AuthContext = createContext(null);
+const INCOMPLETE_PROFILE_KEY = 'public_says_incomplete_profile';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -13,17 +15,34 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(async () => {
     const token = localStorage.getItem('public_says_token');
     if (!token) {
+      localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
       setUser(null);
+      setNeedsProfileModal(false);
       setLoading(false);
       return null;
     }
     try {
       const res = await api.auth.me();
-      setUser(res.user);
-      return res.user;
+      const loadedUser = res.user;
+      setUser(loadedUser);
+      const pendingProfile =
+        localStorage.getItem(INCOMPLETE_PROFILE_KEY) === '1' ||
+        (loadedUser?.authProvider === 'google' &&
+          loadedUser?.role === 'user' &&
+          (!loadedUser.age || !loadedUser.location));
+      if (pendingProfile && !isBasicProfileComplete(loadedUser)) {
+        localStorage.setItem(INCOMPLETE_PROFILE_KEY, '1');
+        setNeedsProfileModal(true);
+      } else {
+        localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
+        setNeedsProfileModal(false);
+      }
+      return loadedUser;
     } catch {
       localStorage.removeItem('public_says_token');
+      localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
       setUser(null);
+      setNeedsProfileModal(false);
       return null;
     } finally {
       setLoading(false);
@@ -45,6 +64,8 @@ export function AuthProvider({ children }) {
   };
 
   const closeProfileModal = () => {
+    if (!isBasicProfileComplete(user)) return;
+    localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
     setNeedsProfileModal(false);
   };
 
@@ -52,11 +73,16 @@ export function AuthProvider({ children }) {
     localStorage.setItem('public_says_token', token);
     setUser(newUser);
     setAuthModalOpen(false);
-    if (
-      newUser?.authProvider === 'google' &&
-      (options.isNew || (!newUser.age && !newUser.ageGroup) || !newUser.location)
-    ) {
+    const shouldPromptProfile =
+      newUser?.role === 'user' &&
+      ((options.isNew && !isBasicProfileComplete(newUser)) ||
+        (newUser?.authProvider === 'google' && !isBasicProfileComplete(newUser)));
+    if (shouldPromptProfile) {
+      localStorage.setItem(INCOMPLETE_PROFILE_KEY, '1');
       setNeedsProfileModal(true);
+    } else {
+      localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
+      setNeedsProfileModal(false);
     }
     const cb = pendingAction;
     setPendingAction(null);
@@ -67,6 +93,8 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem('public_says_token');
+    localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
+    setNeedsProfileModal(false);
     setUser(null);
   };
 

@@ -63,10 +63,9 @@ export default function PollForm({
   const [eventSearch, setEventSearch] = useState('');
   const [selectedEvents, setSelectedEvents] = useState([]);
 
-  // Chart display / minimum votes threshold
-  const [chartMode, setChartMode] = useState('always'); // 'always' | 'threshold' | 'disabled'
-  const [minVotesToShowCharts, setMinVotesToShowCharts] = useState('10');
-  const [showInsightsToViewers, setShowInsightsToViewers] = useState(false);
+  // Show Insights display / minimum votes threshold
+  const [chartMode, setChartMode] = useState('disabled'); // 'threshold' | 'disabled'
+  const [minVotesToShowCharts, setMinVotesToShowCharts] = useState('0');
 
   // Event Markers for this poll
   const [pollMarkers, setPollMarkers] = useState([]);
@@ -156,18 +155,18 @@ export default function PollForm({
                 : [];
       setSelectedEvents(initialEventsRaw);
 
-      // Pre-populate chart mode & minVotesToShowCharts
+      // Pre-populate Show Insights mode & minVotesToShowCharts
       const minV = vs.minVotesToShowCharts;
-      setShowInsightsToViewers(Boolean(vs.showInsightsToViewers));
       if (vs.chartsDisabled) {
         setChartMode('disabled');
-        setMinVotesToShowCharts(minV > 0 ? String(minV) : '10');
-      } else if (minV !== null && minV !== undefined && Number(minV) > 0) {
-        setChartMode('threshold');
-        setMinVotesToShowCharts(String(minV));
+        setMinVotesToShowCharts(
+          minV !== null && minV !== undefined ? String(Math.max(0, Number(minV))) : '0'
+        );
       } else {
-        setChartMode('always');
-        setMinVotesToShowCharts('10');
+        setChartMode('threshold');
+        setMinVotesToShowCharts(
+          minV !== null && minV !== undefined ? String(Math.max(0, Number(minV))) : '0'
+        );
       }
     }
   }, [initialData]);
@@ -218,7 +217,7 @@ export default function PollForm({
 
     const parsedMinVotes =
       resultsVisibility !== 'never' && chartMode === 'threshold'
-        ? Math.max(1, parseInt(minVotesToShowCharts, 10) || 10)
+        ? Math.max(0, parseInt(minVotesToShowCharts, 10) || 0)
         : null;
 
     const selectedOpt = options[correctOptionIndex];
@@ -250,7 +249,7 @@ export default function PollForm({
         closesAt: closesAt ? new Date(closesAt).toISOString() : null,
         chartsDisabled: resultsVisibility === 'never' || chartMode === 'disabled',
         minVotesToShowCharts: parsedMinVotes,
-        showInsightsToViewers,
+        showInsightsToViewers: resultsVisibility !== 'never' && chartMode !== 'disabled',
       },
       correctAnswerConfig: {
         revealMode,
@@ -506,39 +505,6 @@ export default function PollForm({
           </div>
         </div>
 
-        {/* Show Poll Insights to Viewers toggle */}
-        <div className="pt-2 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-ink">Show Poll Insights to Viewers?</p>
-            <p className="text-xs text-caption mt-0.5">
-              If No, viewers see only simple poll results (options, % &amp; vote count). Admins always see full insights.
-            </p>
-          </div>
-          <div className="inline-flex p-1 rounded-md bg-surface border border-border shrink-0 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setShowInsightsToViewers(false)}
-              className={`px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-colors ${
-                !showInsightsToViewers
-                  ? 'bg-brand text-white'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              No
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowInsightsToViewers(true)}
-              className={`px-3.5 py-1.5 rounded-sm text-xs font-semibold transition-colors ${
-                showInsightsToViewers
-                  ? 'bg-brand text-white'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              Yes
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* B. Voting & Results Settings */}
@@ -649,38 +615,32 @@ export default function PollForm({
           )}
         </div>
 
-        {/* 2. Chart Visibility & Minimum Votes Gate */}
+        {/* 2. Show Insights & Minimum Votes Gate */}
         {resultsVisibility !== 'never' && (
         <div className="pt-5 border-t border-border space-y-3">
           <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-ink">
               <BarChart3 className="w-4 h-4 text-brand" />
-              Minimum Votes to Show Charts
+              Show Insights
             </label>
             <p className="text-xs text-caption mt-0.5">
-              Prevent early percentages from skewing opinion, show charts right away, or disable charts completely.
+              Disable insights for readers or set the minimum votes required before charts and insights appear (0+ votes).
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {[
               {
-                value: 'always',
-                label: 'Show from Start',
-                desc: 'Charts visible with 0+ votes',
-                icon: BarChart3,
+                value: 'disabled',
+                label: 'Disable Insights',
+                desc: 'Hide insights tab, charts & percentages from readers',
+                icon: EyeOff,
               },
               {
                 value: 'threshold',
-                label: 'Minimum Vote Gate',
-                desc: 'Unlock after enough votes (default 10)',
+                label: 'Minimum Votes to Show Insights',
+                desc: 'Show charts & insights once vote threshold is reached (default 0)',
                 icon: Lock,
-              },
-              {
-                value: 'disabled',
-                label: 'Disable Charts',
-                desc: 'Hide charts & percentages from readers',
-                icon: EyeOff,
               },
             ].map((opt) => {
               const active = chartMode === opt.value;
@@ -693,9 +653,9 @@ export default function PollForm({
                     setChartMode(opt.value);
                     if (
                       opt.value === 'threshold' &&
-                      (!minVotesToShowCharts || Number(minVotesToShowCharts) < 1)
+                      (minVotesToShowCharts === '' || minVotesToShowCharts === null || minVotesToShowCharts === undefined)
                     ) {
-                      setMinVotesToShowCharts('10');
+                      setMinVotesToShowCharts('0');
                     }
                   }}
                   className={`text-left p-3.5 rounded-md border transition-all ${
@@ -728,11 +688,17 @@ export default function PollForm({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-ink">
-                    Votes needed before charts appear
+                    Votes needed before insights appear
                   </p>
                   <p className="text-[11px] text-caption mt-0.5">
-                    Charts stay hidden to public readers until{' '}
-                    <strong className="text-ink">{minVotesToShowCharts || 10}</strong> votes are recorded.
+                    {Number(minVotesToShowCharts || 0) === 0 ? (
+                      <>Insights &amp; charts are shown right away (0+ votes).</>
+                    ) : (
+                      <>
+                        Insights stay hidden to public readers until{' '}
+                        <strong className="text-ink">{minVotesToShowCharts}</strong> votes are recorded.
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -741,7 +707,7 @@ export default function PollForm({
                     type="button"
                     onClick={() =>
                       setMinVotesToShowCharts((v) =>
-                        String(Math.max(1, (parseInt(v, 10) || 10) - 5))
+                        String(Math.max(0, (parseInt(v, 10) || 0) - 5))
                       )
                     }
                     className="w-9 h-9 rounded-md border border-border bg-white text-ink font-semibold hover:border-brand transition-colors"
@@ -751,7 +717,7 @@ export default function PollForm({
                   </button>
                   <input
                     type="number"
-                    min="1"
+                    min="0"
                     value={minVotesToShowCharts}
                     onChange={(e) => setMinVotesToShowCharts(e.target.value)}
                     className="w-20 h-9 px-2.5 rounded-md border border-border bg-white text-sm font-semibold text-center text-ink focus:outline-none focus:border-brand tabular-nums"
@@ -760,7 +726,7 @@ export default function PollForm({
                     type="button"
                     onClick={() =>
                       setMinVotesToShowCharts((v) =>
-                        String((parseInt(v, 10) || 10) + 5)
+                        String((parseInt(v, 10) || 0) + 5)
                       )
                     }
                     className="w-9 h-9 rounded-md border border-border bg-white text-ink font-semibold hover:border-brand transition-colors"
@@ -773,13 +739,13 @@ export default function PollForm({
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] text-caption mr-1">Quick presets:</span>
-                {[5, 10, 25, 50, 100].map((preset) => (
+                {[0, 5, 10, 25, 50, 100].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setMinVotesToShowCharts(String(preset))}
                     className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                      Number(minVotesToShowCharts) === preset
+                      Number(minVotesToShowCharts || 0) === preset
                         ? 'bg-brand text-white border-brand'
                         : 'bg-white text-muted border-border hover:border-brand hover:text-brand'
                     }`}
@@ -793,7 +759,7 @@ export default function PollForm({
 
           {chartMode === 'disabled' && (
             <p className="text-xs text-muted bg-surface border border-border rounded-md px-3.5 py-2.5">
-              Graphical charts, percentages, and trend analytics are hidden from readers. Full counts remain visible in Admin.
+              Insights tab, charts, and percentages are hidden from readers. Full counts remain visible in Admin.
             </p>
           )}
         </div>

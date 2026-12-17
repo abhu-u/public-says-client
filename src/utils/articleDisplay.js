@@ -41,3 +41,25 @@ export function getHeroPollDescription(art, maxChars = 115) {
   );
   return { text: `${shortened}…`, isTruncated: true };
 }
+
+export function getImageFitClass(fit = 'cover') {
+  if (fit === 'fill') return 'object-fill';
+  if (fit === 'contain') return 'object-contain';
+  return 'object-cover';
+}
+
+export function getHeroImageProps(art) {
+  if (!art) return { src: '', fitClass: 'object-cover', objectPosition: '50% 50%' };
+  if (art.heroImage) {
+    return {
+      src: art.heroImage,
+      fitClass: getImageFitClass(art.heroImageFit || 'cover'),
+      objectPosition: art.heroImagePosition || '50% 50%',
+    };
+  }
+  return {
+    src: art.featuredImage || '',
+    fitClass: 'object-cover',
+    objectPosition: art.featuredImagePosition || '50% 50%',
+  };
+}

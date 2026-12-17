@@ -5,6 +5,7 @@ import { AuthProvider } from './components/AuthContext';
 import { AdminAuthProvider, useAdminAuth } from './components/AdminAuthContext';
 import AuthModal from './components/AuthModal';
 import CompleteProfileModal from './components/CompleteProfileModal';
+import { PublicNavProvider } from './components/PublicLayout';
 import AdminLayout from './components/AdminLayout';
 import DashboardPage from './pages/DashboardPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -14,6 +15,7 @@ import ArticleFormPage from './pages/ArticleFormPage';
 import PollsPage from './pages/PollsPage';
 import PollFormPage from './pages/PollFormPage';
 import ModerationPage from './pages/ModerationPage';
+import ContactsPage from './pages/ContactsPage';
 import EventsPage from './pages/EventsPage';
 import SponsorshipsPage from './pages/SponsorshipsPage';
 import AdminTeamPage from './pages/AdminTeamPage';
@@ -25,6 +27,7 @@ import PublicCategoryPage from './pages/PublicCategoryPage';
 import PublicArticlePage from './pages/PublicArticlePage';
 import PublicEventPage from './pages/PublicEventPage';
 import PublicEventsListPage from './pages/PublicEventsListPage';
+import PublicContactPage from './pages/PublicContactPage';
 import ProfilePage from './pages/ProfilePage';
 import AuthPage from './pages/AuthPage';
 import EmbedPollPage from './pages/EmbedPollPage';
@@ -93,7 +96,9 @@ function AdminRoutes() {
           <Route path="/polls/:id/edit" element={<PollFormPage />} />
           <Route path="/moderation" element={<ModerationPage />} />
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/prioritization" element={<SponsorshipsPage />} />
           <Route path="/sponsorships" element={<SponsorshipsPage />} />
+          <Route path="/contacts" element={<ContactsPage />} />
           <Route
             path="/admins"
             element={
@@ -114,7 +119,8 @@ export default function App() {
     <ToastProvider>
       <AuthProvider>
         <AdminAuthProvider>
-          <BrowserRouter>
+          <PublicNavProvider>
+            <BrowserRouter>
             <ScrollToTop />
             <Routes>
               {/* Public Site */}
@@ -123,6 +129,7 @@ export default function App() {
               <Route path="/article/:slug" element={<PublicArticlePage />} />
               <Route path="/events" element={<PublicEventsListPage />} />
               <Route path="/event/:slug" element={<PublicEventPage />} />
+              <Route path="/contact" element={<PublicContactPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/login" element={<AuthPage initialMode="login" />} />
               <Route path="/signup" element={<AuthPage initialMode="signup" />} />
@@ -149,6 +156,7 @@ export default function App() {
             <AuthModal />
             <CompleteProfileModal />
           </BrowserRouter>
+          </PublicNavProvider>
         </AdminAuthProvider>
       </AuthProvider>
     </ToastProvider>

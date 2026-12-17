@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { getHeroPollDescription } from '../utils/articleDisplay';
 
 /**
- * Renders a concise preview of a hero poll's underlying story description above the poll title,
+ * Renders a concise preview of a hero poll's underlying story description below the poll title,
  * appending an inline "View more" button to the article page when truncated.
  */
 export default function HeroPollDescription({ slide, maxChars = 115 }) {

@@ -5,6 +5,7 @@ import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import BrandLogo from '../components/BrandLogo';
 import BusyLabel from '../components/BusyLabel';
+import { formatCloseDateTime, isPredictionPoll } from '../utils/pollPresentation';
 
 export default function EmbedPollPage() {
   const { id } = useParams();
@@ -51,15 +52,24 @@ export default function EmbedPollPage() {
     return <div className="p-6 text-center text-xs text-caption">Loading poll…</div>;
   }
 
+  const predictionPoll = isPredictionPoll(poll);
+  const isClosed =
+    poll.status !== 'Active' ||
+    (poll.votingSettings?.closesAt && new Date() > new Date(poll.votingSettings.closesAt));
+
   return (
     <div className="p-4 bg-white min-h-screen flex flex-col justify-between">
       <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-2 font-display font-bold text-ink">
             <BrandLogo variant="icon" compact />
-            <span>Public Says Poll</span>
+            <span>{predictionPoll ? 'Prediction Poll' : 'Reader Poll'}</span>
           </span>
-          <span className="text-caption font-medium">{poll.status}</span>
+          <span className="text-caption font-medium">
+            {poll.votingSettings?.closesAt
+              ? `${isClosed ? 'Closed' : 'Closes'} ${formatCloseDateTime(poll.votingSettings.closesAt)}`
+              : poll.status}
+          </span>
         </div>
 
         <h1 className="font-display font-bold text-lg text-ink leading-snug">
@@ -87,7 +97,7 @@ export default function EmbedPollPage() {
                 <div key={opt._id} className="p-2.5 rounded-md border border-border bg-surface">
                   <div className="flex justify-between text-xs font-medium text-ink">
                     <span>{opt.text}</span>
-                    <span>{pct}% ({votes})</span>
+                    <span>{pct}%</span>
                   </div>
                   <div className="w-full h-1.5 bg-white rounded-full mt-1 overflow-hidden">
                     <div className="h-full bg-brand rounded-full" style={{ width: `${pct}%` }} />
@@ -95,9 +105,6 @@ export default function EmbedPollPage() {
                 </div>
               );
             })}
-            <p className="text-[11px] text-caption">
-              Total votes: {poll.totalVotes ?? 0}
-            </p>
           </div>
         ) : (
           <form onSubmit={handleVote} className="space-y-2">

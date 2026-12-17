@@ -29,6 +29,7 @@ import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import CustomSelect from '../components/CustomSelect';
 import ModalPortal from '../components/ModalPortal';
+import { COUNTRY_OPTIONS, GENDER_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
 import {
   drawBadgeIcon,
   drawBrandLogo,
@@ -336,7 +337,12 @@ export default function ProfilePage() {
 
   // Settings form state
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [age, setAge] = useState('');
+  const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
+  const [city, setCity] = useState('');
+  const [gender, setGender] = useState('');
   const [followedCategories, setFollowedCategories] = useState([]);
   const [prefs, setPrefs] = useState({
     push: true,
@@ -367,7 +373,12 @@ export default function ProfilePage() {
       .then((res) => {
         const u = res.user;
         setName(u.name || '');
+        setUsername(u.username || '');
+        setAge(u.age ? String(u.age) : '');
+        setCountry(u.country || 'India');
         setLocation(u.location || '');
+        setCity(u.city || '');
+        setGender(u.gender || '');
         setFollowedCategories((u.followedCategories || []).map((c) => c._id || c));
         if (u.notificationPrefs) setPrefs((p) => ({ ...p, ...u.notificationPrefs }));
         setHistory(res.opinionHistory || []);
@@ -386,11 +397,23 @@ export default function ProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (age !== '' && age !== null && age !== undefined) {
+      const ageNum = Number(age);
+      if (!Number.isFinite(ageNum) || ageNum < 13 || ageNum > 120) {
+        addToast('Please enter a valid age between 13 and 120.', 'warning');
+        return;
+      }
+    }
     setSaving(true);
     try {
       await api.auth.updateMe({
         name: name.trim(),
+        username: username.trim(),
+        ...(age !== '' ? { age: Number(age) } : {}),
+        country,
         location: location.trim(),
+        city: city.trim(),
+        gender,
         followedCategories,
         notificationPrefs: prefs,
       });
@@ -850,27 +873,88 @@ export default function ProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Display Name
+                    Full Name
                   </label>
                   <input
                     type="text"
+                    required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    placeholder="Your full name"
                     className="w-full px-3.5 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Location (State/City)
+                    Username <span className="text-caption font-normal">(unique, optional)</span>
                   </label>
                   <input
                     type="text"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g., Maharashtra"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Shown in comments if set"
+                    maxLength={50}
                     className="w-full px-3.5 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">Age</label>
+                  <input
+                    type="number"
+                    min={13}
+                    max={120}
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    placeholder="Enter your age"
+                    className="w-full px-3.5 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">Country</label>
+                  <CustomSelect
+                    value={country}
+                    onChange={setCountry}
+                    options={COUNTRY_OPTIONS}
+                    placeholder="Select Country"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">State</label>
+                  <CustomSelect
+                    value={location}
+                    onChange={setLocation}
+                    options={STATE_OPTIONS}
+                    placeholder="Select State"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-ink mb-1">City</label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Your city"
+                    className="w-full px-3.5 py-2 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">
+                  Gender <span className="text-caption font-normal">(optional)</span>
+                </label>
+                <CustomSelect
+                  value={gender}
+                  onChange={setGender}
+                  options={GENDER_OPTIONS}
+                  placeholder="Select gender"
+                />
               </div>
 
               {/* Follow Categories */}

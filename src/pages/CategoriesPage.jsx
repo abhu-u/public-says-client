@@ -27,6 +27,9 @@ import {
   Search,
   FileText,
   Unlink,
+  Eye,
+  EyeOff,
+  Home,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
@@ -344,7 +347,15 @@ function LinkArticlesModal({ category, onClose }) {
 }
 
 /* ─── Sortable Category Row ─── */
-function SortableCategoryRow({ category, index, onEdit, onDelete, onLinkArticles }) {
+function SortableCategoryRow({
+  category,
+  index,
+  onEdit,
+  onDelete,
+  onLinkArticles,
+  onToggleVisibility,
+}) {
+  const isHome = Boolean(category.isSystem || category.slug === 'home');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: category._id });
 
@@ -379,14 +390,20 @@ function SortableCategoryRow({ category, index, onEdit, onDelete, onLinkArticles
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display font-semibold text-base text-ink truncate">
+            <span className="font-display font-semibold text-base text-ink truncate inline-flex items-center gap-1.5">
+              {isHome && <Home className="w-4 h-4 text-brand shrink-0" />}
               {category.name}
             </span>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface text-caption border border-border">
-              /{category.slug}
+              {isHome ? '/' : `/${category.slug}`}
             </span>
+            {isHome && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-wash text-brand-dark border border-brand-border">
+                Nav Item (Cannot Delete)
+              </span>
+            )}
             {!category.isActive && (
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface text-muted">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface text-muted border border-border">
                 Hidden
               </span>
             )}
@@ -398,16 +415,38 @@ function SortableCategoryRow({ category, index, onEdit, onDelete, onLinkArticles
       </div>
 
       <div className="flex items-center justify-between sm:justify-end gap-3 pl-10 sm:pl-0 shrink-0">
-        {/* Article count + link button */}
-        <button
-          type="button"
-          onClick={() => onLinkArticles(category)}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors"
-          title="Link articles to this category"
-        >
-          <Link2 className="w-3.5 h-3.5" />
-          {category.articleCount ?? 0} article{category.articleCount === 1 ? '' : 's'}
-        </button>
+        {isHome ? (
+          <button
+            type="button"
+            onClick={() => onToggleVisibility(category)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              category.isActive
+                ? 'bg-surface border-border text-ink hover:border-brand hover:text-brand'
+                : 'bg-brand-wash border-brand-border text-brand-dark hover:bg-brand hover:text-white'
+            }`}
+            title={category.isActive ? 'Hide Home from navbar' : 'Show Home in navbar'}
+          >
+            {category.isActive ? (
+              <>
+                <EyeOff className="w-3.5 h-3.5" /> Hide from Nav
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5" /> Show in Nav
+              </>
+            )}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onLinkArticles(category)}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors"
+            title="Link articles to this category"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            {category.articleCount ?? 0} article{category.articleCount === 1 ? '' : 's'}
+          </button>
+        )}
 
         <div className="flex items-center gap-1">
           <button
@@ -418,14 +457,16 @@ function SortableCategoryRow({ category, index, onEdit, onDelete, onLinkArticles
           >
             <Pencil className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => onDelete(category)}
-            className="p-2 rounded-sm text-muted hover:text-ink hover:bg-surface transition-colors"
-            title="Delete category"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+          {!isHome && (
+            <button
+              type="button"
+              onClick={() => onDelete(category)}
+              className="p-2 rounded-sm text-muted hover:text-ink hover:bg-surface transition-colors"
+              title="Delete category"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -571,6 +612,21 @@ export default function CategoriesPage() {
     loadCategories();
   };
 
+  const handleToggleVisibility = async (cat) => {
+    const nextActive = !cat.isActive;
+    try {
+      const updated = await api.categories.update(cat._id, { isActive: nextActive });
+      setCategories((prev) => prev.map((c) => (c._id === updated._id ? updated : c)));
+      addToast(
+        nextActive
+          ? `"${cat.name}" is now visible in the navigation bar`
+          : `"${cat.name}" hidden from the navigation bar`
+      );
+    } catch (err) {
+      addToast(err.message, 'warning');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -633,6 +689,7 @@ export default function CategoriesPage() {
                     setDeleteTarget(c);
                   }}
                   onLinkArticles={setLinkTarget}
+                  onToggleVisibility={handleToggleVisibility}
                 />
               ))}
             </div>
@@ -694,7 +751,9 @@ export default function CategoriesPage() {
                   className="h-4 w-4 accent-brand rounded"
                 />
                 <span className="text-sm text-ink font-medium">
-                  Visible on public website
+                  {editing?.isSystem || editing?.slug === 'home'
+                    ? 'Visible in navigation bar'
+                    : 'Visible on public website'}
                 </span>
               </label>
 

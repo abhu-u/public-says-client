@@ -20,6 +20,11 @@ import { useToast } from '../components/ToastContext';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
 import { getPollOptionColor } from '../utils/pollColors';
+import {
+  formatCloseDateTime,
+  isPollInsightsEnabled,
+  isPredictionPoll,
+} from '../utils/pollPresentation';
 
 function EventPollCard({ initialPoll, onVoted }) {
   const { user, openAuthModal } = useAuth();
@@ -77,11 +82,9 @@ function EventPollCard({ initialPoll, onVoted }) {
   const isClosed =
     poll.status !== 'Active' ||
     (poll.votingSettings?.closesAt && new Date() > new Date(poll.votingSettings.closesAt));
-  const canShowInsights =
-    (hasVoted || isClosed) &&
-    !poll.resultsHidden &&
-    !poll.chartsHidden &&
-    Boolean(poll.votingSettings?.showInsightsToViewers);
+  const insightsEnabled = isPollInsightsEnabled(poll);
+  const canShowInsights = (hasVoted || isClosed) && insightsEnabled;
+  const predictionPoll = isPredictionPoll(poll);
   const linkedArticles =
     poll.linkedArticles?.length > 0
       ? poll.linkedArticles
@@ -93,7 +96,7 @@ function EventPollCard({ initialPoll, onVoted }) {
     <div className="bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(0,26,77,0.08)] flex flex-col justify-between gap-4">
       <div className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {poll.category ? (
               <Link
                 to={`/category/${poll.category.slug}`}
@@ -106,11 +109,27 @@ function EventPollCard({ initialPoll, onVoted }) {
                 General
               </span>
             )}
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                predictionPoll
+                  ? 'bg-[#001A4D] text-white'
+                  : 'bg-brand-wash border border-brand-border/70 text-brand-dark'
+              }`}
+            >
+              {predictionPoll ? 'Prediction Poll' : 'Reader Poll'}
+            </span>
             <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border/70 text-[11px] font-medium text-caption">
               {poll.status}
             </span>
           </div>
-          <BarChart3 className="w-4 h-4 text-brand" />
+          {poll.votingSettings?.closesAt ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-caption">
+              <Clock className="w-3 h-3" />
+              {isClosed ? 'Closed' : 'Closes'} {formatCloseDateTime(poll.votingSettings.closesAt)}
+            </span>
+          ) : (
+            <BarChart3 className="w-4 h-4 text-brand" />
+          )}
         </div>
 
         <h2 className="font-display font-bold text-lg text-ink leading-snug">
@@ -214,9 +233,6 @@ function EventPollCard({ initialPoll, onVoted }) {
                 </div>
               );
             })}
-            <p className="text-[11px] text-caption pt-1">
-              Total votes: {poll.totalVotes ?? 0}
-            </p>
           </div>
         )}
 
@@ -243,9 +259,7 @@ function EventPollCard({ initialPoll, onVoted }) {
         ) : (
           !hasVoted &&
           !isClosed &&
-          !poll.resultsHidden &&
-          !poll.chartsHidden &&
-          Boolean(poll.votingSettings?.showInsightsToViewers) && (
+          insightsEnabled && (
             <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-brand-wash/40 border border-brand-border/70">
               <TrendingUp className="w-4 h-4 text-brand shrink-0" />
               <p className="text-[11px] text-muted">

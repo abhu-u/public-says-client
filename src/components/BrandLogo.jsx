@@ -3,6 +3,7 @@ export default function BrandLogo({
   withTagline = false,
   darkBg = false,
   compact = false,
+  size = 'default',
   showSub = false,
   iconOnly = false,
   className = '',
@@ -19,6 +20,9 @@ export default function BrandLogo({
     if (resolvedVariant === 'wordmark') {
       return withTagline ? '/wordmark-with-tagline.svg' : '/wordmark.svg';
     }
+    if (resolvedVariant === 'stacked') {
+      return darkBg ? '/logo-stacked-dark-bg.svg' : '/logo-stacked.svg';
+    }
     if (darkBg) return '/logo-horizontal-dark-bg.svg';
     return withTagline ? '/logo-horizontal.svg' : '/logo-horizontal-no-tagline.svg';
   };
@@ -29,6 +33,20 @@ export default function BrandLogo({
     }
     if (resolvedVariant === 'wordmark') {
       return compact ? 'h-6 w-auto' : 'h-7 w-auto';
+    }
+    if (resolvedVariant === 'stacked') {
+      return size === 'contact'
+        ? 'h-20 sm:h-24 lg:h-28 w-auto object-contain'
+        : 'h-16 sm:h-20 w-auto object-contain';
+    }
+    if (size === 'footer') {
+      return 'h-20 sm:h-24 min-w-[240px] w-auto object-contain object-left';
+    }
+    if (size === 'contact') {
+      return 'h-14 sm:h-16 lg:h-[76px] min-w-[210px] w-auto object-contain object-left';
+    }
+    if (size === 'navbar') {
+      return 'h-11 sm:h-[50px] lg:h-[54px] min-w-[148px] w-auto object-contain object-left';
     }
     // Horizontal lockup maintains >= 120px minimum width per brand guidelines (ratio ~3.42)
     return compact

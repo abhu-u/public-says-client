@@ -18,6 +18,7 @@ import {
   Shield,
   ChevronDown,
   TrendingUp,
+  Mail,
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAdminAuth } from './AdminAuthContext';
@@ -67,10 +68,16 @@ const NAV_ITEMS = [
     icon: Calendar,
   },
   {
-    to: '/admin/sponsorships',
-    label: 'Sponsorships',
-    sub: 'Manage',
+    to: '/admin/prioritization',
+    label: 'Prioritization',
+    sub: 'Layouts',
     icon: Megaphone,
+  },
+  {
+    to: '/admin/contacts',
+    label: 'Contacts',
+    sub: 'Messages',
+    icon: Mail,
   },
   {
     to: '/admin/admins',

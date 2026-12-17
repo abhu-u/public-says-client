@@ -329,5 +329,21 @@ export const api = {
     formData.append('image', file);
     return request('/upload', { method: 'POST', body: formData });
   },
+
+  contact: {
+    submit: (body) =>
+      request('/contact', { method: 'POST', body: JSON.stringify(body) }),
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/contact${query ? `?${query}` : ''}`);
+    },
+    update: (id, body) =>
+      request(`/contact/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    remove: (id) => request(`/contact/${id}`, { method: 'DELETE' }),
+  },
 };
 

@@ -188,6 +188,8 @@ function HomepagePlacementsSection({ categories }) {
   const [saving, setSaving] = useState(false);
 
   const [heroCount, setHeroCount] = useState(5);
+  const [defaultCategoryHeroCount, setDefaultCategoryHeroCount] = useState(5);
+  const [categoryHeroCounts, setCategoryHeroCounts] = useState({});
   const [heroArticles, setHeroArticles] = useState([]);
   const [rhsArticles, setRhsArticles] = useState([null, null, null]);
   const [catHighlights, setCatHighlights] = useState({});
@@ -199,23 +201,27 @@ function HomepagePlacementsSection({ categories }) {
   const [picker, setPicker] = useState(null);
   const [savedSnapshot, setSavedSnapshot] = useState('');
 
-  const buildSnapshot = (count, hero, rhs, catsMap, popMap, eventId) => {
+  const buildSnapshot = (count, catCountsMap, hero, rhs, catsMap, popMap, eventId) => {
     const sortedCats = Object.keys(catsMap)
       .sort()
       .map((cid) => ({
         categoryId: cid,
-        ids: [0, 1, 2, 3].map((i) => catsMap[cid]?.[i]?._id || null),
+        ids: [0, 1, 2, 3, 4].map((i) => catsMap[cid]?.[i]?._id || null),
       }))
       .filter((entry) => entry.ids.some(Boolean));
     const sortedPop = Object.keys(popMap)
       .sort()
       .map((cid) => ({
         categoryId: cid,
-        ids: [0, 1, 2].map((i) => popMap[cid]?.[i]?._id || null),
+        ids: [0, 1, 2, 3].map((i) => popMap[cid]?.[i]?._id || null),
       }))
       .filter((entry) => entry.ids.some(Boolean));
+    const sortedCounts = Object.keys(catCountsMap || {})
+      .sort()
+      .map((cid) => [cid, catCountsMap[cid]]);
     return JSON.stringify({
       heroCount: count,
+      categoryHeroCounts: sortedCounts,
       hero: hero.map((a) => a?._id || null),
       rhs: [0, 1, 2].map((i) => rhs[i]?._id || null),
       cats: sortedCats,
@@ -231,15 +237,20 @@ function HomepagePlacementsSection({ categories }) {
     ])
       .then(([cfg, evRes]) => {
         const count = cfg.heroCount || 5;
+        const catCountDefault = cfg.categoryHeroCount || 5;
+        const catCountsMap =
+          cfg.categoryHeroCounts && typeof cfg.categoryHeroCounts === 'object'
+            ? cfg.categoryHeroCounts
+            : {};
         const hero = (cfg.heroArticles || []).filter(Boolean);
         const rhs = normalizeSlots(cfg.rhsArticles, 3);
         const map = {};
         for (const ch of cfg.categoryHighlights || []) {
-          map[String(ch.categoryId)] = normalizeSlots(ch.articles, 4);
+          map[String(ch.categoryId)] = normalizeSlots(ch.articles, 5);
         }
         const popMap = {};
         for (const ch of cfg.categoryPopular || []) {
-          popMap[String(ch.categoryId)] = normalizeSlots(ch.articles, 3);
+          popMap[String(ch.categoryId)] = normalizeSlots(ch.articles, 4);
         }
         const evList = Array.isArray(evRes) ? evRes : evRes.items || [];
         const hEventId = cfg.highlightedEventId ? String(cfg.highlightedEventId) : '';
@@ -247,11 +258,13 @@ function HomepagePlacementsSection({ categories }) {
         setEvents(evList);
         setHighlightedEventId(hEventId);
         setHeroCount(count);
+        setDefaultCategoryHeroCount(catCountDefault);
+        setCategoryHeroCounts(catCountsMap);
         setHeroArticles(hero);
         setRhsArticles(rhs);
         setCatHighlights(map);
         setCatPopular(popMap);
-        setSavedSnapshot(buildSnapshot(count, hero, rhs, map, popMap, hEventId));
+        setSavedSnapshot(buildSnapshot(count, catCountsMap, hero, rhs, map, popMap, hEventId));
       })
       .catch((err) => addToast(err.message, 'warning'))
       .finally(() => setLoading(false));
@@ -281,27 +294,38 @@ function HomepagePlacementsSection({ categories }) {
         .filter(([, arr]) => arr.some(Boolean))
         .map(([categoryId, arr]) => ({
           categoryId,
-          articleIds: [0, 1, 2, 3].map((i) => arr[i]?._id || null),
+          articleIds: [0, 1, 2, 3, 4].map((i) => arr[i]?._id || null),
         }));
       const categoryPopular = Object.entries(catPopular)
         .filter(([, arr]) => arr.some(Boolean))
         .map(([categoryId, arr]) => ({
           categoryId,
-          articleIds: [0, 1, 2].map((i) => arr[i]?._id || null),
+          articleIds: [0, 1, 2, 3].map((i) => arr[i]?._id || null),
         }));
 
       await api.siteConfig.updateHomepage({
         heroCount,
+        categoryHeroCount: defaultCategoryHeroCount,
+        categoryHeroCounts,
         heroArticleIds: heroArticles.filter(Boolean).map((a) => a._id),
         rhsArticleIds: [0, 1, 2].map((i) => rhsArticles[i]?._id || null),
         categoryHighlights,
         categoryPopular,
         highlightedEventId: highlightedEventId || null,
+        popularPostsLimit: 10,
       });
       setSavedSnapshot(
-        buildSnapshot(heroCount, heroArticles, rhsArticles, catHighlights, catPopular, highlightedEventId)
+        buildSnapshot(
+          heroCount,
+          categoryHeroCounts,
+          heroArticles,
+          rhsArticles,
+          catHighlights,
+          catPopular,
+          highlightedEventId
+        )
       );
-      addToast('Homepage, category highlights & highlighted event saved');
+      addToast('Prioritization & layout settings saved');
     } catch (err) {
       addToast(err.message, 'warning');
     } finally {
@@ -319,23 +343,33 @@ function HomepagePlacementsSection({ categories }) {
   const activeNavCategory = categories.find((c) => c._id === previewPage) || null;
   const activeNavCatItems = activeNavCategory ? catHighlights[activeNavCategory._id] || [] : [];
   const activeNavPopItems = activeNavCategory ? catPopular[activeNavCategory._id] || [] : [];
+  const activeCategoryHeroCount = activeNavCategory
+    ? (categoryHeroCounts[activeNavCategory._id] ?? defaultCategoryHeroCount)
+    : defaultCategoryHeroCount;
   const selectedHighlightedEvent =
     events.find((ev) => String(ev._id) === String(highlightedEventId)) || null;
 
   const hasChanges =
     savedSnapshot !== '' &&
-    buildSnapshot(heroCount, heroArticles, rhsArticles, catHighlights, catPopular, highlightedEventId) !==
-      savedSnapshot;
+    buildSnapshot(
+      heroCount,
+      categoryHeroCounts,
+      heroArticles,
+      rhsArticles,
+      catHighlights,
+      catPopular,
+      highlightedEventId
+    ) !== savedSnapshot;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink tracking-tight">
-            Homepage &amp; Category Highlights
+            Prioritization &amp; Page Layouts
           </h1>
           <p className="text-sm text-muted mt-1">
-            Click any zone in the visual layout below or use the cards underneath to configure Hero, RHS, and category highlights.
+            Click any zone in the visual structure viewer below or use the cards underneath to prioritize Homepage, Category, and Event slots.
           </p>
         </div>
         <button
@@ -344,7 +378,7 @@ function HomepagePlacementsSection({ categories }) {
           disabled={saving || !hasChanges}
           className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md text-sm font-semibold transition-colors shrink-0 ${
             hasChanges && !saving
-              ? 'bg-brand text-white hover:bg-brand-dark'
+              ? 'bg-brand text-white hover:bg-brand-dark shadow-sm'
               : 'bg-surface text-caption border border-border cursor-not-allowed opacity-70'
           }`}
         >
@@ -353,7 +387,7 @@ function HomepagePlacementsSection({ categories }) {
           ) : (
             <>
               <Save className="w-4 h-4" />
-              Save Placements
+              Save Prioritization
             </>
           )}
         </button>
@@ -437,11 +471,11 @@ function HomepagePlacementsSection({ categories }) {
                 <p className="text-base font-display font-bold text-ink">
                   {selectedHighlightedEvent
                     ? selectedHighlightedEvent.customTitle || selectedHighlightedEvent.name
-                    : 'Auto (Latest Event with Polls)'}
+                    : 'No Event Highlighted (Events Tab Only)'}
                 </p>
                 <p className="text-xs text-muted">
                   {selectedHighlightedEvent?.description ||
-                    'Appears as the highlighted pill in the public top navigation bar and links to its Event Spotlight page.'}
+                    'When an event is highlighted, it appears as an accent pill next to the Events tab in the public navigation bar. When none is selected, only the Events tab is shown.'}
                 </p>
               </div>
             </div>
@@ -463,6 +497,7 @@ function HomepagePlacementsSection({ categories }) {
           </div>
         ) : activeNavCategory ? (
           <div className="space-y-4">
+            {/* Top Row: Category Hero Carousel (LHS) + 4 Compact Popular Posts (RHS) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               <button
                 type="button"
@@ -470,29 +505,52 @@ function HomepagePlacementsSection({ categories }) {
                   setPicker({
                     mode: 'category',
                     categoryId: activeNavCategory._id,
-                    slotIndex: 0,
-                    title: `Select Lead Hero Card in ${activeNavCategory.name}`,
-                    max: 1,
+                    title: `Select Hero Carousel Items in ${activeNavCategory.name}`,
+                    max: activeCategoryHeroCount,
                   })
                 }
-                className="lg:col-span-8 text-left rounded-2xl bg-accent/25 hover:bg-accent/35 border border-accent/30 p-4 min-h-[168px] flex flex-col justify-between transition-colors"
+                className="lg:col-span-8 text-left rounded-2xl bg-accent/25 hover:bg-accent/35 border border-accent/30 p-4 min-h-[188px] flex flex-col justify-between transition-colors group"
               >
-                <span className="text-xs font-semibold text-ink/80">
-                  {activeNavCategory.name} Hero Card (Wider)
-                </span>
-                <p className="text-sm font-bold text-ink truncate">
-                  {activeNavCatItems[0]
-                    ? `★ ${getCardDisplayTitle(activeNavCatItems[0])}`
-                    : 'Auto top poll / click to assign Slot 1'}
-                </p>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 pb-1">
+                    <span className="text-xs font-bold text-ink/85">
+                      {activeNavCategory.name} Hero Carousel
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-bold text-ink">
+                      {activeCategoryHeroCount} {activeCategoryHeroCount === 1 ? 'card (no arrows)' : 'cards'}
+                    </span>
+                  </div>
+                  {activeNavCatItems.filter(Boolean).slice(0, activeCategoryHeroCount).length > 0 ? (
+                    activeNavCatItems
+                      .filter(Boolean)
+                      .slice(0, activeCategoryHeroCount)
+                      .map((art, i) => (
+                        <p key={art._id} className="text-xs font-medium text-ink truncate">
+                          {i + 1}. {getCardDisplayTitle(art)}
+                        </p>
+                      ))
+                  ) : (
+                    <p className="text-xs text-ink/70">
+                      Auto-populating top {activeCategoryHeroCount} popular stories in {activeNavCategory.name}…
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-[11px] font-semibold text-ink/75">
+                    {activeNavCatItems.filter(Boolean).slice(0, activeCategoryHeroCount).length}/{activeCategoryHeroCount} pinned
+                  </span>
+                  <span className="text-[11px] font-semibold text-brand opacity-0 group-hover:opacity-100 transition-opacity">
+                    Click to assign →
+                  </span>
+                </div>
               </button>
 
-              <div className="lg:col-span-4 rounded-2xl bg-brand/15 border border-brand/20 p-4 flex flex-col justify-between">
-                <span className="text-xs font-bold text-brand-dark">
-                  Popular Articles (Top 3)
+              <div className="lg:col-span-4 rounded-2xl bg-brand/15 border border-brand/20 p-3.5 flex flex-col justify-between">
+                <span className="text-xs font-bold text-brand-dark pb-2">
+                  Popular Posts (Top 4 · Compact Cards)
                 </span>
-                <div className="space-y-2 py-2">
-                  {[0, 1, 2].map((idx) => {
+                <div className="space-y-1.5 flex-1 flex flex-col justify-between">
+                  {[0, 1, 2, 3].map((idx) => {
                     const art = activeNavPopItems[idx];
                     return (
                       <button
@@ -509,7 +567,7 @@ function HomepagePlacementsSection({ categories }) {
                         }
                         className="w-full text-left px-3 py-1.5 rounded-lg bg-white/85 hover:bg-white text-[11px] font-medium text-ink truncate transition-colors"
                       >
-                        {idx + 1}. {art ? getCardDisplayTitle(art) : `Auto Popular · click to edit`}
+                        #{idx + 1} {art ? getCardDisplayTitle(art) : 'Auto Popular · click to edit'}
                       </button>
                     );
                   })}
@@ -517,43 +575,23 @@ function HomepagePlacementsSection({ categories }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              {[0, 1, 2, 3].map((idx) => {
-                const art = activeNavCatItems[idx];
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() =>
-                      setPicker({
-                        mode: 'category',
-                        categoryId: activeNavCategory._id,
-                        slotIndex: idx,
-                        title: `Select Slot ${idx + 1} in ${activeNavCategory.name}`,
-                        max: 1,
-                      })
-                    }
-                    className={`text-left rounded-2xl p-3.5 min-h-[84px] flex flex-col justify-between border transition-colors ${
-                      idx === 0
-                        ? 'bg-accent/25 hover:bg-accent/35 border-accent/30'
-                        : 'bg-brand/15 hover:bg-brand/25 border-brand/15'
-                    }`}
-                  >
-                    <span className="text-[10px] font-semibold text-ink/80">
-                      {idx === 0 ? 'Lead Card' : `Slot ${idx + 1}`}
-                    </span>
-                    <span className="text-[11px] font-medium text-ink line-clamp-2">
-                      {art ? getCardDisplayTitle(art) : 'Auto / click to assign'}
-                    </span>
-                  </button>
-                );
-              })}
+            {/* Structural preview of Latest Articles (auto-populated) + Category Events */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[1, 2, 3, 4].map((num) => (
+                <div
+                  key={num}
+                  className="rounded-xl bg-surface border border-border/80 px-3 py-2.5 text-[11px] text-caption flex flex-col justify-between gap-1"
+                >
+                  <span className="font-semibold text-ink/75">Latest Article {num}</span>
+                  <span>Auto newest in {activeNavCategory.name}</span>
+                </div>
+              ))}
             </div>
           </div>
         ) : (
           <>
 
-        {/* Main Banner + Side Banner Row */}
+        {/* Main Banner + Latest Stories Side Banner Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <button
             type="button"
@@ -564,9 +602,15 @@ function HomepagePlacementsSection({ categories }) {
                 max: heroCount,
               })
             }
-            className="lg:col-span-9 text-left rounded-2xl bg-brand/15 hover:bg-brand/25 border border-brand/20 p-4 min-h-[168px] flex flex-col justify-between transition-colors group"
+            className="lg:col-span-8 text-left rounded-2xl bg-brand/15 hover:bg-brand/25 border border-brand/20 p-4 min-h-[168px] flex flex-col justify-between transition-colors group"
           >
             <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <span className="text-xs font-bold text-brand-dark">Main Hero Carousel</span>
+                <span className="px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-bold text-brand-dark">
+                  {heroCount} {heroCount === 1 ? 'card (no arrows)' : 'cards'}
+                </span>
+              </div>
               {heroArticles.length > 0 ? (
                 heroArticles.slice(0, 3).map((art, i) => (
                   <p key={art._id} className="text-xs font-medium text-brand-dark truncate">
@@ -594,7 +638,7 @@ function HomepagePlacementsSection({ categories }) {
             </div>
           </button>
 
-          <div className="lg:col-span-3 flex flex-col justify-between gap-2">
+          <div className="lg:col-span-4 flex flex-col justify-between gap-2">
             <div className="space-y-2 flex-1 flex flex-col justify-between">
               {[0, 1, 2].map((slotIdx) => {
                 const item = rhsArticles[slotIdx];
@@ -606,77 +650,55 @@ function HomepagePlacementsSection({ categories }) {
                       setPicker({
                         mode: 'rhs',
                         slotIndex: slotIdx,
-                        title: `Select RHS Slot ${slotIdx + 1}`,
+                        title: `Select Latest Stories Slot ${slotIdx + 1}`,
                         max: 1,
                       })
                     }
                     className="w-full text-left px-3 py-2 rounded-xl bg-brand/15 hover:bg-brand/25 border border-brand/15 transition-colors flex items-center justify-between gap-2"
                   >
                     <span className="text-[11px] font-medium text-brand-dark truncate">
-                      {item ? `${slotIdx + 1}. ${getCardDisplayTitle(item)}` : `Slot ${slotIdx + 1} · Auto`}
+                      {slotIdx === 0 ? '★ Lead: ' : `Compact ${slotIdx + 1}: `}
+                      {item ? getCardDisplayTitle(item) : 'Auto'}
                     </span>
                   </button>
                 );
               })}
             </div>
             <p className="text-xs font-medium text-muted pt-1">
-              Side banner · {rhsArticles.filter(Boolean).length > 0 ? `${rhsArticles.filter(Boolean).length}/3 pinned` : '3 latest'}
+              Latest Stories RHS · {rhsArticles.filter(Boolean).length > 0 ? `${rhsArticles.filter(Boolean).length}/3 pinned` : '3 latest'}
             </p>
           </div>
         </div>
 
-        {/* Category Section Row */}
-        <div className="space-y-2.5 pt-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink">
-              Category section{activePreviewCat ? ` · ${activePreviewCat.name}` : ''}
-            </span>
-            {categories.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {categories.map((cat) => (
-                  <button
-                    key={cat._id}
-                    type="button"
-                    onClick={() => setPreviewCatId(cat._id)}
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors ${
-                      activePreviewCat?._id === cat._id
-                        ? 'bg-brand text-white'
-                        : 'bg-surface text-muted hover:text-ink'
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <button
-              type="button"
-              disabled={!activePreviewCat}
-              onClick={() =>
-                activePreviewCat &&
-                setPicker({
-                  mode: 'category',
-                  categoryId: activePreviewCat._id,
-                  slotIndex: 0,
-                  title: `Select Lead Card (Slot 1) in ${activePreviewCat.name}`,
-                  max: 1,
-                })
-              }
-              className="sm:col-span-5 text-left rounded-2xl bg-accent/25 hover:bg-accent/35 border border-accent/30 p-3.5 min-h-[84px] flex flex-col justify-between transition-colors"
-            >
-              <span className="text-[11px] font-semibold text-ink/80">Lead Card (Wider)</span>
-              <span className="text-xs font-medium text-ink truncate">
-                {activePreviewItems[0]
-                  ? `★ ${getCardDisplayTitle(activePreviewItems[0])}`
-                  : 'Auto popular / click to assign'}
+        {/* Main Feed Preview: Category Sections (3 cards per row LHS) + Wider Sticky Popular Posts Rail (RHS) + Mixed Feed */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch pt-1">
+          <div className="lg:col-span-8 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-ink">
+                Category Row (3 cards){activePreviewCat ? ` · ${activePreviewCat.name}` : ''}
               </span>
-            </button>
+              {categories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat._id}
+                      type="button"
+                      onClick={() => setPreviewCatId(cat._id)}
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors ${
+                        activePreviewCat?._id === cat._id
+                          ? 'bg-brand text-white'
+                          : 'bg-surface text-muted hover:text-ink'
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-            <div className="sm:col-span-7 grid grid-cols-3 gap-2.5">
-              {[1, 2, 3].map((idx) => {
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {[0, 1, 2].map((idx) => {
                 const art = activePreviewItems[idx];
                 return (
                   <button
@@ -693,26 +715,45 @@ function HomepagePlacementsSection({ categories }) {
                         max: 1,
                       })
                     }
-                    className="text-left rounded-2xl bg-brand/15 hover:bg-brand/25 border border-brand/15 p-3 min-h-[84px] flex flex-col justify-between transition-colors"
+                    className={`text-left rounded-2xl p-3 min-h-[84px] flex flex-col justify-between border transition-colors ${
+                      idx === 0
+                        ? 'bg-accent/25 hover:bg-accent/35 border-accent/30'
+                        : 'bg-brand/15 hover:bg-brand/25 border-brand/15'
+                    }`}
                   >
-                    <span className="text-[10px] font-semibold text-brand-dark">Slot {idx + 1}</span>
-                    <span className="text-[11px] font-medium text-brand-dark line-clamp-2">
+                    <span className="text-[10px] font-semibold text-ink/80">
+                      {idx === 0 ? '★ Featured Card' : `Card ${idx + 1}`}
+                    </span>
+                    <span className="text-[11px] font-medium text-ink line-clamp-2">
                       {art ? getCardDisplayTitle(art) : 'Auto'}
                     </span>
                   </button>
                 );
               })}
             </div>
-          </div>
-        </div>
 
-        {/* Bottom New Posts / Popular Posts Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div className="px-4 py-2 rounded-full border border-brand/30 text-xs font-bold text-ink">
-            New Posts
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl bg-surface border border-border/80 px-3 py-2 text-[11px] text-caption">
+                <span className="font-semibold text-ink/80 block">More Across Public Says</span>
+                2 rows (8 mixed stories across categories)
+              </div>
+              <div className="rounded-xl bg-surface border border-border/80 px-3 py-2 text-[11px] text-caption">
+                <span className="font-semibold text-ink/80 block">Upcoming &amp; Ongoing Events</span>
+                Chronological event cards strip
+              </div>
+            </div>
           </div>
-          <div className="px-4 py-2 rounded-full border border-brand/30 text-xs font-bold text-ink">
-            Popular Posts
+
+          <div className="lg:col-span-4 rounded-2xl bg-surface border border-brand/25 p-3.5 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-ink">Popular Posts Rail</span>
+              <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-bold">
+                10 sticky items
+              </span>
+            </div>
+            <p className="text-[11px] text-caption leading-snug">
+              Wider sticky list on the extreme RHS beside category rows (auto top 10).
+            </p>
           </div>
         </div>
           </>
@@ -750,7 +791,7 @@ function HomepagePlacementsSection({ categories }) {
                 className="w-full"
                 ariaLabel="Select highlighted event"
                 options={[
-                  { value: '', label: 'Auto (latest event with polls)' },
+                  { value: '', label: 'None (show Events tab only)' },
                   ...events.map((ev) => ({
                     value: String(ev._id),
                     label: `${ev.customTitle || ev.name} (${new Date(ev.eventDate).toLocaleDateString()})`,
@@ -802,40 +843,59 @@ function HomepagePlacementsSection({ categories }) {
         </div>
       ) : activeNavCategory ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Category Hero & Highlights (4 slots) */}
+          {/* Category Hero Carousel & Count */}
           <div className="bg-white border border-border rounded-lg p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-display font-bold text-lg text-ink">
-                  {activeNavCategory.name} Hero &amp; Highlights ({activeNavCatItems.filter(Boolean).length}/4)
+                  {activeNavCategory.name} Hero Carousel ({activeNavCatItems.filter(Boolean).slice(0, activeCategoryHeroCount).length}/{activeCategoryHeroCount})
                 </h3>
                 <p className="text-xs text-caption mt-0.5">
-                  Slot 1 appears as the wider Hero Lead card. Empty slots auto-populate.
+                  Choose 1 to 5 hero cards for {activeNavCategory.name} (arrows hidden when set to 1). Empty slots auto-populate.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setPicker({
-                    mode: 'category',
-                    categoryId: activeNavCategory._id,
-                    title: `Highlight Articles in ${activeNavCategory.name}`,
-                    max: 4,
-                  })
-                }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" /> Assign
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <CustomSelect
+                  value={activeCategoryHeroCount}
+                  onChange={(val) =>
+                    setCategoryHeroCounts((prev) => ({
+                      ...prev,
+                      [activeNavCategory._id]: Number(val),
+                    }))
+                  }
+                  size="compact"
+                  variant="surface"
+                  className="w-28"
+                  ariaLabel={`${activeNavCategory.name} hero carousel count`}
+                  options={[1, 2, 3, 4, 5].map((n) => ({
+                    value: n,
+                    label: n === 1 ? '1 card' : `${n} cards`,
+                  }))}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPicker({
+                      mode: 'category',
+                      categoryId: activeNavCategory._id,
+                      title: `Select Hero Carousel in ${activeNavCategory.name}`,
+                      max: activeCategoryHeroCount,
+                    })
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Assign
+                </button>
+              </div>
             </div>
 
-            {activeNavCatItems.filter(Boolean).length === 0 ? (
+            {activeNavCatItems.filter(Boolean).slice(0, activeCategoryHeroCount).length === 0 ? (
               <p className="text-xs text-caption bg-surface border border-border rounded-md p-4 text-center">
-                Auto mode: showing top popular stories in {activeNavCategory.name}.
+                Auto mode: showing top {activeCategoryHeroCount} popular stories in {activeNavCategory.name}.
               </p>
             ) : (
               <div className="divide-y divide-border border border-border rounded-md">
-                {activeNavCatItems.map((art, idx) =>
+                {activeNavCatItems.slice(0, activeCategoryHeroCount).map((art, idx) =>
                   art ? (
                     <div key={`${art._id}-${idx}`} className="p-3 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-ink truncate">
@@ -862,15 +922,15 @@ function HomepagePlacementsSection({ categories }) {
             )}
           </div>
 
-          {/* Category Popular Articles (Top 3) */}
+          {/* Category Popular Posts (Top 4) */}
           <div className="bg-white border border-border rounded-lg p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-display font-bold text-lg text-ink">
-                  Popular Articles (Top 3) ({activeNavPopItems.filter(Boolean).length}/3)
+                  Popular Posts (Top 4) ({activeNavPopItems.filter(Boolean).length}/4)
                 </h3>
                 <p className="text-xs text-caption mt-0.5">
-                  Pin up to 3 articles for the Popular Articles sidebar in {activeNavCategory.name}.
+                  Pin up to 4 posts for the Popular Posts compact cards beside the hero in {activeNavCategory.name}.
                 </p>
               </div>
               <button
@@ -879,8 +939,8 @@ function HomepagePlacementsSection({ categories }) {
                   setPicker({
                     mode: 'categoryPopular',
                     categoryId: activeNavCategory._id,
-                    title: `Select Top 3 Popular Articles in ${activeNavCategory.name}`,
-                    max: 3,
+                    title: `Select Top 4 Popular Posts in ${activeNavCategory.name}`,
+                    max: 4,
                   })
                 }
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
@@ -891,7 +951,7 @@ function HomepagePlacementsSection({ categories }) {
 
             {activeNavPopItems.filter(Boolean).length === 0 ? (
               <p className="text-xs text-caption bg-surface border border-border rounded-md p-4 text-center">
-                Auto mode: showing top 3 most viewed stories in {activeNavCategory.name}.
+                Auto mode: showing top 4 most viewed stories in {activeNavCategory.name}.
               </p>
             ) : (
               <div className="divide-y divide-border border border-border rounded-md">
@@ -933,7 +993,7 @@ function HomepagePlacementsSection({ categories }) {
                 Hero Section ({heroArticles.length}/{heroCount})
               </h3>
               <p className="text-xs text-caption mt-0.5">
-                Choose 4 or 5 featured items. Leave empty to auto-show top popular stories.
+                Choose 1 to 5 featured items. Leave empty to auto-show top popular stories.
               </p>
             </div>
 
@@ -949,10 +1009,10 @@ function HomepagePlacementsSection({ categories }) {
                 variant="surface"
                 className="w-28"
                 ariaLabel="Hero section item count"
-                options={[
-                  { value: 4, label: '4 items' },
-                  { value: 5, label: '5 items' },
-                ]}
+                options={[1, 2, 3, 4, 5].map((n) => ({
+                  value: n,
+                  label: n === 1 ? '1 item' : `${n} items`,
+                }))}
               />
               <button
                 type="button"
@@ -1097,21 +1157,21 @@ function HomepagePlacementsSection({ categories }) {
         </div>
       </div>
 
-      {/* Category Highlights Management */}
+      {/* Category Highlights on Homepage (3 per row) */}
       <div className="bg-white border border-border rounded-lg p-5 space-y-4">
         <div>
           <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
             <FolderKanban className="w-4 h-4 text-brand" />
-            Category Highlights on Homepage
+            Category Highlights on Homepage (3 per row)
           </h3>
           <p className="text-xs text-caption mt-0.5">
-            Highlight up to 4 articles per category (1st item appears as the lead card). Leave empty to auto-populate.
+            Highlight up to 3 articles per category row on Homepage (Slot 1 is featured). Leave empty to auto-populate.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {categories.map((cat) => {
-            const list = catHighlights[cat._id] || [];
+            const list = (catHighlights[cat._id] || []).slice(0, 3);
             return (
               <div
                 key={cat._id}
@@ -1123,7 +1183,7 @@ function HomepagePlacementsSection({ categories }) {
                       {cat.name}
                     </h4>
                     <p className="text-[11px] text-caption">
-                      {list.filter(Boolean).length}/4 highlighted on homepage
+                      {list.filter(Boolean).length}/3 highlighted on homepage
                     </p>
                   </div>
                   <button
@@ -1133,7 +1193,7 @@ function HomepagePlacementsSection({ categories }) {
                         mode: 'category',
                         categoryId: cat._id,
                         title: `Highlight Articles in ${cat.name}`,
-                        max: 4,
+                        max: 3,
                       })
                     }
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-white border border-border text-xs font-semibold text-brand hover:border-brand"
@@ -1218,7 +1278,7 @@ function HomepagePlacementsSection({ categories }) {
             } else if (picker.mode === 'categoryPopular') {
               if (picker.slotIndex !== undefined) {
                 setCatPopular((prev) => {
-                  const next = normalizeSlots(prev[picker.categoryId], 3);
+                  const next = normalizeSlots(prev[picker.categoryId], 4);
                   next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
                   return { ...prev, [picker.categoryId]: next };
                 });
@@ -1226,13 +1286,14 @@ function HomepagePlacementsSection({ categories }) {
               } else {
                 setCatPopular((prev) => ({
                   ...prev,
-                  [picker.categoryId]: togglePositionalSlot(prev[picker.categoryId], 3, art),
+                  [picker.categoryId]: togglePositionalSlot(prev[picker.categoryId], 4, art),
                 }));
               }
             } else if (picker.mode === 'category') {
+              const slotSize = activeNavCategory ? 5 : 3;
               if (picker.slotIndex !== undefined) {
                 setCatHighlights((prev) => {
-                  const next = normalizeSlots(prev[picker.categoryId], 4);
+                  const next = normalizeSlots(prev[picker.categoryId], 5);
                   next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
                   return { ...prev, [picker.categoryId]: next };
                 });
@@ -1240,7 +1301,11 @@ function HomepagePlacementsSection({ categories }) {
               } else {
                 setCatHighlights((prev) => ({
                   ...prev,
-                  [picker.categoryId]: togglePositionalSlot(prev[picker.categoryId], 4, art),
+                  [picker.categoryId]: togglePositionalSlot(
+                    prev[picker.categoryId],
+                    Math.max(slotSize, picker.max || slotSize),
+                    art
+                  ),
                 }));
               }
             }
@@ -1257,8 +1322,14 @@ export default function SponsorshipsPage() {
 
   useEffect(() => {
     api.categories
-      .list({ activeOnly: 'true' })
-      .then((res) => setCategories(Array.isArray(res) ? res : res.items || []))
+      .list({ activeOnly: 'true', excludeSystem: 'true' })
+      .then((res) =>
+        setCategories(
+          (Array.isArray(res) ? res : res.items || []).filter(
+            (c) => !c.isSystem && c.slug !== 'home'
+          )
+        )
+      )
       .catch(() => {});
   }, []);
 

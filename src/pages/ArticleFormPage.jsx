@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Link2,
   Share2,
+  Crop,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
@@ -21,9 +22,11 @@ import RichTextEditor from '../components/RichTextEditor';
 import PollForm from '../components/PollForm';
 import PollSelectorModal from '../components/PollSelectorModal';
 import ShareEmbedModal from '../components/ShareEmbedModal';
+import ImageCropModal from '../components/ImageCropModal';
 import CustomSelect from '../components/CustomSelect';
 import DateTimePicker from '../components/DateTimePicker';
 import ModalPortal from '../components/ModalPortal';
+import { getImageFitClass } from '../utils/articleDisplay';
 
 function toLocalInputValue(dateStr) {
   if (!dateStr) return '';
@@ -51,6 +54,12 @@ export default function ArticleFormPage() {
   const [content, setContent] = useState('');
   const [featuredImage, setFeaturedImage] = useState('');
   const [featuredImageFit, setFeaturedImageFit] = useState('contain');
+  const [featuredImagePosition, setFeaturedImagePosition] = useState('50% 50%');
+  const [heroImage, setHeroImage] = useState('');
+  const [heroImageFit, setHeroImageFit] = useState('cover');
+  const [heroImagePosition, setHeroImagePosition] = useState('50% 50%');
+  const [uploadingHeroImage, setUploadingHeroImage] = useState(false);
+  const [cropTarget, setCropTarget] = useState(null); // 'featured' | 'hero' | null
   const [galleryImages, setGalleryImages] = useState([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState('');
   const [uploadingGallery, setUploadingGallery] = useState(false);
@@ -77,11 +86,14 @@ export default function ArticleFormPage() {
 
   useEffect(() => {
     api.categories
-      .list()
-      .then((cats) => {
-        setCategories(cats);
-        if (!isEdit && cats.length > 0) {
-          setCategoryId(cats[0]._id);
+      .list({ excludeSystem: 'true' })
+      .then((res) => {
+        const list = (Array.isArray(res) ? res : res.items || []).filter(
+          (c) => !c.isSystem && c.slug !== 'home'
+        );
+        setCategories(list);
+        if (!isEdit && list.length > 0) {
+          setCategoryId(list[0]._id);
         }
       })
       .catch((err) => addToast(err.message, 'warning'));
@@ -98,6 +110,10 @@ export default function ArticleFormPage() {
         setContent(art.content || '');
         setFeaturedImage(art.featuredImage || '');
         setFeaturedImageFit(art.featuredImageFit || 'contain');
+        setFeaturedImagePosition(art.featuredImagePosition || '50% 50%');
+        setHeroImage(art.heroImage || '');
+        setHeroImageFit(art.heroImageFit || 'cover');
+        setHeroImagePosition(art.heroImagePosition || '50% 50%');
         setGalleryImages(art.galleryImages || []);
         setYoutubeUrl(art.youtubeUrl || '');
         setCategoryId(art.categoryId?._id || art.categoryId || '');
@@ -142,11 +158,28 @@ export default function ArticleFormPage() {
       setUploadingImage(true);
       const res = await api.uploadImage(file);
       setFeaturedImage(res.url);
+      setFeaturedImagePosition('50% 50%');
       addToast('Featured image uploaded');
     } catch (err) {
       addToast(err.message, 'warning');
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleHeroImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingHeroImage(true);
+      const res = await api.uploadImage(file);
+      setHeroImage(res.url);
+      setHeroImagePosition('50% 50%');
+      addToast('Hero card image uploaded');
+    } catch (err) {
+      addToast(err.message, 'warning');
+    } finally {
+      setUploadingHeroImage(false);
     }
   };
 
@@ -232,6 +265,10 @@ export default function ArticleFormPage() {
         content,
         featuredImage: featuredImage.trim(),
         featuredImageFit,
+        featuredImagePosition,
+        heroImage: heroImage.trim(),
+        heroImageFit,
+        heroImagePosition,
         galleryImages: galleryImages.map((u) => u.trim()).filter(Boolean),
         youtubeUrl: youtubeUrl.trim(),
         categoryId,
@@ -290,10 +327,26 @@ export default function ArticleFormPage() {
           <button
             type="button"
             disabled={saving}
-            onClick={() => handleSaveArticle(null)}
+            onClick={() => handleSaveArticle(null, 'Draft')}
+            className="px-4 py-2.5 rounded-md bg-surface border border-border text-ink hover:bg-brand-wash text-sm font-semibold transition-colors disabled:opacity-60"
+          >
+            Save Draft
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() =>
+              handleSaveArticle(null, status === 'Scheduled' ? 'Scheduled' : 'Published')
+            }
             className="px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
           >
-            {saving ? 'Saving...' : 'Save'}
+            {saving
+              ? 'Saving...'
+              : status === 'Scheduled'
+                ? 'Schedule Article'
+                : isEdit
+                  ? 'Update & Publish'
+                  : 'Publish Article'}
           </button>
         </div>
       </div>
@@ -528,14 +581,23 @@ export default function ArticleFormPage() {
                 <img
                   src={featuredImage}
                   alt="Featured preview"
-                  className={`w-full h-44 ${
-                    featuredImageFit === 'fill'
-                      ? 'object-fill'
-                      : featuredImageFit === 'cover'
-                      ? 'object-cover'
-                      : 'object-contain'
-                  }`}
+                  style={
+                    featuredImageFit === 'cover'
+                      ? { objectPosition: featuredImagePosition }
+                      : undefined
+                  }
+                  className={`w-full h-44 ${getImageFitClass(featuredImageFit)}`}
                 />
+                {featuredImageFit === 'cover' && (
+                  <button
+                    type="button"
+                    onClick={() => setCropTarget('featured')}
+                    className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-ink/85 hover:bg-brand text-white text-[11px] font-semibold shadow-sm transition-colors"
+                  >
+                    <Crop className="w-3 h-3" />
+                    Choose Crop Area
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setFeaturedImage('')}
@@ -577,8 +639,8 @@ export default function ArticleFormPage() {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-ink">
                 Image Fit
               </label>
               <div className="grid grid-cols-3 gap-1.5">
@@ -590,17 +652,156 @@ export default function ArticleFormPage() {
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => setFeaturedImageFit(opt.value)}
-                    className={`px-2.5 py-2 rounded-md text-xs font-semibold border transition-colors ${
-                      featuredImageFit === opt.value
-                        ? 'bg-brand text-white border-brand'
-                        : 'bg-surface text-ink border-border hover:border-brand'
-                    }`}
+                    onClick={() => {
+                      const prevFit = featuredImageFit;
+                      setFeaturedImageFit(opt.value);
+                      if (opt.value === 'cover' && featuredImage && prevFit !== 'cover') {
+                        setCropTarget('featured');
+                      }
+                    }}
+                    className={`px-2.5 py-2 rounded-md text-xs font-semibold border transition-colors ${featuredImageFit === opt.value
+                      ? 'bg-brand text-white border-brand'
+                      : 'bg-surface text-ink border-border hover:border-brand'
+                      }`}
                   >
                     {opt.label}
                   </button>
                 ))}
               </div>
+              {featuredImageFit === 'cover' && featuredImage && (
+                <button
+                  type="button"
+                  onClick={() => setCropTarget('featured')}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-brand-wash border border-brand-border text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white hover:border-brand transition-colors"
+                >
+                  <Crop className="w-3.5 h-3.5" />
+                  Preview &amp; Choose Crop Area ({featuredImagePosition})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Optional Hero Card Image (Homepage & Category Hero Only) */}
+          <div className="bg-white border border-border rounded-lg p-5 space-y-4">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display font-semibold text-base text-ink">
+                  Hero Card Image
+                </h3>
+                <span className="px-2 py-0.5 rounded-full bg-surface border border-border text-[10px] font-semibold text-caption">
+                  Optional
+                </span>
+              </div>
+              <p className="text-xs text-caption mt-0.5 leading-relaxed">
+                Shown <strong>only</strong> inside Homepage &amp; Category Hero cards. Falls back to Featured Image if left empty.
+              </p>
+              <p className="text-[11px] font-semibold text-brand-dark mt-1">
+                Best suited: 1200 &times; 900 px (4:3 landscape)
+              </p>
+            </div>
+
+            {heroImage ? (
+              <div className="relative rounded-md overflow-hidden border border-border bg-surface">
+                <img
+                  src={heroImage}
+                  alt="Hero card preview"
+                  style={
+                    heroImageFit === 'cover'
+                      ? { objectPosition: heroImagePosition }
+                      : undefined
+                  }
+                  className={`w-full aspect-[4/3] ${getImageFitClass(heroImageFit)}`}
+                />
+                {heroImageFit === 'cover' && (
+                  <button
+                    type="button"
+                    onClick={() => setCropTarget('hero')}
+                    className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-ink/85 hover:bg-brand text-white text-[11px] font-semibold shadow-sm transition-colors"
+                  >
+                    <Crop className="w-3 h-3" />
+                    Choose Crop Area
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHeroImage('')}
+                  className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-ink hover:bg-white border border-border"
+                  title="Remove hero card image"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center border-2 border-dashed border-border hover:border-brand rounded-md p-5 cursor-pointer bg-surface/60 transition-colors text-center">
+                <Upload className="w-5 h-5 text-brand mb-1.5" />
+                <span className="text-xs font-semibold text-ink">
+                  {uploadingHeroImage ? 'Uploading...' : 'Upload Hero Card Image'}
+                </span>
+                <span className="text-[11px] text-caption mt-0.5">
+                  Recommended 1200 &times; 900 px (4:3)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleHeroImageUpload}
+                  disabled={uploadingHeroImage}
+                  className="hidden"
+                />
+              </label>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-caption mb-1">
+                Or paste hero image URL
+              </label>
+              <input
+                type="url"
+                value={heroImage}
+                onChange={(e) => setHeroImage(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-3 py-2 rounded-md border border-border text-xs text-ink focus:outline-none focus:border-brand"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-ink">
+                Hero Image Fit
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { value: 'contain', label: 'Fit to Frame' },
+                  { value: 'fill', label: 'Fill' },
+                  { value: 'cover', label: 'Crop' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      const prevFit = heroImageFit;
+                      setHeroImageFit(opt.value);
+                      if (opt.value === 'cover' && heroImage && prevFit !== 'cover') {
+                        setCropTarget('hero');
+                      }
+                    }}
+                    className={`px-2.5 py-2 rounded-md text-xs font-semibold border transition-colors ${heroImageFit === opt.value
+                      ? 'bg-brand text-white border-brand'
+                      : 'bg-surface text-ink border-border hover:border-brand'
+                      }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {heroImageFit === 'cover' && heroImage && (
+                <button
+                  type="button"
+                  onClick={() => setCropTarget('hero')}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-brand-wash border border-brand-border text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white hover:border-brand transition-colors"
+                >
+                  <Crop className="w-3.5 h-3.5" />
+                  Preview &amp; Choose Crop Area ({heroImagePosition})
+                </button>
+              )}
             </div>
           </div>
 
@@ -788,6 +989,34 @@ export default function ArticleFormPage() {
         selectedPollId={selectedPoll?._id}
         onSelect={(poll) => setSelectedPoll(poll)}
         onClose={() => setShowPollSelector(false)}
+      />
+
+      {/* Interactive Crop Area Modal (Featured Image or Hero Card Image) */}
+      <ImageCropModal
+        open={Boolean(cropTarget)}
+        imageUrl={cropTarget === 'hero' ? heroImage : featuredImage}
+        position={cropTarget === 'hero' ? heroImagePosition : featuredImagePosition}
+        aspect={cropTarget === 'hero' ? 4 / 3 : 16 / 10}
+        aspectLabel={cropTarget === 'hero' ? '4:3 Hero Card Frame' : '16:10 Card Frame'}
+        title={
+          cropTarget === 'hero'
+            ? 'Choose Hero Card Image Crop Area'
+            : 'Choose Featured Image Crop Area'
+        }
+        onApplyPosition={(nextPos) => {
+          if (cropTarget === 'hero') setHeroImagePosition(nextPos);
+          else setFeaturedImagePosition(nextPos);
+        }}
+        onApplyCroppedUrl={(newUrl) => {
+          if (cropTarget === 'hero') {
+            setHeroImage(newUrl);
+            setHeroImagePosition('50% 50%');
+          } else {
+            setFeaturedImage(newUrl);
+            setFeaturedImagePosition('50% 50%');
+          }
+        }}
+        onClose={() => setCropTarget(null)}
       />
 
       {/* Flow A Modal: Create or Edit Poll directly from Article flow */}

@@ -7,7 +7,6 @@ import {
   loadPublicSaysLogo,
   wrapText,
 } from '../utils/brandCanvas';
-import { POLL_OPTION_COLORS } from '../utils/pollColors';
 
 async function generateResultCardPng(poll, shareUrl) {
   const logoImg = await loadPublicSaysLogo();
@@ -64,25 +63,26 @@ async function generateResultCardPng(poll, shareUrl) {
   ctx.fillRect(44, 38, 1112, 10);
   ctx.restore();
 
-  // Header: Official Public Says Logo + Meta Pill
+  // Header: Official Public Says Logo + Meta Pill (no results/votes/percentages in shared PNG)
   drawBrandLogo(ctx, logoImg, 84, 72, 42);
 
-  const totalVotes = poll.totalVotes ?? 0;
-  const metaText = poll.chartsHidden
-    ? 'Live Community Poll'
-    : `${totalVotes.toLocaleString()} ${totalVotes === 1 ? 'vote' : 'votes'} · Live Poll`;
+  const isPrediction =
+    Boolean(poll.isPredictionPoll) ||
+    (poll.correctAnswerConfig?.revealMode && poll.correctAnswerConfig.revealMode !== 'none') ||
+    Boolean(poll.correctAnswerConfig?.correctOptionId);
+  const metaText = isPrediction ? 'Prediction Poll' : 'Live Community Poll';
   ctx.font = '600 18px "DM Sans", sans-serif';
   const metaTextWidth = ctx.measureText(metaText).width;
   const pillW = metaTextWidth + 36;
   const pillX = 1116 - pillW;
   drawRoundedRect(ctx, pillX, 74, pillW, 38, 19);
-  ctx.fillStyle = '#FFF0F5';
+  ctx.fillStyle = isPrediction ? '#EEF2FF' : '#FFF0F5';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#FFC2D8';
+  ctx.strokeStyle = isPrediction ? '#C7D2FE' : '#FFC2D8';
   ctx.stroke();
 
-  ctx.fillStyle = '#D91B5C';
+  ctx.fillStyle = isPrediction ? '#3730A3' : '#D91B5C';
   ctx.fillText(metaText, pillX + 18, 99);
 
   // Poll Question
@@ -95,56 +95,30 @@ async function generateResultCardPng(poll, shareUrl) {
     y += 42;
   }
 
-  // Option bars (up to 4)
+  // Option rows (clean options only — never expose results/votes/percentages in shared image)
   const options = (poll.options || []).slice(0, 4);
-  const maxVotes = Math.max(0, ...options.map((o) => o.votes || 0));
-  const barColors = POLL_OPTION_COLORS;
-
   const startY = qLines.length > 1 ? y + 10 : y + 20;
   const availableH = 516 - startY;
   const rowGap = 12;
-  const rowH = Math.min(68, Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length)));
+  const rowH = Math.min(
+    68,
+    Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length))
+  );
 
   options.forEach((opt, idx) => {
     const rowY = startY + idx * (rowH + rowGap);
-    const votes = opt.votes || 0;
-    const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
-    const isLeader = !poll.chartsHidden && totalVotes > 0 && votes === maxVotes;
 
     drawRoundedRect(ctx, 84, rowY, 1032, rowH, 14);
-    ctx.fillStyle = isLeader ? '#FFF0F5' : '#F7F8FC';
+    ctx.fillStyle = '#F7F8FC';
     ctx.fill();
-    ctx.lineWidth = isLeader ? 2 : 1.5;
-    ctx.strokeStyle = isLeader ? '#FF6B9D' : '#E4E8F2';
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#E4E8F2';
     ctx.stroke();
 
-    // Option text
     ctx.fillStyle = '#001A4D';
-    ctx.font = `${isLeader ? '700' : '600'} 20px "DM Sans", sans-serif`;
-    const labelText = String(opt.text || '').slice(0, 56);
-    ctx.fillText(labelText, 108, rowY + (poll.chartsHidden ? rowH / 2 + 7 : 28));
-
-    if (!poll.chartsHidden) {
-      const pctLabel = `${pct}%`;
-      ctx.font = '700 20px "Outfit", "DM Sans", sans-serif';
-      ctx.fillStyle = isLeader ? '#D91B5C' : '#001A4D';
-      const pw = ctx.measureText(pctLabel).width;
-      ctx.fillText(pctLabel, 1092 - pw, rowY + 28);
-
-      // Progress track
-      const trackY = rowY + rowH - 22;
-      drawRoundedRect(ctx, 108, trackY, 984, 10, 5);
-      ctx.fillStyle = '#E4E8F2';
-      ctx.fill();
-
-      // Progress fill
-      if (pct > 0) {
-        const fillW = Math.max(14, Math.round((984 * pct) / 100));
-        drawRoundedRect(ctx, 108, trackY, fillW, 10, 5);
-        ctx.fillStyle = barColors[idx % barColors.length];
-        ctx.fill();
-      }
-    }
+    ctx.font = '600 20px "DM Sans", sans-serif';
+    const labelText = String(opt.text || '').slice(0, 58);
+    ctx.fillText(labelText, 108, rowY + rowH / 2 + 7);
   });
 
   // Footer divider & CTA
@@ -251,7 +225,7 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl, artic
         <div className="flex items-center justify-between">
           <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
             <Share2 className="w-5 h-5 text-brand" />
-            {poll ? 'Share Result Card' : 'Share Article'}
+            {poll ? 'Share Poll Card' : 'Share Article'}
           </h2>
           <button
             type="button"
@@ -267,7 +241,7 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl, artic
           <div className="rounded-lg overflow-hidden border border-border bg-surface">
             <img
               src={cardImageUrl}
-              alt="Shareable poll result card"
+              alt="Shareable poll card"
               className="w-full h-auto block"
             />
           </div>
@@ -279,17 +253,33 @@ export default function ShareEmbedModal({ open, onClose, poll, articleUrl, artic
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand hover:text-brand transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors"
           >
-            WhatsApp
+            <svg
+              className="w-3.5 h-3.5 text-[#16A34A] shrink-0"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12.03 2a9.97 9.97 0 0 0-8.48 15.22L2 22l4.94-1.5A10 10 0 1 0 12.03 2zm5.82 14.12c-.25.7-1.45 1.33-2 1.41-.51.07-1.15.1-1.85-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.38.79-.38h.57c.18 0 .43-.07.67.51.25.6.84 2.07.92 2.22.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.09 1.15 1.02 2.12 1.34 2.42 1.49.3.15.48.12.66-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.17 1.43z" />
+            </svg>
+            <span>WhatsApp</span>
           </a>
           <a
             href={xUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold text-center hover:border-brand hover:text-brand transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors"
           >
-            Share on X
+            <svg
+              className="w-3.5 h-3.5 text-ink shrink-0"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            <span>Share on X</span>
           </a>
           <button
             type="button"

@@ -21,8 +21,14 @@ export default function PublicEventsListPage() {
 
   useEffect(() => {
     api.categories
-      .list({ activeOnly: 'true' })
-      .then((res) => setCategories(Array.isArray(res) ? res : res.items || []))
+      .list({ activeOnly: 'true', excludeSystem: 'true' })
+      .then((res) =>
+        setCategories(
+          (Array.isArray(res) ? res : res.items || []).filter(
+            (c) => !c.isSystem && c.slug !== 'home'
+          )
+        )
+      )
       .catch(() => {});
   }, []);
 

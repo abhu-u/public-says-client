@@ -7,41 +7,7 @@ import { useToast } from '../components/ToastContext';
 import PublicLayout from '../components/PublicLayout';
 import CustomSelect from '../components/CustomSelect';
 import BusyLabel from '../components/BusyLabel';
-
-const STATE_OPTIONS = [
-  { value: '', label: 'Select State' },
-  { value: 'Andhra Pradesh', label: 'Andhra Pradesh' },
-  { value: 'Arunachal Pradesh', label: 'Arunachal Pradesh' },
-  { value: 'Assam', label: 'Assam' },
-  { value: 'Bihar', label: 'Bihar' },
-  { value: 'Chhattisgarh', label: 'Chhattisgarh' },
-  { value: 'Delhi', label: 'Delhi' },
-  { value: 'Goa', label: 'Goa' },
-  { value: 'Gujarat', label: 'Gujarat' },
-  { value: 'Haryana', label: 'Haryana' },
-  { value: 'Himachal Pradesh', label: 'Himachal Pradesh' },
-  { value: 'Jammu & Kashmir', label: 'Jammu & Kashmir' },
-  { value: 'Jharkhand', label: 'Jharkhand' },
-  { value: 'Karnataka', label: 'Karnataka' },
-  { value: 'Kerala', label: 'Kerala' },
-  { value: 'Madhya Pradesh', label: 'Madhya Pradesh' },
-  { value: 'Maharashtra', label: 'Maharashtra' },
-  { value: 'Manipur', label: 'Manipur' },
-  { value: 'Meghalaya', label: 'Meghalaya' },
-  { value: 'Mizoram', label: 'Mizoram' },
-  { value: 'Nagaland', label: 'Nagaland' },
-  { value: 'Odisha', label: 'Odisha' },
-  { value: 'Punjab', label: 'Punjab' },
-  { value: 'Rajasthan', label: 'Rajasthan' },
-  { value: 'Sikkim', label: 'Sikkim' },
-  { value: 'Tamil Nadu', label: 'Tamil Nadu' },
-  { value: 'Telangana', label: 'Telangana' },
-  { value: 'Tripura', label: 'Tripura' },
-  { value: 'Uttar Pradesh', label: 'Uttar Pradesh' },
-  { value: 'Uttarakhand', label: 'Uttarakhand' },
-  { value: 'West Bengal', label: 'West Bengal' },
-  { value: 'Other', label: 'Other / International' },
-];
+import { COUNTRY_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
 
 export default function AuthPage({ initialMode = 'login' }) {
   const navigate = useNavigate();
@@ -55,6 +21,7 @@ export default function AuthPage({ initialMode = 'login' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [age, setAge] = useState('');
   const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
@@ -165,9 +132,10 @@ export default function AuthPage({ initialMode = 'login' }) {
       } else if (!otpStep) {
         const res = await api.auth.sendEmailOtp({
           name,
+          username,
           email,
           password,
-          ageGroup,
+          age,
           country,
           location,
           city,
@@ -309,6 +277,7 @@ export default function AuthPage({ initialMode = 'login' }) {
                       try {
                         const res = await api.auth.sendEmailOtp({
                           name,
+                          username,
                           email,
                           password,
                           age,
@@ -342,15 +311,25 @@ export default function AuthPage({ initialMode = 'login' }) {
             ) : (
               <>
               {tab === 'signup' && !forgotMode && (
-                <div className="relative">
-                  <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="relative">
+                    <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                    />
+                  </div>
                   <input
                     type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Full name"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Username (optional)"
+                    maxLength={50}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
               )}
@@ -400,16 +379,7 @@ export default function AuthPage({ initialMode = 'login' }) {
                       onChange={setCountry}
                       size="xs"
                       ariaLabel="Country"
-                      options={[
-                        { value: 'India', label: 'India' },
-                        { value: 'United States', label: 'United States' },
-                        { value: 'United Kingdom', label: 'United Kingdom' },
-                        { value: 'Canada', label: 'Canada' },
-                        { value: 'Australia', label: 'Australia' },
-                        { value: 'United Arab Emirates', label: 'UAE' },
-                        { value: 'Singapore', label: 'Singapore' },
-                        { value: 'Other', label: 'Other Country' },
-                      ]}
+                      options={COUNTRY_OPTIONS}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">

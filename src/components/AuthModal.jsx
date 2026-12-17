@@ -5,41 +5,7 @@ import { useAuth } from './AuthContext';
 import CustomSelect from './CustomSelect';
 import ModalPortal from './ModalPortal';
 import BusyLabel from './BusyLabel';
-
-const STATE_OPTIONS = [
-  { value: '', label: 'Select State' },
-  { value: 'Andhra Pradesh', label: 'Andhra Pradesh' },
-  { value: 'Arunachal Pradesh', label: 'Arunachal Pradesh' },
-  { value: 'Assam', label: 'Assam' },
-  { value: 'Bihar', label: 'Bihar' },
-  { value: 'Chhattisgarh', label: 'Chhattisgarh' },
-  { value: 'Delhi', label: 'Delhi' },
-  { value: 'Goa', label: 'Goa' },
-  { value: 'Gujarat', label: 'Gujarat' },
-  { value: 'Haryana', label: 'Haryana' },
-  { value: 'Himachal Pradesh', label: 'Himachal Pradesh' },
-  { value: 'Jammu & Kashmir', label: 'Jammu & Kashmir' },
-  { value: 'Jharkhand', label: 'Jharkhand' },
-  { value: 'Karnataka', label: 'Karnataka' },
-  { value: 'Kerala', label: 'Kerala' },
-  { value: 'Madhya Pradesh', label: 'Madhya Pradesh' },
-  { value: 'Maharashtra', label: 'Maharashtra' },
-  { value: 'Manipur', label: 'Manipur' },
-  { value: 'Meghalaya', label: 'Meghalaya' },
-  { value: 'Mizoram', label: 'Mizoram' },
-  { value: 'Nagaland', label: 'Nagaland' },
-  { value: 'Odisha', label: 'Odisha' },
-  { value: 'Punjab', label: 'Punjab' },
-  { value: 'Rajasthan', label: 'Rajasthan' },
-  { value: 'Sikkim', label: 'Sikkim' },
-  { value: 'Tamil Nadu', label: 'Tamil Nadu' },
-  { value: 'Telangana', label: 'Telangana' },
-  { value: 'Tripura', label: 'Tripura' },
-  { value: 'Uttar Pradesh', label: 'Uttar Pradesh' },
-  { value: 'Uttarakhand', label: 'Uttarakhand' },
-  { value: 'West Bengal', label: 'West Bengal' },
-  { value: 'Other', label: 'Other / International' },
-];
+import { COUNTRY_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
 
 export default function AuthModal() {
   const { authModalOpen, closeAuthModal, handleAuthSuccess } = useAuth();
@@ -48,6 +14,7 @@ export default function AuthModal() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
   const [city, setCity] = useState('');
@@ -133,9 +100,10 @@ export default function AuthModal() {
       } else if (!otpStep) {
         const res = await api.auth.sendEmailOtp({
           name: name.trim(),
+          username: username.trim(),
           email: email.trim(),
           password,
-          ageGroup,
+          age,
           country,
           location,
           city,
@@ -270,6 +238,7 @@ export default function AuthModal() {
                       try {
                         const res = await api.auth.sendEmailOtp({
                           name: name.trim(),
+                          username: username.trim(),
                           email: email.trim(),
                           password,
                           age,
@@ -301,15 +270,25 @@ export default function AuthModal() {
             ) : (
               <>
             {tab === 'signup' && (
-              <div className="relative">
-                <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="relative">
+                  <User className="w-4 h-4 text-caption absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full pl-10 pr-3 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
                 <input
                   type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Full name"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Username (optional)"
+                  maxLength={50}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                 />
               </div>
             )}
@@ -357,16 +336,7 @@ export default function AuthModal() {
                     onChange={setCountry}
                     size="xs"
                     ariaLabel="Country"
-                    options={[
-                      { value: 'India', label: 'India' },
-                      { value: 'United States', label: 'United States' },
-                      { value: 'United Kingdom', label: 'United Kingdom' },
-                      { value: 'Canada', label: 'Canada' },
-                      { value: 'Australia', label: 'Australia' },
-                      { value: 'United Arab Emirates', label: 'UAE' },
-                      { value: 'Singapore', label: 'Singapore' },
-                      { value: 'Other', label: 'Other Country' },
-                    ]}
+                    options={COUNTRY_OPTIONS}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">

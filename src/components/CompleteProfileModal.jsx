@@ -1,58 +1,15 @@
 import { useEffect, useState } from 'react';
-import { User, MapPin, Calendar, X } from 'lucide-react';
+import { User, MapPin, Calendar } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import ModalPortal from './ModalPortal';
 import CustomSelect from './CustomSelect';
 import BusyLabel from './BusyLabel';
-
-const STATE_OPTIONS = [
-  { value: '', label: 'Select State' },
-  { value: 'Andhra Pradesh', label: 'Andhra Pradesh' },
-  { value: 'Arunachal Pradesh', label: 'Arunachal Pradesh' },
-  { value: 'Assam', label: 'Assam' },
-  { value: 'Bihar', label: 'Bihar' },
-  { value: 'Chhattisgarh', label: 'Chhattisgarh' },
-  { value: 'Delhi', label: 'Delhi' },
-  { value: 'Goa', label: 'Goa' },
-  { value: 'Gujarat', label: 'Gujarat' },
-  { value: 'Haryana', label: 'Haryana' },
-  { value: 'Himachal Pradesh', label: 'Himachal Pradesh' },
-  { value: 'Jammu & Kashmir', label: 'Jammu & Kashmir' },
-  { value: 'Jharkhand', label: 'Jharkhand' },
-  { value: 'Karnataka', label: 'Karnataka' },
-  { value: 'Kerala', label: 'Kerala' },
-  { value: 'Madhya Pradesh', label: 'Madhya Pradesh' },
-  { value: 'Maharashtra', label: 'Maharashtra' },
-  { value: 'Manipur', label: 'Manipur' },
-  { value: 'Meghalaya', label: 'Meghalaya' },
-  { value: 'Mizoram', label: 'Mizoram' },
-  { value: 'Nagaland', label: 'Nagaland' },
-  { value: 'Odisha', label: 'Odisha' },
-  { value: 'Punjab', label: 'Punjab' },
-  { value: 'Rajasthan', label: 'Rajasthan' },
-  { value: 'Sikkim', label: 'Sikkim' },
-  { value: 'Tamil Nadu', label: 'Tamil Nadu' },
-  { value: 'Telangana', label: 'Telangana' },
-  { value: 'Tripura', label: 'Tripura' },
-  { value: 'Uttar Pradesh', label: 'Uttar Pradesh' },
-  { value: 'Uttarakhand', label: 'Uttarakhand' },
-  { value: 'West Bengal', label: 'West Bengal' },
-  { value: 'Other', label: 'Other / International' },
-];
-
-const AGE_GROUPS = [
-  { value: '', label: 'Select Age Group' },
-  { value: '18-24', label: '18–24' },
-  { value: '25-34', label: '25–34' },
-  { value: '35-44', label: '35–44' },
-  { value: '45-54', label: '45–54' },
-  { value: '55+', label: '55+' },
-];
+import { COUNTRY_OPTIONS, GENDER_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
 
 export default function CompleteProfileModal() {
-  const { user, needsProfileModal, closeProfileModal, refreshUser } = useAuth();
+  const { user, needsProfileModal, refreshUser } = useAuth();
   const { addToast } = useToast();
 
   const [name, setName] = useState('');
@@ -82,8 +39,8 @@ export default function CompleteProfileModal() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !age || !location) {
-      setError('Please fill in your name, age, and state.');
+    if (!name.trim() || !age || !country || !location || !city.trim()) {
+      setError('Please complete all required profile details (name, age, country, state, and city) before continuing.');
       return;
     }
     const ageNum = Number(age);
@@ -104,9 +61,9 @@ export default function CompleteProfileModal() {
         gender,
         consentGiven: true,
       });
+      localStorage.removeItem('public_says_incomplete_profile');
       await refreshUser();
       addToast('Profile details saved!');
-      closeProfileModal();
     } catch (err) {
       setError(err.message || 'Could not save profile details');
     } finally {
@@ -116,30 +73,28 @@ export default function CompleteProfileModal() {
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 backdrop-blur-[1px] p-4">
-        <div className="bg-white border border-border rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 backdrop-blur-[2px] p-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="bg-white border border-border rounded-2xl max-w-md w-full shadow-xl overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="h-1.5 w-full bg-gradient-to-r from-[#FF5A00] via-[#FD4040] to-[#FF2F75]" />
           <div className="p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[11px] font-semibold">
-                  Almost done
+                  Final Signup Step · Required
                 </span>
                 <h2 className="font-display font-bold text-xl text-ink mt-1.5">
                   Complete your profile
                 </h2>
                 <p className="text-xs text-caption mt-0.5">
-                  Tell us a few quick details so polls reflect your state and age group.
+                  Fill in your required basic details to finish setting up your Public Says account.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={closeProfileModal}
-                className="p-1.5 rounded-sm text-caption hover:text-ink hover:bg-surface"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
             {error && (
@@ -203,16 +158,7 @@ export default function CompleteProfileModal() {
                   <CustomSelect
                     value={country}
                     onChange={setCountry}
-                    options={[
-                      { value: 'India', label: 'India' },
-                      { value: 'United States', label: 'United States' },
-                      { value: 'United Kingdom', label: 'United Kingdom' },
-                      { value: 'Canada', label: 'Canada' },
-                      { value: 'Australia', label: 'Australia' },
-                      { value: 'United Arab Emirates', label: 'UAE' },
-                      { value: 'Singapore', label: 'Singapore' },
-                      { value: 'Other', label: 'Other Country' },
-                    ]}
+                    options={COUNTRY_OPTIONS}
                     placeholder="Select Country"
                   />
                 </div>
@@ -235,6 +181,7 @@ export default function CompleteProfileModal() {
                 <label className="block text-xs font-semibold text-ink mb-1">City</label>
                 <input
                   type="text"
+                  required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Your city"
@@ -249,12 +196,7 @@ export default function CompleteProfileModal() {
                 <CustomSelect
                   value={gender}
                   onChange={setGender}
-                  options={[
-                    { value: '', label: 'Select gender' },
-                    { value: 'Male', label: 'Male' },
-                    { value: 'Female', label: 'Female' },
-                    { value: 'Prefer not to say', label: 'Prefer not to say' },
-                  ]}
+                  options={GENDER_OPTIONS}
                   placeholder="Select gender"
                 />
               </div>

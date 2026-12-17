@@ -46,9 +46,9 @@ export default function ArticlesPage() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    Promise.all([api.categories.list(), api.articles.tags()])
+    Promise.all([api.categories.list({ excludeSystem: 'true' }), api.articles.tags()])
       .then(([cats, tgs]) => {
-        setCategories(cats);
+        setCategories((Array.isArray(cats) ? cats : cats.items || []).filter((c) => !c.isSystem && c.slug !== 'home'));
         setTags(tgs);
       })
       .catch(() => { });

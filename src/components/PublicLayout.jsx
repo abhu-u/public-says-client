@@ -1,35 +1,474 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { User, LogIn, Menu, X, Calendar, ChevronRight } from 'lucide-react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  User,
+  LogIn,
+  Menu,
+  X,
+  Calendar,
+  ChevronRight,
+  ChevronDown,
+  ArrowRight,
+  Sparkles,
+  Mail,
+  ShieldCheck,
+  Award,
+} from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { FooterVectors, PageEndingVectors } from './HeroVectors';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
 
-export default function PublicLayout({ children }) {
-  const { user } = useAuth();
+function isHomeCategory(cat) {
+  return Boolean(cat?.isSystem || cat?.slug === 'home');
+}
+
+const PublicNavContext = createContext(null);
+
+export function PublicNavProvider({ children }) {
   const [categories, setCategories] = useState([]);
   const [featuredEvent, setFeaturedEvent] = useState(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
+  const eventsPromiseRef = useRef(null);
 
   useEffect(() => {
-    api.categories
-      .list({ activeOnly: 'true' })
-      .then((data) => setCategories(Array.isArray(data) ? data : data.items || []))
-      .catch(() => { });
-
+    let active = true;
     Promise.all([
-      api.siteConfig.getHomepage().catch(() => null),
-      api.events.list({ hasPolls: 'true', page: 1, limit: 1 }).catch(() => null),
-    ]).then(([cfg, evRes]) => {
-      if (cfg?.highlightedEvent) {
-        setFeaturedEvent(cfg.highlightedEvent);
+      api.categories
+        .list({ activeOnly: 'true' })
+        .then((data) => (Array.isArray(data) ? data : data.items || []))
+        .catch(() => []),
+      api.siteConfig
+        .getHomepage()
+        .then((cfg) => cfg?.highlightedEvent || null)
+        .catch(() => null),
+    ]).then(([cats, featEv]) => {
+      if (!active) return;
+      setCategories(cats);
+      setFeaturedEvent(featEv);
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Lazy-load upcoming events on demand when user hovers/opens Events or More dropdown
+  const ensureUpcomingEvents = useCallback(() => {
+    if (eventsLoaded || eventsPromiseRef.current) return eventsPromiseRef.current;
+    setEventsLoading(true);
+    const req = api.events
+      .list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 6 })
+      .then((evRes) => {
+        const items = evRes?.items || evRes || [];
+        setUpcomingEvents(Array.isArray(items) ? items : []);
+        setEventsLoaded(true);
+      })
+      .catch(() => {
+        setUpcomingEvents([]);
+        setEventsLoaded(true);
+      })
+      .finally(() => {
+        setEventsLoading(false);
+        eventsPromiseRef.current = null;
+      });
+    eventsPromiseRef.current = req;
+    return req;
+  }, [eventsLoaded]);
+
+  const value = useMemo(
+    () => ({
+      categories,
+      featuredEvent,
+      upcomingEvents,
+      loaded,
+      eventsLoading,
+      eventsLoaded,
+      ensureUpcomingEvents,
+    }),
+    [
+      categories,
+      featuredEvent,
+      upcomingEvents,
+      loaded,
+      eventsLoading,
+      eventsLoaded,
+      ensureUpcomingEvents,
+    ]
+  );
+
+  return <PublicNavContext.Provider value={value}>{children}</PublicNavContext.Provider>;
+}
+
+const DESKTOP_NAV_SKELETON_WIDTHS = ['w-14', 'w-20', 'w-16', 'w-24', 'w-20', 'w-16'];
+const MOBILE_NAV_SKELETON_WIDTHS = ['w-14', 'w-20', 'w-24', 'w-16', 'w-20'];
+
+export default function PublicLayout({ children }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  const sharedNav = useContext(PublicNavContext);
+  const [localCategories, setLocalCategories] = useState([]);
+  const [localFeaturedEvent, setLocalFeaturedEvent] = useState(null);
+  const [localUpcomingEvents, setLocalUpcomingEvents] = useState([]);
+  const [localLoaded, setLocalLoaded] = useState(false);
+  const [localEventsLoading, setLocalEventsLoading] = useState(false);
+  const [localEventsLoaded, setLocalEventsLoaded] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const categories = sharedNav ? sharedNav.categories : localCategories;
+  const featuredEvent = sharedNav ? sharedNav.featuredEvent : localFeaturedEvent;
+  const upcomingEvents = sharedNav ? sharedNav.upcomingEvents : localUpcomingEvents;
+  const navLoaded = sharedNav ? sharedNav.loaded : localLoaded;
+  const eventsLoading = sharedNav ? sharedNav.eventsLoading : localEventsLoading;
+
+  // Responsive nav & hover dropdown state
+  const navContainerRef = useRef(null);
+  const mobilePillBarRef = useRef(null);
+  const measureItemRefs = useRef([]);
+  const measureMoreRef = useRef(null);
+  const eventsHoverTimer = useRef(null);
+  const moreHoverTimer = useRef(null);
+
+  const [splitIndex, setSplitIndex] = useState(null); // null = show all until measured
+  const [eventsDropdownOpen, setEventsDropdownOpen] = useState(false);
+  const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  useEffect(() => {
+    if (sharedNav) return;
+    let active = true;
+    Promise.all([
+      api.categories
+        .list({ activeOnly: 'true' })
+        .then((data) => (Array.isArray(data) ? data : data.items || []))
+        .catch(() => []),
+      api.siteConfig
+        .getHomepage()
+        .then((cfg) => cfg?.highlightedEvent || null)
+        .catch(() => null),
+    ]).then(([cats, featEv]) => {
+      if (!active) return;
+      setLocalCategories(cats);
+      setLocalFeaturedEvent(featEv);
+      setLocalLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sharedNav]);
+
+  const triggerLazyUpcomingEvents = useCallback(() => {
+    if (sharedNav) {
+      sharedNav.ensureUpcomingEvents();
+      return;
+    }
+    if (localEventsLoaded || localEventsLoading) return;
+    setLocalEventsLoading(true);
+    api.events
+      .list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 6 })
+      .then((evRes) => {
+        const items = evRes?.items || evRes || [];
+        setLocalUpcomingEvents(Array.isArray(items) ? items : []);
+        setLocalEventsLoaded(true);
+      })
+      .catch(() => {
+        setLocalUpcomingEvents([]);
+        setLocalEventsLoaded(true);
+      })
+      .finally(() => setLocalEventsLoading(false));
+  }, [sharedNav, localEventsLoaded, localEventsLoading]);
+
+  // Keep active mobile pill scrolled into view on navigation / load
+  useEffect(() => {
+    const strip = mobilePillBarRef.current;
+    if (!strip) return;
+    const raf = requestAnimationFrame(() => {
+      const activePill = strip.querySelector('[aria-current="page"]');
+      if (activePill && typeof activePill.scrollIntoView === 'function') {
+        activePill.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'center',
+          block: 'nearest',
+        });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [location.pathname, categories.length]);
+
+  // Close menus on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setEventsDropdownOpen(false);
+    setMoreDropdownOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onResize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Adapt number of upcoming events shown side-by-side in hover dropdown to screen size
+  const dropdownEventLimit = useMemo(() => {
+    if (viewport.width < 1024) return 2;
+    if (viewport.width < 1280) return 3;
+    return 4;
+  }, [viewport.width]);
+
+  const allNavItems = useMemo(() => {
+    const items = categories.map((cat) => ({
+      id: `cat-${cat._id}`,
+      type: 'category',
+      category: cat,
+      label: cat.name,
+      to: isHomeCategory(cat) ? '/' : `/category/${cat.slug}`,
+      end: isHomeCategory(cat),
+    }));
+    items.push({
+      id: 'events-tab',
+      type: 'events',
+      label: 'Events',
+      to: '/events',
+    });
+    if (featuredEvent) {
+      items.push({
+        id: 'featured-event',
+        type: 'featured-event',
+        event: featuredEvent,
+        label: featuredEvent.customTitle || featuredEvent.name,
+        to: `/event/${featuredEvent.slug}`,
+      });
+    }
+    return items;
+  }, [categories, featuredEvent]);
+
+  // Dynamically measure how many items fit in the navbar for the current viewport width
+  useLayoutEffect(() => {
+    const navEl = navContainerRef.current;
+    if (!navEl) return;
+
+    const calculateOverflow = () => {
+      const containerWidth = navEl.clientWidth;
+      if (!containerWidth || allNavItems.length === 0) {
+        setSplitIndex(allNavItems.length);
         return;
       }
-      const items = evRes?.items || evRes || [];
-      if (Array.isArray(items) && items.length > 0) setFeaturedEvent(items[0]);
-    });
-  }, []);
+
+      const gap = 4; // gap-1
+      const itemWidths = allNavItems.map((_, idx) => {
+        const el = measureItemRefs.current[idx];
+        return el ? el.getBoundingClientRect().width : 0;
+      });
+      const moreWidth = measureMoreRef.current
+        ? measureMoreRef.current.getBoundingClientRect().width
+        : 84;
+
+      const totalWidth = itemWidths.reduce(
+        (sum, w, idx) => sum + w + (idx > 0 ? gap : 0),
+        0
+      );
+
+      if (totalWidth <= containerWidth - 2) {
+        setSplitIndex(allNavItems.length);
+        return;
+      }
+
+      const availableForVisible = containerWidth - moreWidth - gap - 4;
+      let used = 0;
+      let fitCount = 0;
+      for (let i = 0; i < itemWidths.length; i++) {
+        const nextWidth = itemWidths[i] + (i > 0 ? gap : 0);
+        if (used + nextWidth <= availableForVisible) {
+          used += nextWidth;
+          fitCount++;
+        } else {
+          break;
+        }
+      }
+      setSplitIndex(fitCount);
+    };
+
+    calculateOverflow();
+
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(calculateOverflow);
+      ro.observe(navEl);
+    }
+    window.addEventListener('resize', calculateOverflow);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', calculateOverflow);
+    };
+  }, [allNavItems]);
+
+  const effectiveSplit = splitIndex === null ? allNavItems.length : splitIndex;
+  const visibleNavItems = allNavItems.slice(0, effectiveSplit);
+  const overflowNavItems = allNavItems.slice(effectiveSplit);
+
+  const openEventsHover = () => {
+    clearTimeout(eventsHoverTimer.current);
+    clearTimeout(moreHoverTimer.current);
+    setMoreDropdownOpen(false);
+    setEventsDropdownOpen(true);
+    triggerLazyUpcomingEvents();
+  };
+  const closeEventsHover = () => {
+    clearTimeout(eventsHoverTimer.current);
+    eventsHoverTimer.current = setTimeout(() => setEventsDropdownOpen(false), 140);
+  };
+
+  const openMoreHover = () => {
+    clearTimeout(moreHoverTimer.current);
+    clearTimeout(eventsHoverTimer.current);
+    setEventsDropdownOpen(false);
+    setMoreDropdownOpen(true);
+    if (overflowEventsTab) {
+      triggerLazyUpcomingEvents();
+    }
+  };
+  const closeMoreHover = () => {
+    clearTimeout(moreHoverTimer.current);
+    moreHoverTimer.current = setTimeout(() => setMoreDropdownOpen(false), 140);
+  };
+
+  const visibleUpcomingEvents = upcomingEvents.slice(0, dropdownEventLimit);
+  const overflowCategories = overflowNavItems.filter((item) => item.type === 'category');
+  const overflowEventsTab = overflowNavItems.find((item) => item.type === 'events');
+  const overflowFeaturedEvent = overflowNavItems.find((item) => item.type === 'featured-event');
+
+  const renderEventsDropdownBody = (compact = false) => (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3 pb-2 border-b border-border">
+        <div className="flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-brand ring-[3px] ring-brand/15 shrink-0" />
+          <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink">
+            Upcoming Events
+          </span>
+        </div>
+        <Link
+          to="/events"
+          onClick={() => {
+            setEventsDropdownOpen(false);
+            setMoreDropdownOpen(false);
+          }}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-dark transition-colors shrink-0"
+        >
+          <span>See more events</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      {eventsLoading && visibleUpcomingEvents.length === 0 ? (
+        <div
+          className={`grid gap-2.5 animate-pulse ${
+            compact
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : dropdownEventLimit <= 2
+              ? 'grid-cols-2'
+              : dropdownEventLimit === 3
+              ? 'grid-cols-2 lg:grid-cols-3'
+              : 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+          }`}
+        >
+          {Array.from({ length: compact ? 2 : dropdownEventLimit }).map((_, idx) => (
+            <div
+              key={idx}
+              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-surface/70 border border-border/80"
+            >
+              <div className="w-10 h-11 rounded-[4px] bg-[#E4E8F2]/80 shrink-0" />
+              <div className="min-w-0 flex-1 space-y-1.5 py-0.5">
+                <div className="h-2.5 w-14 rounded bg-[#E4E8F2]/70" />
+                <div className="h-3.5 w-full rounded bg-[#E4E8F2]/85" />
+                <div className="h-3 w-3/4 rounded bg-[#E4E8F2]/70" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : visibleUpcomingEvents.length === 0 ? (
+        <div className="px-3 py-4 text-center space-y-1">
+          <p className="text-xs font-medium text-muted">No upcoming events scheduled yet.</p>
+          <p className="text-[11px] text-caption">
+            Explore past &amp; ongoing events on the Events page.
+          </p>
+        </div>
+      ) : (
+        <div
+          className={`grid gap-2.5 ${
+            compact
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : visibleUpcomingEvents.length === 1
+              ? 'grid-cols-1'
+              : visibleUpcomingEvents.length === 2
+              ? 'grid-cols-2'
+              : visibleUpcomingEvents.length === 3
+              ? 'grid-cols-2 lg:grid-cols-3'
+              : 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+          }`}
+        >
+          {visibleUpcomingEvents.map((ev) => {
+            const isOngoing = new Date(ev.eventDate) <= new Date();
+            const pollCount = ev.polls?.length || 0;
+            return (
+              <Link
+                key={ev._id}
+                to={`/event/${ev.slug}`}
+                onClick={() => {
+                  setEventsDropdownOpen(false);
+                  setMoreDropdownOpen(false);
+                }}
+                className="flex items-start gap-2.5 p-2.5 rounded-xl bg-surface/70 border border-border/80 hover:bg-brand-wash/45 hover:border-brand/45 transition-colors group min-w-0"
+              >
+                <div className="shrink-0 w-10 text-center rounded-[4px] overflow-hidden bg-white border border-brand-border/80">
+                  <p className="bg-[#001A4D] text-[8px] font-bold uppercase tracking-wider text-white py-0.5 leading-none">
+                    {new Date(ev.eventDate).toLocaleDateString(undefined, { month: 'short' })}
+                  </p>
+                  <p className="text-sm font-display font-bold text-ink leading-none py-1">
+                    {new Date(ev.eventDate).getDate()}
+                  </p>
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {isOngoing && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[9px] font-bold">
+                        <span className="w-1 h-1 rounded-full bg-brand" />
+                        Live
+                      </span>
+                    )}
+                    {pollCount > 0 && (
+                      <span className="text-[10px] font-semibold text-brand-dark">
+                        {pollCount} poll{pollCount === 1 ? '' : 's'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-display text-[13px] font-semibold text-ink group-hover:text-brand transition-colors line-clamp-2 leading-snug">
+                    {ev.customTitle || ev.name}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div
@@ -55,37 +494,229 @@ export default function PublicLayout({ children }) {
           WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%)',
         }}
       />
+
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-border/80 shadow-[0_1px_0_rgba(0,26,77,0.04)]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-5 lg:px-6">
-          <div className="h-14 sm:h-16 flex items-center justify-between gap-3 lg:gap-4">
+      <header className="sticky top-0 z-30 bg-white border-b border-border shadow-[0_1px_0_rgba(0,26,77,0.04)]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-5 lg:px-6 relative">
+          {/* Hidden measurement strip for exact responsive overflow calculation */}
+          <div
+            aria-hidden="true"
+            className="hidden md:flex items-center gap-1 whitespace-nowrap pointer-events-none opacity-0 fixed -top-[9999px] left-0 -z-50"
+          >
+            {allNavItems.map((item, idx) => (
+              <span
+                key={item.id}
+                ref={(el) => {
+                  measureItemRefs.current[idx] = el;
+                }}
+                className={
+                  item.type === 'featured-event'
+                    ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[13px] font-bold whitespace-nowrap ml-1'
+                    : item.type === 'events'
+                    ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap'
+                    : 'px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap'
+                }
+              >
+                {item.type === 'events' && <Calendar className="w-3.5 h-3.5" />}
+                {item.label}
+                {item.type === 'events' && <ChevronDown className="w-3.5 h-3.5" />}
+              </span>
+            ))}
+            <span
+              ref={measureMoreRef}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap"
+            >
+              More
+              <ChevronDown className="w-3.5 h-3.5" />
+            </span>
+          </div>
+
+          <div className="h-16 sm:h-[76px] lg:h-20 flex items-center justify-between gap-3 lg:gap-4">
             <Link to="/" onClick={() => setMobileMenuOpen(false)} className="shrink-0">
-              <BrandLogo />
+              <BrandLogo withTagline size="navbar" />
             </Link>
 
-            {/* Desktop Nav (lg+) */}
-            <nav className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {categories.map((cat) => (
-                <NavLink
-                  key={cat._id}
-                  to={`/category/${cat.slug}`}
-                  className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${isActive
-                      ? 'bg-[#001A4D] text-white shadow-sm'
-                      : 'text-ink hover:text-brand hover:bg-brand-wash/70'
-                    }`
-                  }
+            {/* Tablet & Desktop Responsive Nav (md+) with lazy skeleton loading & dynamic More/Events hover */}
+            <nav
+              ref={navContainerRef}
+              className="hidden md:flex items-center gap-1 flex-1 min-w-0 justify-center"
+            >
+              {!navLoaded ? (
+                <div className="flex items-center gap-1.5 animate-pulse" aria-label="Loading navigation">
+                  {DESKTOP_NAV_SKELETON_WIDTHS.map((wClass, idx) => (
+                    <span
+                      key={idx}
+                      className={`h-8 ${wClass} rounded-full bg-[#E4E8F2]/80 shrink-0`}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <>
+                  {visibleNavItems.map((item) => {
+                if (item.type === 'category') {
+                  return (
+                    <NavLink
+                      key={item.id}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        `px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors shrink-0 ${
+                          isActive
+                            ? 'bg-[#001A4D] text-white shadow-sm'
+                            : 'text-ink hover:text-brand hover:bg-brand-wash/70'
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  );
+                }
+
+                if (item.type === 'events') {
+                  const isEventsActive =
+                    location.pathname === '/events' || location.pathname.startsWith('/event/');
+                  return (
+                    <div
+                      key={item.id}
+                      className="shrink-0"
+                      onMouseEnter={openEventsHover}
+                      onMouseLeave={closeEventsHover}
+                    >
+                      <NavLink
+                        to="/events"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                          isEventsActive || eventsDropdownOpen
+                            ? 'bg-[#001A4D] text-white shadow-sm'
+                            : 'text-ink hover:text-brand hover:bg-brand-wash/70'
+                        }`}
+                      >
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>Events</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                            eventsDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </NavLink>
+                    </div>
+                  );
+                }
+
+                if (item.type === 'featured-event') {
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.to}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FFF0F5] to-[#FFF5F5] border border-[#FF2F75]/30 text-ink text-[13px] font-bold whitespace-nowrap hover:border-brand/60 transition-colors ml-1 shrink-0"
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                }
+
+                return null;
+              })}
+
+              {/* Dynamic More Button when nav items overflow */}
+              {overflowNavItems.length > 0 && (
+                <div
+                  className="relative shrink-0"
+                  onMouseEnter={openMoreHover}
+                  onMouseLeave={closeMoreHover}
                 >
-                  {cat.name}
-                </NavLink>
-              ))}
-              {featuredEvent && (
-                <Link
-                  to={`/event/${featuredEvent.slug}`}
-                  className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FFF0F5] to-[#FFF5F5] border border-[#FF2F75]/30 text-ink text-[13px] font-bold whitespace-nowrap hover:border-brand/60 transition-colors ml-1"
-                >
-                  {featuredEvent.customTitle || featuredEvent.name}
-                </Link>
+                  <button
+                    type="button"
+                    onClick={() => setMoreDropdownOpen((v) => !v)}
+                    aria-expanded={moreDropdownOpen}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                      moreDropdownOpen
+                        ? 'bg-[#001A4D] text-white shadow-sm'
+                        : 'text-ink hover:text-brand hover:bg-brand-wash/70'
+                    }`}
+                  >
+                    <span>More</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                        moreDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {moreDropdownOpen && (
+                    <div
+                      onMouseEnter={openMoreHover}
+                      onMouseLeave={closeMoreHover}
+                      className={`absolute right-0 top-full pt-1.5 z-50 ${
+                        overflowEventsTab
+                          ? 'w-[min(560px,calc(100vw-2rem))]'
+                          : 'w-72'
+                      }`}
+                    >
+                      <div className="bg-white border border-border rounded-2xl p-3.5 shadow-[0_16px_40px_-12px_rgba(0,26,77,0.18)] space-y-3">
+                        {overflowCategories.length > 0 && (
+                          <div className="space-y-1">
+                            <p className="px-2 pb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-caption">
+                              More Sections
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                              {overflowCategories.map((item) => (
+                                <NavLink
+                                  key={item.id}
+                                  to={item.to}
+                                  end={item.end}
+                                  onClick={() => setMoreDropdownOpen(false)}
+                                  className={({ isActive }) =>
+                                    `flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors ${
+                                      isActive
+                                        ? 'bg-[#001A4D] text-white'
+                                        : 'text-ink hover:bg-brand-wash/60 hover:text-brand'
+                                    }`
+                                  }
+                                >
+                                  <span className="truncate">{item.label}</span>
+                                  <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                                </NavLink>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {overflowFeaturedEvent && (
+                          <div className={overflowCategories.length > 0 ? 'pt-2.5 border-t border-border' : ''}>
+                            <p className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-brand">
+                              Highlighted Event
+                            </p>
+                            <Link
+                              to={overflowFeaturedEvent.to}
+                              onClick={() => setMoreDropdownOpen(false)}
+                              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF0F5] to-[#FFF5F5] border border-[#FF2F75]/30 text-[13px] font-bold text-ink hover:border-brand/60 transition-colors"
+                            >
+                              <span className="inline-flex items-center gap-1.5 min-w-0">
+                                <Sparkles className="w-3.5 h-3.5 text-brand shrink-0" />
+                                <span className="truncate">{overflowFeaturedEvent.label}</span>
+                              </span>
+                              <ChevronRight className="w-4 h-4 text-brand shrink-0" />
+                            </Link>
+                          </div>
+                        )}
+
+                        {overflowEventsTab && (
+                          <div
+                            className={
+                              overflowCategories.length > 0 || overflowFeaturedEvent
+                                ? 'pt-2.5 border-t border-border'
+                                : ''
+                            }
+                          >
+                            {renderEventsDropdownBody(true)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+                </>
               )}
             </nav>
 
@@ -110,11 +741,11 @@ export default function PublicLayout({ children }) {
                 </Link>
               )}
 
-              {/* Mobile & Tablet Menu Toggle */}
+              {/* Mobile Menu Toggle (< md) */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface border border-border text-ink hover:border-[#001A4D] hover:bg-[#EDF2FA] transition-colors"
+                className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface border border-border text-ink hover:border-[#001A4D] hover:bg-[#EDF2FA] transition-colors"
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={mobileMenuOpen}
               >
@@ -123,43 +754,77 @@ export default function PublicLayout({ children }) {
             </div>
           </div>
 
-          {/* Mobile & Tablet scrollable quick category + event pill bar */}
-          <div className="lg:hidden border-t border-border/60 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <NavLink
-              to="/"
-              end
-              onClick={() => setMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `snap-start px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${isActive
-                  ? 'bg-[#001A4D] border-[#001A4D] text-white shadow-sm'
-                  : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
-                }`
-              }
+          {/* Wide Side-by-Side Events Hover Panel */}
+          {eventsDropdownOpen && (() => {
+            const panelCount =
+              eventsLoading && visibleUpcomingEvents.length === 0
+                ? dropdownEventLimit
+                : visibleUpcomingEvents.length;
+            return (
+            <div
+              onMouseEnter={openEventsHover}
+              onMouseLeave={closeEventsHover}
+              className={`hidden md:block absolute left-1/2 -translate-x-1/2 top-full pt-1.5 z-50 ${
+                panelCount <= 1
+                  ? 'w-[min(420px,calc(100vw-2rem))]'
+                  : panelCount === 2
+                  ? 'w-[min(600px,calc(100vw-2rem))]'
+                  : panelCount === 3
+                  ? 'w-[min(800px,calc(100vw-2rem))]'
+                  : 'w-[min(980px,calc(100vw-2rem))]'
+              }`}
             >
-              Home
-            </NavLink>
-            {categories.map((cat) => (
-              <NavLink
-                key={cat._id}
-                to={`/category/${cat.slug}`}
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `snap-start px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${isActive
-                    ? 'bg-[#001A4D] border-[#001A4D] text-white shadow-sm'
-                    : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
-                  }`
-                }
-              >
-                {cat.name}
-              </NavLink>
-            ))}
+              <div className="bg-white border border-border rounded-2xl p-4 shadow-[0_18px_44px_-12px_rgba(0,26,77,0.18)]">
+                {renderEventsDropdownBody(false)}
+              </div>
+            </div>
+            );
+          })()}
+
+          {/* Mobile scrollable quick category + event pill bar (< md) */}
+          <div
+            ref={mobilePillBarRef}
+            className="md:hidden border-t border-border/60 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {!navLoaded ? (
+              <div className="flex items-center gap-1.5 sm:gap-2 animate-pulse" aria-label="Loading categories">
+                {MOBILE_NAV_SKELETON_WIDTHS.map((wClass, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-[30px] ${wClass} rounded-full bg-[#E4E8F2]/80 shrink-0`}
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                {categories.map((cat) => {
+              const isHome = isHomeCategory(cat);
+              return (
+                <NavLink
+                  key={cat._id}
+                  to={isHome ? '/' : `/category/${cat.slug}`}
+                  end={isHome}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `snap-start px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${
+                      isActive
+                        ? 'bg-[#001A4D] border-[#001A4D] text-white shadow-sm'
+                        : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
+                    }`
+                  }
+                >
+                  {cat.name}
+                </NavLink>
+              );
+            })}
             <NavLink
               to="/events"
               onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `snap-start inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${isActive
-                  ? 'bg-[#001A4D] border-[#001A4D] text-white shadow-sm'
-                  : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
+                `snap-start inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${
+                  isActive
+                    ? 'bg-[#001A4D] border-[#001A4D] text-white shadow-sm'
+                    : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
                 }`
               }
             >
@@ -175,85 +840,107 @@ export default function PublicLayout({ children }) {
                 {featuredEvent.customTitle || featuredEvent.name}
               </Link>
             )}
+              </>
+            )}
           </div>
         </div>
 
-        {/* Expandable Mobile & Tablet Navigation Drawer */}
+        {/* Concise Mobile Utility Drawer (< md): Account, Events Spotlight & Info (avoids duplicating nav pills) */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-border/80 bg-white/[0.98] backdrop-blur-md shadow-lg">
+          <div className="md:hidden border-t border-border bg-white shadow-lg">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-5 py-4 space-y-4">
-              {categories.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-caption">
-                    Browse Categories
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {categories.map((cat) => (
-                      <NavLink
-                        key={cat._id}
-                        to={`/category/${cat.slug}`}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={({ isActive }) =>
-                          `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-[13px] font-semibold transition-colors ${isActive
-                            ? 'bg-[#001A4D] border-[#001A4D] text-white'
-                            : 'bg-surface/80 border-border/80 text-ink hover:border-brand/50 hover:text-brand'
-                          }`
-                        }
-                      >
-                        <span className="truncate">{cat.name}</span>
-                        <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                      </NavLink>
-                    ))}
+              {user ? (
+                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-border/80">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-ink truncate">
+                      {user.username || user.name}
+                    </p>
+                    <p className="text-[11px] text-caption truncate">
+                      {user.email || user.phone || 'Signed in voter'}
+                    </p>
                   </div>
+                  <Link
+                    to="/profile"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold shrink-0"
+                  >
+                    <Award className="w-3.5 h-3.5" />
+                    My Profile
+                  </Link>
                 </div>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Sign In / Join Public Says
+                </Link>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-border/70">
-                <Link
-                  to="/events"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-surface border border-border/80 text-[13px] font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-brand" />
-                    All Upcoming &amp; Ongoing Events
-                  </span>
-                  <ChevronRight className="w-4 h-4 opacity-60 shrink-0" />
-                </Link>
-
-                {featuredEvent && (
+              <div className="space-y-2">
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-caption">
+                  Highlights &amp; Utilities
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Link
-                    to={`/event/${featuredEvent.slug}`}
+                    to="/events"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF0F5] to-[#FFF5F5] border border-[#FF2F75]/30 text-[13px] font-bold text-ink hover:border-brand/60 transition-colors"
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-surface border border-border/80 text-[13px] font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors"
                   >
-                    <span className="truncate">
-                      Featured: {featuredEvent.customTitle || featuredEvent.name}
+                    <span className="inline-flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-brand" />
+                      Upcoming &amp; Live Events
                     </span>
-                    <ChevronRight className="w-4 h-4 text-brand shrink-0" />
+                    <ChevronRight className="w-4 h-4 opacity-60 shrink-0" />
                   </Link>
-                )}
+
+                  {featuredEvent && (
+                    <Link
+                      to={`/event/${featuredEvent.slug}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF0F5] to-[#FFF5F5] border border-[#FF2F75]/30 text-[13px] font-bold text-ink hover:border-brand/60 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Sparkles className="w-3.5 h-3.5 text-brand shrink-0" />
+                        <span className="truncate">{featuredEvent.customTitle || featuredEvent.name}</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-brand shrink-0" />
+                    </Link>
+                  )}
+                </div>
               </div>
 
-              {!user && (
-                <div className="sm:hidden pt-1 border-t border-border/70">
+              <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+                <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    to="/login"
+                    to="/contact"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 text-ink hover:text-brand transition-colors font-semibold"
                   >
-                    <LogIn className="w-3.5 h-3.5" />
-                    Sign In
+                    <Mail className="w-3.5 h-3.5 text-brand" />
+                    Contact Us
                   </Link>
+                  <a
+                    href="mailto:hello@publicsays.com"
+                    className="inline-flex items-center gap-1 hover:text-brand transition-colors font-medium text-caption"
+                  >
+                    hello@publicsays.com
+                  </a>
                 </div>
-              )}
+                <span className="inline-flex items-center gap-1 text-[11px] text-caption">
+                  <ShieldCheck className="w-3.5 h-3.5 text-brand" />
+                  Transparent Civic Polls
+                </span>
+              </div>
             </div>
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-5 lg:px-6 py-7">
+      <main className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-5 lg:px-6 pt-3 pb-7 sm:pt-3.5 sm:pb-8">
         {children}
       </main>
 
@@ -266,8 +953,8 @@ export default function PublicLayout({ children }) {
         <div className="relative z-10 h-1 w-full bg-gradient-to-r from-[#FF2F75] via-[#FD4040] to-[#FF5A00]" />
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-5 lg:px-6 py-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-white/10">
-            <div className="md:col-span-5 space-y-3">
-              <BrandLogo withTagline darkBg compact />
+            <div className="md:col-span-6 space-y-3">
+              <BrandLogo withTagline darkBg size="footer" />
               <p className="text-xs text-white/75 leading-relaxed max-w-sm">
                 Independent stories paired with live community polls, transparent sentiment tracking, and civic conversations.
               </p>
@@ -283,34 +970,6 @@ export default function PublicLayout({ children }) {
             </div>
 
             <div className="md:col-span-3 space-y-2.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Explore
-              </h3>
-              <ul className="space-y-2 text-xs font-medium text-white/75">
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    Home
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/events" className="hover:text-white transition-colors">
-                    Upcoming &amp; Ongoing Events
-                  </Link>
-                </li>
-                {categories.slice(0, 5).map((cat) => (
-                  <li key={cat._id}>
-                    <Link
-                      to={`/category/${cat.slug}`}
-                      className="hover:text-white transition-colors"
-                    >
-                      {cat.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="md:col-span-2 space-y-2.5">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-white/50">
                 Company
               </h3>
@@ -331,17 +990,14 @@ export default function PublicLayout({ children }) {
                   </Link>
                 </li>
                 <li>
-                  <a
-                    href="mailto:hello@publicsays.com"
-                    className="hover:text-white transition-colors"
-                  >
-                    Contact
-                  </a>
+                  <Link to="/contact" className="hover:text-white transition-colors">
+                    Contact Us
+                  </Link>
                 </li>
               </ul>
             </div>
 
-            <div className="md:col-span-2 space-y-2.5">
+            <div className="md:col-span-3 space-y-2.5">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-white/50">
                 Legal
               </h3>
@@ -374,4 +1030,3 @@ export default function PublicLayout({ children }) {
     </div>
   );
 }
-

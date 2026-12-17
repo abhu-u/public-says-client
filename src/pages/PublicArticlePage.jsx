@@ -30,8 +30,13 @@ import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
-import { getCardDisplayTitle } from '../utils/articleDisplay';
+import { getCardDisplayTitle, getImageFitClass } from '../utils/articleDisplay';
 import { getPollOptionColor } from '../utils/pollColors';
+import {
+  formatCloseDateTime,
+  isPollInsightsEnabled,
+  isPredictionPoll,
+} from '../utils/pollPresentation';
 
 function getYouTubeInfo(url) {
   if (!url) return { embedUrl: '', thumbUrl: '' };
@@ -329,48 +334,88 @@ export default function PublicArticlePage() {
   }
   const activeHeroIdx = heroMedia.length > 0 ? galleryIdx % heroMedia.length : 0;
   const activeHeroMedia = heroMedia[activeHeroIdx] || null;
+  const insightsAllowed = Boolean(poll && isPollInsightsEnabled(poll));
+  const predictionPoll = Boolean(poll && isPredictionPoll(poll));
+
+  const sectionAnchorTabs = (
+    <div className="flex flex-wrap items-center gap-5 sm:gap-6 border-b border-border pt-1 text-sm font-medium">
+      <a
+        href="#article-body"
+        className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-brand text-brand font-semibold"
+      >
+        <FileText className="w-4 h-4" />
+        Article
+      </a>
+      <a
+        href="#article-comments"
+        className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
+      >
+        <MessageSquare className="w-4 h-4" />
+        Comments ({comments.length})
+      </a>
+      {canShowResults && insightsAllowed && (
+        <a
+          href="#poll-insights"
+          className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
+        >
+          <TrendingUp className="w-4 h-4" />
+          Insights
+        </a>
+      )}
+      {article.suggestedArticles?.length > 0 && (
+        <a
+          href="#article-related"
+          className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
+        >
+          <Link2 className="w-4 h-4" />
+          Related Articles
+        </a>
+      )}
+    </div>
+  );
 
   return (
     <PublicLayout>
-      <article className="max-w-7xl mx-auto space-y-8">
-        {/* Two-Column Hero: LHS (Header + Excerpt + Hero Image + Tabs) | RHS (Reader Poll) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <article className="max-w-7xl mx-auto space-y-6">
+        {/* Full-Width Article Header so Poll & Media align on the same line below */}
+        <header className="space-y-3 pb-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {article.categoryId && (
+              <Link
+                to={`/category/${article.categoryId.slug}`}
+                className="px-3 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold"
+              >
+                {article.categoryId.name}
+              </Link>
+            )}
+            <span className="text-xs text-caption">
+              &middot;{' '}
+              {new Date(article.createdAt).toLocaleDateString(undefined, {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </span>
+          </div>
+
+          <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-[42px] text-ink tracking-tight leading-[1.12] w-full">
+            {getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
+          </h1>
+
+          {article.excerpt && (
+            <p className="text-base sm:text-lg text-muted leading-relaxed w-full">
+              {article.excerpt}
+            </p>
+          )}
+        </header>
+
+        {/* Synced Row: LHS (Hero Media / Lead Body + Tabs) aligned on the same top line as RHS (Poll Card) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* LHS */}
-          <div className={`${poll ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-5`}>
-            <header className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {article.categoryId && (
-                  <Link
-                    to={`/category/${article.categoryId.slug}`}
-                    className="px-3 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold"
-                  >
-                    {article.categoryId.name}
-                  </Link>
-                )}
-                <span className="text-xs text-caption">
-                  &middot;{' '}
-                  {new Date(article.createdAt).toLocaleDateString(undefined, {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                </span>
-              </div>
-
-              <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight leading-tight">
-                {getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
-              </h1>
-
-              {article.excerpt && (
-                <p className="text-base text-muted leading-relaxed">
-                  {article.excerpt}
-                </p>
-              )}
-            </header>
-
-            {activeHeroMedia && (
+          <div className={`${poll ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-4`}>
+            {activeHeroMedia ? (
               <div className="space-y-2.5">
-                <div className="relative rounded-2xl overflow-hidden border border-border bg-surface shadow-sm aspect-[16/9] max-h-[380px] w-full">
+                <div className="relative rounded-2xl overflow-hidden border border-border bg-surface shadow-sm aspect-[16/9] max-h-[420px] w-full">
                   {activeHeroMedia.type === 'video' ? (
                     <iframe
                       src={activeHeroMedia.src}
@@ -384,13 +429,15 @@ export default function PublicArticlePage() {
                       src={activeHeroMedia.src}
                       alt={activeHeroMedia.alt}
                       decoding="async"
+                      style={
+                        activeHeroMedia.src === article.featuredImage &&
+                        article.featuredImageFit === 'cover'
+                          ? { objectPosition: article.featuredImagePosition || '50% 50%' }
+                          : undefined
+                      }
                       className={`w-full h-full ${
                         activeHeroMedia.src === article.featuredImage
-                          ? article.featuredImageFit === 'fill'
-                            ? 'object-fill'
-                            : article.featuredImageFit === 'cover'
-                            ? 'object-cover'
-                            : 'object-contain'
+                          ? getImageFitClass(article.featuredImageFit || 'contain')
                           : 'object-cover'
                       }`}
                     />
@@ -457,66 +504,51 @@ export default function PublicArticlePage() {
                     ))}
                   </div>
                 )}
+
+                {sectionAnchorTabs}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {sectionAnchorTabs}
+                {article.content && (
+                  <section
+                    id="article-body"
+                    className="relative bg-white/[0.92] backdrop-blur-md border border-border/90 rounded-2xl p-6 shadow-[0_16px_40px_-22px_rgba(0,26,77,0.12),0_6px_18px_-12px_rgba(255,47,117,0.10)] space-y-4"
+                  >
+                    <div
+                      className="prose-article text-ink leading-relaxed text-base"
+                      dangerouslySetInnerHTML={{ __html: article.content }}
+                    />
+                  </section>
+                )}
               </div>
             )}
-
-            {/* Section Anchor Tabs */}
-            <div className="flex items-center gap-6 border-b border-border pt-1 text-sm font-medium">
-              <a
-                href="#article-body"
-                className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-brand text-brand font-semibold"
-              >
-                <FileText className="w-4 h-4" />
-                Article
-              </a>
-              <a
-                href="#article-comments"
-                className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
-              >
-                <MessageSquare className="w-4 h-4" />
-                Comments ({comments.length})
-              </a>
-              {canShowResults && !poll?.chartsHidden && poll?.votingSettings?.showInsightsToViewers && (
-                <a
-                  href="#poll-insights"
-                  className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
-                >
-                  <TrendingUp className="w-4 h-4" />
-                  Insights
-                </a>
-              )}
-              {article.suggestedArticles?.length > 0 && (
-                <a
-                  href="#article-related"
-                  className="inline-flex items-center gap-1.5 pb-2.5 border-b-2 border-transparent text-muted hover:text-ink transition-colors"
-                >
-                  <Link2 className="w-4 h-4" />
-                  Related Articles
-                </a>
-              )}
-            </div>
           </div>
 
-          {/* RHS: Reader Poll */}
+          {/* RHS: Reader / Prediction Poll */}
           {poll && (
-            <div className="lg:col-span-5 relative">
+            <div className="lg:col-span-5 relative lg:sticky lg:top-24">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-br from-[#FF2F75]/12 via-[#FD4040]/8 to-[#FF5A00]/12 blur-lg opacity-85"
               />
-              <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,47,117,0.08)] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand text-white text-xs font-semibold">
+              <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,47,117,0.08)] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-semibold ${
+                    predictionPoll ? 'bg-[#001A4D]' : 'bg-brand'
+                  }`}
+                >
                   <BarChart3 className="w-3.5 h-3.5" />
-                  Reader Poll
+                  {predictionPoll ? 'Prediction Poll' : 'Reader Poll'}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   {poll.votingSettings?.closesAt && (
                     <span className="inline-flex items-center gap-1 text-xs text-caption">
                       <Clock className="w-3.5 h-3.5" />
                       {isPollClosed ? 'Closed' : 'Closes'}{' '}
-                      {new Date(poll.votingSettings.closesAt).toLocaleDateString()}
+                      {formatCloseDateTime(poll.votingSettings.closesAt)}
                     </span>
                   )}
                   <button
@@ -623,7 +655,6 @@ export default function PublicArticlePage() {
                                 <thead className="bg-surface border-b border-border text-caption uppercase">
                                   <tr>
                                     <th className="py-2.5 px-4">Option</th>
-                                    <th className="py-2.5 px-4 text-right">Votes</th>
                                     <th className="py-2.5 px-4 text-right">Share</th>
                                   </tr>
                                 </thead>
@@ -646,7 +677,6 @@ export default function PublicArticlePage() {
                                             {opt.text}
                                           </span>
                                         </td>
-                                        <td className="py-2.5 px-4 text-right text-muted">{votes}</td>
                                         <td className="py-2.5 px-4 text-right font-semibold text-ink">
                                           {pct}%
                                         </td>
@@ -699,7 +729,7 @@ export default function PublicArticlePage() {
                                         )}
                                       </span>
                                       <span className="text-xs font-semibold text-ink">
-                                        {pct}% ({votes})
+                                        {pct}%
                                       </span>
                                     </div>
                                     <div className="w-full h-2 rounded-full bg-surface overflow-hidden">
@@ -716,10 +746,6 @@ export default function PublicArticlePage() {
                               })}
                             </div>
                           )}
-
-                          <p className="text-xs text-caption pt-1">
-                            Total votes: <strong className="text-ink">{poll.totalVotes ?? 0}</strong>
-                          </p>
                         </>
                       )
                     ) : (
@@ -755,8 +781,8 @@ export default function PublicArticlePage() {
                   </div>
                 )}
 
-              {poll?.votingSettings?.showInsightsToViewers && (
-                canShowResults && !poll?.chartsHidden ? (
+              {insightsAllowed && (
+                canShowResults ? (
                   <a
                     href="#poll-insights"
                     className="flex items-center justify-between gap-3 p-3 rounded-xl bg-brand-wash/70 border border-brand-border hover:border-brand transition-colors group"
@@ -810,8 +836,8 @@ export default function PublicArticlePage() {
             <div className="absolute -bottom-10 left-1/4 w-72 sm:w-[400px] h-64 sm:h-[300px] rounded-full bg-gradient-to-r from-[#FF2F75]/[0.08] via-[#001A4D]/[0.045] to-[#FD4040]/[0.08] blur-3xl" />
           </div>
 
-          {/* Article Body (below Hero Image & Poll) */}
-          {article.content && (
+          {/* Article Body (when media carousel is present above) */}
+          {activeHeroMedia && article.content && (
             <div className="relative z-10">
               <div
                 aria-hidden="true"
@@ -937,8 +963,8 @@ export default function PublicArticlePage() {
           </div>
         </div>
 
-        {/* Poll Analytics & Insights (only shown when enabled for viewers & after voting/close) */}
-        {canShowResults && !poll?.chartsHidden && poll?.votingSettings?.showInsightsToViewers && (
+        {/* Poll Analytics & Insights (only shown when insights enabled & after voting/close) */}
+        {canShowResults && insightsAllowed && (
           <PollAnalyticsSection pollId={poll._id} refreshKey={poll.totalVotes ?? 0} />
         )}
 
@@ -972,6 +998,7 @@ export default function PublicArticlePage() {
                       <img
                         src={sug.featuredImage}
                         alt={sug.title}
+                        style={{ objectPosition: sug.featuredImagePosition || '50% 50%' }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
