@@ -36,14 +36,14 @@ export default function BrandLogo({
     }
     if (resolvedVariant === 'stacked') {
       return size === 'contact'
-        ? 'h-20 sm:h-24 lg:h-28 w-auto object-contain'
-        : 'h-16 sm:h-20 w-auto object-contain';
+        ? 'h-16 sm:h-24 lg:h-28 max-w-full w-auto object-contain'
+        : 'h-14 sm:h-20 max-w-full w-auto object-contain';
     }
     if (size === 'footer') {
-      return 'h-20 sm:h-24 min-w-[240px] w-auto object-contain object-left';
+      return 'h-20 sm:h-24 max-w-full sm:min-w-[240px] w-auto object-contain object-left';
     }
     if (size === 'contact') {
-      return 'h-14 sm:h-16 lg:h-[76px] min-w-[210px] w-auto object-contain object-left';
+      return 'h-14 sm:h-16 lg:h-[76px] max-w-full sm:min-w-[210px] w-auto object-contain object-left';
     }
     if (size === 'navbar') {
       return 'h-11 sm:h-[50px] lg:h-[54px] min-w-[148px] w-auto object-contain object-left';

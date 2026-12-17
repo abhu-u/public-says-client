@@ -148,21 +148,21 @@ export default function PublicContactPage() {
 
   return (
     <PublicLayout>
-      <div className="relative">
-        {/* Pink & Coral Ambient Glares Backdrop */}
+      <div className="relative isolate rounded-2xl overflow-hidden -mx-1 px-1 sm:mx-0 sm:px-0">
+        {/* Lightweight Pink & Coral Ambient Glares Backdrop (GPU-safe on mobile browsers) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-        >
-          <div className="absolute -top-24 -left-20 w-[460px] h-[460px] rounded-full bg-[#FF2F75]/18 blur-[110px]" />
-          <div className="absolute top-[18%] -right-24 w-[520px] h-[520px] rounded-full bg-[#FD4040]/16 blur-[120px]" />
-          <div className="absolute bottom-[-8%] left-[28%] w-[540px] h-[420px] rounded-full bg-gradient-to-tr from-[#FF2F75]/14 via-[#FD4040]/12 to-[#FF5A00]/16 blur-[120px]" />
-        </div>
+          className="pointer-events-none absolute inset-0 rounded-2xl z-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(62% 42% at 10% 6%, rgba(255, 47, 117, 0.16) 0%, transparent 72%), radial-gradient(58% 45% at 92% 18%, rgba(253, 64, 64, 0.14) 0%, transparent 72%), radial-gradient(65% 48% at 45% 96%, rgba(255, 90, 0, 0.13) 0%, transparent 72%)',
+          }}
+        />
 
-        <div className="relative z-10 space-y-6">
+        <div className="relative z-10 space-y-5 sm:space-y-6 p-1 sm:p-2">
           {/* Sober Branded Header */}
-          <section className="bg-white/75 backdrop-blur-xl rounded-2xl px-5 py-5 sm:px-7 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 shadow-[0_14px_40px_-16px_rgba(255,47,117,0.18)]">
-            <div className="space-y-1.5 max-w-2xl">
+          <section className="bg-white/85 sm:bg-white/75 backdrop-blur-md sm:backdrop-blur-xl rounded-2xl px-4 py-5 sm:px-7 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-5 shadow-[0_14px_40px_-16px_rgba(255,47,117,0.18)]">
+            <div className="space-y-1.5 max-w-2xl min-w-0">
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
                 Contact Public Says
               </h1>
@@ -170,16 +170,16 @@ export default function PublicContactPage() {
                 Have a story tip, poll feedback, partnership proposal, or support question? Reach our team directly by phone or email, or send us a message below.
               </p>
             </div>
-            <div className="shrink-0 hidden sm:flex items-center pl-6 border-l border-[#001A4D]/10">
+            <div className="shrink-0 flex items-center justify-center sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#001A4D]/10 sm:pl-6">
               <BrandLogo variant="stacked" size="contact" />
             </div>
           </section>
 
           {/* Main Split Layout: Direct Info (Left) + Contact Form & Message Box (Right) */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             {/* Left Column: Branded Contact Channels */}
-            <div className="lg:col-span-5 space-y-5">
-              <div className="bg-white/75 backdrop-blur-xl rounded-2xl border border-white/85 ring-1 ring-[#FF2F75]/10 shadow-[0_14px_40px_-16px_rgba(0,26,77,0.12)] p-5 sm:p-6 space-y-5">
+            <div className="lg:col-span-5 space-y-5 min-w-0">
+              <div className="bg-white/85 sm:bg-white/75 backdrop-blur-md sm:backdrop-blur-xl rounded-2xl border border-white/85 ring-1 ring-[#FF2F75]/10 shadow-[0_14px_40px_-16px_rgba(0,26,77,0.12)] p-4 sm:p-6 space-y-4 sm:space-y-5">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
                     Direct Channels
@@ -194,7 +194,7 @@ export default function PublicContactPage() {
 
                 <div className="space-y-3">
                   {/* Phone Card */}
-                  <div className="flex items-start justify-between gap-3 p-4 rounded-xl bg-white/65 backdrop-blur-md border border-white/90 ring-1 ring-border/70 hover:ring-brand/35 transition-all">
+                  <div className="flex items-start justify-between gap-2.5 sm:gap-3 p-3.5 sm:p-4 rounded-xl bg-white/75 sm:bg-white/65 backdrop-blur-sm sm:backdrop-blur-md border border-white/90 ring-1 ring-border/70 hover:ring-brand/35 transition-all">
                   <div className="flex items-start gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF2F75] to-[#FD4040] text-white flex items-center justify-center shrink-0 shadow-sm">
                       <Phone className="w-4 h-4" />
@@ -229,7 +229,7 @@ export default function PublicContactPage() {
                 </div>
 
                 {/* Email Card */}
-                <div className="flex items-start justify-between gap-3 p-4 rounded-xl bg-white/65 backdrop-blur-md border border-white/90 ring-1 ring-border/70 hover:ring-brand/35 transition-all">
+                <div className="flex items-start justify-between gap-2.5 sm:gap-3 p-3.5 sm:p-4 rounded-xl bg-white/75 sm:bg-white/65 backdrop-blur-sm sm:backdrop-blur-md border border-white/90 ring-1 ring-border/70 hover:ring-brand/35 transition-all">
                   <div className="flex items-start gap-3.5 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-[#001A4D] text-white flex items-center justify-center shrink-0 shadow-sm">
                       <Mail className="w-4 h-4" />
@@ -265,18 +265,18 @@ export default function PublicContactPage() {
 
                 {/* Desk Hours & Location */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 pt-1">
-                  <div className="p-3.5 rounded-xl bg-white/60 backdrop-blur-md border border-white/85 ring-1 ring-border/60 flex items-start gap-2.5">
+                  <div className="p-3.5 rounded-xl bg-white/70 sm:bg-white/60 backdrop-blur-sm sm:backdrop-blur-md border border-white/85 ring-1 ring-border/60 flex items-start gap-2.5">
                     <Clock className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-bold text-ink">Desk Hours</p>
                       <p className="text-[11.5px] text-caption mt-0.5">
                         Mon – Sat, 9:30 AM – 6:30 PM IST
                       </p>
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-white/60 backdrop-blur-md border border-white/85 ring-1 ring-border/60 flex items-start gap-2.5">
+                  <div className="p-3.5 rounded-xl bg-white/70 sm:bg-white/60 backdrop-blur-sm sm:backdrop-blur-md border border-white/85 ring-1 ring-border/60 flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-bold text-ink">Newsroom HQ</p>
                       <p className="text-[11.5px] text-caption mt-0.5">
                         Mumbai, Maharashtra, India
@@ -288,7 +288,7 @@ export default function PublicContactPage() {
             </div>
 
             {/* Topics We Help With */}
-            <div className="bg-white/75 backdrop-blur-xl rounded-2xl border border-white/85 ring-1 ring-[#FF2F75]/10 shadow-[0_14px_40px_-16px_rgba(0,26,77,0.12)] p-5 sm:p-6 space-y-4">
+            <div className="bg-white/85 sm:bg-white/75 backdrop-blur-md sm:backdrop-blur-xl rounded-2xl border border-white/85 ring-1 ring-[#FF2F75]/10 shadow-[0_14px_40px_-16px_rgba(0,26,77,0.12)] p-4 sm:p-6 space-y-4">
               <h3 className="font-display text-base font-bold text-ink">
                 How Can We Help You?
               </h3>
@@ -314,9 +314,9 @@ export default function PublicContactPage() {
           </div>
 
           {/* Right Column: Contact Form & Message Box */}
-          <div className="lg:col-span-7">
-            <div className="bg-white/75 backdrop-blur-xl rounded-2xl border border-white/85 ring-1 ring-[#FF2F75]/10 shadow-[0_14px_40px_-16px_rgba(0,26,77,0.12)] overflow-hidden">
-              <div className="px-6 py-5 border-b border-white/70 bg-white/45 flex flex-wrap items-center justify-between gap-3">
+          <div className="lg:col-span-7 min-w-0">
+            <div className="bg-white/85 sm:bg-white/75 backdrop-blur-md sm:backdrop-blur-xl rounded-2xl border border-white/85 ring-1 ring-[#FF2F75]/10 shadow-[0_14px_40px_-16px_rgba(0,26,77,0.12)] overflow-hidden">
+              <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-white/70 bg-white/45 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-brand-wash text-brand flex items-center justify-center">
                     <MessageSquare className="w-4 h-4" />
@@ -401,7 +401,7 @@ export default function PublicContactPage() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-5">
+                <form onSubmit={handleSubmit} className="p-4 sm:p-7 space-y-4 sm:space-y-5">
                   {error && (
                     <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-semibold text-red-700">
                       {error}
@@ -420,7 +420,7 @@ export default function PublicContactPage() {
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Aarav Sharma"
                         maxLength={120}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-base sm:text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
                       />
                     </div>
 
@@ -435,7 +435,7 @@ export default function PublicContactPage() {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
                         maxLength={180}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-base sm:text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
                       />
                     </div>
                   </div>
@@ -451,7 +451,7 @@ export default function PublicContactPage() {
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+91 98XXX XXXXX"
                         maxLength={40}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-base sm:text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
                       />
                     </div>
 
@@ -478,7 +478,7 @@ export default function PublicContactPage() {
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder="Brief summary of your message"
                       maxLength={180}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-white text-base sm:text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition"
                     />
                   </div>
 
@@ -498,7 +498,7 @@ export default function PublicContactPage() {
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Write your message, story tip, feedback, or inquiry here..."
                       maxLength={4000}
-                      className="w-full px-3.5 py-3 rounded-xl border border-border bg-white text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition resize-y min-h-[140px]"
+                      className="w-full px-3.5 py-3 rounded-xl border border-border bg-white text-base sm:text-sm text-ink placeholder:text-caption/60 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition resize-y min-h-[140px]"
                     />
                   </div>
 
