@@ -249,7 +249,7 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
   return (
     <section
       id="poll-insights"
-      className="bg-white border border-border rounded-2xl p-6 space-y-6"
+      className="bg-white border border-border rounded-2xl p-4 sm:p-6 space-y-6"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -369,10 +369,10 @@ export default function PollAnalyticsSection({ pollId, isAdmin = false, refreshK
             No votes recorded yet—the trend line will appear as soon as votes come in.
           </div>
         ) : viewMode === 'chart' ? (
-          <div className="relative bg-white border border-border rounded-lg p-3 sm:p-4">
+          <div className="relative bg-white border border-border rounded-lg p-3 sm:p-4 overflow-x-auto">
             <svg
               viewBox={`0 0 ${width} ${height}`}
-              className="w-full h-60 overflow-visible"
+              className="w-full min-w-[600px] h-64 sm:h-60 overflow-visible"
               role="img"
               aria-label="Vote share per option over time"
             >

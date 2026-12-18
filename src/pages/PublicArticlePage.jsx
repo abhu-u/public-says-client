@@ -905,7 +905,7 @@ export default function PublicArticlePage() {
             />
             <section
               id="article-comments"
-              className="relative bg-white/[0.92] backdrop-blur-md border border-border/90 rounded-2xl p-6 shadow-[0_16px_40px_-22px_rgba(0,26,77,0.12),0_6px_18px_-12px_rgba(255,47,117,0.10)] space-y-5"
+              className="relative bg-white/[0.92] backdrop-blur-md border border-border/90 rounded-2xl p-4 sm:p-6 shadow-[0_16px_40px_-22px_rgba(0,26,77,0.12),0_6px_18px_-12px_rgba(255,47,117,0.10)] space-y-5"
             >
           <h2 className="font-display font-semibold text-xl text-ink flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-brand" />
@@ -918,9 +918,9 @@ export default function PublicArticlePage() {
             </div>
           )}
 
-          <form onSubmit={handlePostComment} className="bg-surface border border-border rounded-md p-4 space-y-3">
+          <form onSubmit={handlePostComment} className="bg-surface border border-border rounded-md p-3.5 sm:p-4 space-y-3">
             <textarea
-              rows={2}
+              rows={3}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               placeholder={
@@ -928,9 +928,9 @@ export default function PublicArticlePage() {
                   ? 'Share your perspective…'
                   : 'Write your comment (you will be asked to sign in to post)…'
               }
-              className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-none"
+              className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm sm:text-base text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-y"
             />
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-muted cursor-pointer">
                 <input
                   type="checkbox"
@@ -945,7 +945,7 @@ export default function PublicArticlePage() {
               <button
                 type="submit"
                 disabled={postingComment || !commentText.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-sm sm:text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 {postingComment ? (
                   <BusyLabel>Posting…</BusyLabel>

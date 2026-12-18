@@ -27,6 +27,7 @@ import CategoryLeaderboardChart from '../components/analytics/CategoryLeaderboar
 import AudienceInsightsPanel from '../components/analytics/AudienceInsightsPanel';
 import ArticleDeepDivePanel from '../components/analytics/ArticleDeepDivePanel';
 import EventDeepDivePanel from '../components/analytics/EventDeepDivePanel';
+import UserDirectoryPanel from '../components/analytics/UserDirectoryPanel';
 
 const SUB_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
@@ -34,6 +35,7 @@ const SUB_TABS = [
   { id: 'polls', label: 'Polls', icon: BarChart3 },
   { id: 'events', label: 'Events & Markers', icon: Calendar },
   { id: 'audience', label: 'Audience', icon: Users },
+  { id: 'users', label: 'Users', icon: Users },
 ];
 
 const TIME_PRESETS = [
@@ -94,6 +96,8 @@ export default function AnalyticsPage() {
   const [inspectPollId, setInspectPollId] = useState('');
   const [inspectEventId, setInspectEventId] = useState('');
   const [popularTab, setPopularTab] = useState('articles');
+  const [usersList, setUsersList] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
 
   // Compact "Customize" popover
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -164,6 +168,24 @@ export default function AnalyticsPage() {
     };
   }, [resolvedDates.startDate, resolvedDates.endDate, categoryId, location, ageGroup, gender]);
 
+  useEffect(() => {
+    if (activeTab !== 'users' && usersList.length > 0) return;
+    let active = true;
+    setLoadingUsers(true);
+    api.analytics
+      .users()
+      .then((res) => {
+        if (active) setUsersList(res?.items || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingUsers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
+
   const resetFilters = () => {
     setTimePreset('all');
     setCustomStart('');
@@ -209,37 +231,197 @@ export default function AnalyticsPage() {
   }, [timePreset, customStart, customEnd, categoryId, location, ageGroup, gender, data]);
 
   const handleExportCsv = () => {
-    if (!data) return;
-    const lines = [
-      'Section,Metric,Value',
-      `Totals,Categories,${data.totals?.categories ?? 0}`,
-      `Totals,Articles,${data.totals?.articles ?? 0}`,
-      `Totals,Polls,${data.totals?.polls ?? 0}`,
-      `Totals,Events,${data.totals?.events ?? 0}`,
-      `Totals,Event Markers,${data.totals?.eventMarkers ?? 0}`,
-      `Totals,Users,${data.totals?.users ?? 0}`,
-      `Engagement,Active Users,${data.engagement?.activeUsers ?? 0}`,
-      `Engagement,Article Views,${data.engagement?.articleViews ?? 0}`,
-      `Engagement,Poll Views,${data.engagement?.pollViews ?? 0}`,
-      `Engagement,Event Views,${data.engagement?.eventViews ?? 0}`,
-      `Engagement,Total Poll Votes,${data.engagement?.totalVotes ?? 0}`,
-      `Engagement,New Votes,${data.engagement?.newVotes ?? 0}`,
-      `Engagement,Option Switches,${data.engagement?.optionSwitches ?? 0}`,
-      '',
-      'Category,Articles,Polls,Events,Article Views,Poll Views,Poll Votes,Unique Voters,Comments',
-      ...(data.categoryPerformance || []).map(
-        (c) =>
-          `"${String(c.name).replace(/"/g, '""')}",${c.articlesCount},${c.pollsCount},${c.eventsCount},${c.articleViews},${c.pollViews},${c.totalVotes},${c.uniqueVoters},${c.commentsCount}`
-      ),
-    ];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const row = (cols) => cols.map(esc).join(',');
+    const today = new Date().toISOString().slice(0, 10);
+    let lines = [];
+    const filename = `publicsays-${activeTab}-analytics-${today}.csv`;
+
+    if (activeTab === 'users') {
+      lines = [
+        row([
+          'Name',
+          'Username',
+          'Email',
+          'Phone',
+          'Auth Provider',
+          'Age',
+          'Age Group',
+          'Gender',
+          'Country',
+          'State',
+          'City',
+          'Votes Cast',
+          'Vote Switches',
+          'Comments',
+          'Streak',
+          'Status',
+          'Joined',
+        ]),
+        ...usersList.map((u) =>
+          row([
+            u.name || '',
+            u.username || '',
+            u.email || '',
+            u.phone || '',
+            u.authProvider || '',
+            u.age ?? '',
+            u.ageGroup || '',
+            u.gender || '',
+            u.country || '',
+            u.location || '',
+            u.city || '',
+            u.votesCount ?? 0,
+            u.voteChangesCount ?? 0,
+            u.commentsCount ?? 0,
+            u.streakCount ?? 0,
+            u.isActive === false ? 'Deactivated' : 'Active',
+            u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : '',
+          ])
+        ),
+      ];
+    } else if (data) {
+      if (activeTab === 'articles') {
+        const list = categoryId
+          ? (filterOpts.articles || []).filter((a) => a.categoryId === categoryId)
+          : filterOpts.articles || [];
+        const popMap = new Map((data.popular?.articles || []).map((a) => [String(a._id), a]));
+        lines = [
+          row(['Metric', 'Value']),
+          row(['Total Articles', data.totals?.articles ?? 0]),
+          row(['Published Articles', data.totals?.publishedArticles ?? 0]),
+          row(['Article Views (Filtered)', data.engagement?.articleViews ?? 0]),
+          row(['Cumulative Views', data.engagement?.cumulativeArticleViews ?? 0]),
+          '',
+          row(['Title', 'Slug', 'Category', 'Status', 'Views', 'Poll Votes', 'Comments', 'Published']),
+          ...list.map((a) => {
+            const pop = popMap.get(String(a._id));
+            return row([
+              a.title,
+              a.slug || '',
+              a.categoryName || pop?.category?.name || '',
+              a.status || '',
+              pop?.views ?? a.views ?? 0,
+              pop?.pollVotes ?? 0,
+              pop?.commentsCount ?? 0,
+              a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : '',
+            ]);
+          }),
+        ];
+      } else if (activeTab === 'polls') {
+        lines = [
+          row(['Metric', 'Value']),
+          row(['Total Polls', data.totals?.polls ?? 0]),
+          row(['Active Polls', data.totals?.activePolls ?? 0]),
+          row(['Closed Polls', data.totals?.closedPolls ?? 0]),
+          row(['Votes (Filtered)', data.engagement?.totalVotes ?? 0]),
+          row(['New Votes', data.engagement?.newVotes ?? 0]),
+          row(['Option Switches', data.engagement?.optionSwitches ?? 0]),
+          row(['Voter Conviction %', data.engagement?.convictionRatePct ?? 100]),
+          '',
+          row(['Poll Question', 'Status', 'Views', 'Total Votes', 'Switches', 'Leading Option', 'Leading %']),
+          ...(data.popular?.polls || []).map((p) =>
+            row([
+              p.question,
+              p.status,
+              p.views ?? 0,
+              p.totalVotes ?? 0,
+              p.switches ?? 0,
+              p.topOption?.text || '',
+              p.topOption ? `${p.topOption.pct}%` : '',
+            ])
+          ),
+        ];
+      } else if (activeTab === 'events') {
+        lines = [
+          row(['Metric', 'Value']),
+          row(['Total Events', data.totals?.events ?? 0]),
+          row(['Event Markers', data.totals?.eventMarkers ?? 0]),
+          row(['Event Views (Filtered)', data.engagement?.eventViews ?? 0]),
+          '',
+          row(['Event Name', 'Slug', 'Event Date', 'Views', 'Linked Polls', 'Total Votes']),
+          ...(data.popular?.events || []).map((ev) =>
+            row([
+              ev.customTitle || ev.name,
+              ev.slug || '',
+              ev.eventDate ? new Date(ev.eventDate).toISOString().slice(0, 10) : '',
+              ev.views ?? 0,
+              ev.pollsCount ?? 0,
+              ev.totalVotes ?? 0,
+            ])
+          ),
+        ];
+      } else if (activeTab === 'audience') {
+        const aud = data.audience || {};
+        const addDim = (label, dim) => {
+          lines.push(row([label, 'Total', 'Share %']));
+          for (const item of dim?.items || []) {
+            lines.push(row([item.label, item.count ?? item.total ?? 0, `${item.sharePct ?? item.percentage ?? 0}%`]));
+          }
+          lines.push('');
+        };
+        addDim('State / Location', aud.locations);
+        addDim('City', aud.cities);
+        addDim('Age Group', aud.ageGroups);
+        addDim('Gender', aud.genders);
+        addDim('Auth Provider', aud.authProviders);
+      } else {
+        lines = [
+          row(['Section', 'Metric', 'Value']),
+          row(['Totals', 'Categories', data.totals?.categories ?? 0]),
+          row(['Totals', 'Articles', data.totals?.articles ?? 0]),
+          row(['Totals', 'Polls', data.totals?.polls ?? 0]),
+          row(['Totals', 'Events', data.totals?.events ?? 0]),
+          row(['Totals', 'Event Markers', data.totals?.eventMarkers ?? 0]),
+          row(['Totals', 'Users', data.totals?.users ?? 0]),
+          row(['Engagement', 'Active Users', data.engagement?.activeUsers ?? 0]),
+          row(['Engagement', 'Article Views', data.engagement?.articleViews ?? 0]),
+          row(['Engagement', 'Poll Views', data.engagement?.pollViews ?? 0]),
+          row(['Engagement', 'Event Views', data.engagement?.eventViews ?? 0]),
+          row(['Engagement', 'Total Poll Votes', data.engagement?.totalVotes ?? 0]),
+          row(['Engagement', 'New Votes', data.engagement?.newVotes ?? 0]),
+          row(['Engagement', 'Option Switches', data.engagement?.optionSwitches ?? 0]),
+          '',
+          row(['Category', 'Articles', 'Polls', 'Events', 'Article Views', 'Poll Views', 'Poll Votes', 'Unique Voters', 'Comments']),
+          ...(data.categoryPerformance || []).map((c) =>
+            row([
+              c.name,
+              c.articlesCount,
+              c.pollsCount,
+              c.eventsCount,
+              c.articleViews,
+              c.pollViews,
+              c.totalVotes,
+              c.uniqueVoters,
+              c.commentsCount,
+            ])
+          ),
+          '',
+          row(['Date', 'Article Views', 'Poll Views', 'Event Views', 'Votes', 'New Votes', 'Switches']),
+          ...(data.timeline || []).map((t) =>
+            row([
+              t.date,
+              t.articleViews ?? 0,
+              t.pollViews ?? 0,
+              t.eventViews ?? 0,
+              t.votes ?? 0,
+              t.newVotes ?? 0,
+              t.switches ?? 0,
+            ])
+          ),
+        ];
+      }
+    }
+
+    if (lines.length === 0) return;
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `publicsays-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
-    addToast('Analytics summary CSV exported');
+    addToast(`${SUB_TABS.find((t) => t.id === activeTab)?.label || 'Analytics'} CSV exported`);
   };
 
   const totals = data?.totals || {};
@@ -341,11 +523,11 @@ export default function AnalyticsPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={!data}
+            disabled={activeTab === 'users' ? loadingUsers : !data}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-border text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
-            Export CSV
+            Export {SUB_TABS.find((t) => t.id === activeTab)?.label || ''} CSV
           </button>
         </div>
       </div>
@@ -979,6 +1161,8 @@ export default function AnalyticsPage() {
             setActiveTab('polls');
           }}
         />
+      ) : activeTab === 'users' ? (
+        <UserDirectoryPanel users={usersList} loading={loadingUsers} />
       ) : (
         <AudienceInsightsPanel
           totals={totals}
