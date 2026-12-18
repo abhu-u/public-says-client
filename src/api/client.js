@@ -322,6 +322,15 @@ export const api = {
       const query = qs.toString();
       return request(`/analytics/event/${id}${query ? `?${query}` : ''}`);
     },
+    users: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/analytics/users${query ? `?${query}` : ''}`);
+    },
+    user: (id) => request(`/analytics/users/${id}`),
   },
 
   uploadImage: async (file) => {
