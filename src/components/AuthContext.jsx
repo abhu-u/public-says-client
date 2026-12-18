@@ -38,11 +38,13 @@ export function AuthProvider({ children }) {
         setNeedsProfileModal(false);
       }
       return loadedUser;
-    } catch {
-      localStorage.removeItem('public_says_token');
-      localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
-      setUser(null);
-      setNeedsProfileModal(false);
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        localStorage.removeItem('public_says_token');
+        localStorage.removeItem(INCOMPLETE_PROFILE_KEY);
+        setUser(null);
+        setNeedsProfileModal(false);
+      }
       return null;
     } finally {
       setLoading(false);
