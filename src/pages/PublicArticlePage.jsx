@@ -31,7 +31,11 @@ import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
-import { getCardDisplayTitle, getImageFitClass } from '../utils/articleDisplay';
+import {
+  getCardDisplayTitle,
+  getFeaturedImageProps,
+  getImageFitClass,
+} from '../utils/articleDisplay';
 import { getPollOptionColor } from '../utils/pollColors';
 import {
   formatCloseDateTime,
@@ -55,9 +59,9 @@ function getYouTubeInfo(url) {
     }
     return vid
       ? {
-          embedUrl: `https://www.youtube.com/embed/${vid}`,
-          thumbUrl: `https://img.youtube.com/vi/${vid}/hqdefault.jpg`,
-        }
+        embedUrl: `https://www.youtube.com/embed/${vid}`,
+        thumbUrl: `https://img.youtube.com/vi/${vid}/hqdefault.jpg`,
+      }
       : { embedUrl: '', thumbUrl: '' };
   } catch {
     return { embedUrl: '', thumbUrl: '' };
@@ -145,7 +149,7 @@ export default function PublicArticlePage() {
       fetchPollData(poll._id);
     }
     if (article?._id) {
-      api.moderation.listArticleComments(article._id).then(setComments).catch(() => {});
+      api.moderation.listArticleComments(article._id).then(setComments).catch(() => { });
     }
   }, [user?._id, poll?._id]);
 
@@ -163,7 +167,7 @@ export default function PublicArticlePage() {
       addToast('Vote saved');
       // Refresh comments so "now votes: ..." updates immediately
       if (article?._id) {
-        api.moderation.listArticleComments(article._id).then(setComments).catch(() => {});
+        api.moderation.listArticleComments(article._id).then(setComments).catch(() => { });
       }
     } catch (err) {
       addToast(err.message, 'warning');
@@ -308,9 +312,9 @@ export default function PublicArticlePage() {
           ? true
           : resultsMode === 'scheduled'
             ? Boolean(
-                poll?.votingSettings?.resultsVisibleAt &&
-                  new Date() >= new Date(poll.votingSettings.resultsVisibleAt)
-              )
+              poll?.votingSettings?.resultsVisibleAt &&
+              new Date() >= new Date(poll.votingSettings.resultsVisibleAt)
+            )
             : isPollClosed;
   const showVoteForm = poll && !isPollClosed && (!hasVoted || editingVote);
   const canShowResults = poll && (hasVoted || isPollClosed) && resultsTimingUnlocked;
@@ -432,15 +436,14 @@ export default function PublicArticlePage() {
                       alt={activeHeroMedia.alt}
                       style={
                         activeHeroMedia.src === article.featuredImage &&
-                        article.featuredImageFit === 'cover'
+                          article.featuredImageFit === 'cover'
                           ? { objectPosition: article.featuredImagePosition || '50% 50%' }
                           : undefined
                       }
-                      className={`w-full h-full ${
-                        activeHeroMedia.src === article.featuredImage
-                          ? getImageFitClass(article.featuredImageFit || 'contain')
+                      className={`w-full h-full ${activeHeroMedia.src === article.featuredImage
+                          ? getImageFitClass(article.featuredImageFit || 'cover')
                           : 'object-cover'
-                      }`}
+                        }`}
                     />
                   )}
                   {heroMedia.length > 1 && (
@@ -477,11 +480,10 @@ export default function PublicArticlePage() {
                         key={`${item.src}-${idx}`}
                         type="button"
                         onClick={() => setGalleryIdx(idx)}
-                        className={`relative w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all bg-surface ${
-                          idx === activeHeroIdx
+                        className={`relative w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all bg-surface ${idx === activeHeroIdx
                             ? 'border-brand'
                             : 'border-transparent opacity-65 hover:opacity-100'
-                        }`}
+                          }`}
                       >
                         {item.type === 'video' ? (
                           <>
@@ -534,37 +536,36 @@ export default function PublicArticlePage() {
                 className="pointer-events-none absolute -inset-1.5 rounded-[22px] bg-gradient-to-br from-[#FF2F75]/12 via-[#FD4040]/8 to-[#FF5A00]/12 blur-lg opacity-85"
               />
               <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,47,117,0.08)] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-semibold ${
-                    predictionPoll ? 'bg-[#001A4D]' : 'bg-brand'
-                  }`}
-                >
-                  <BarChart3 className="w-3.5 h-3.5" />
-                  {predictionPoll ? 'Prediction Poll' : 'Reader Poll'}
-                </span>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {poll.votingSettings?.closesAt && (
-                    <span className="inline-flex items-center gap-1 text-xs text-caption">
-                      <Clock className="w-3.5 h-3.5" />
-                      {isPollClosed ? 'Closed' : 'Closes'}{' '}
-                      {formatCloseDateTime(poll.votingSettings.closesAt)}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowShareModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-border text-xs font-semibold text-ink hover:border-brand transition-colors"
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-semibold ${predictionPoll ? 'bg-[#001A4D]' : 'bg-brand'
+                      }`}
                   >
-                    <Share2 className="w-3.5 h-3.5 text-brand" /> Share
-                  </button>
-                </div>
-              </div>
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    {predictionPoll ? 'Prediction Poll' : 'Reader Poll'}
+                  </span>
 
-              <h2 className="font-display font-bold text-lg sm:text-xl text-ink leading-snug">
-                {poll.question}
-              </h2>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {poll.votingSettings?.closesAt && (
+                      <span className="inline-flex items-center gap-1 text-xs text-caption">
+                        <Clock className="w-3.5 h-3.5" />
+                        {isPollClosed ? 'Closed' : 'Closes'}{' '}
+                        {formatCloseDateTime(poll.votingSettings.closesAt)}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowShareModal(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-border text-xs font-semibold text-ink hover:border-brand transition-colors"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-brand" /> Share
+                    </button>
+                  </div>
+                </div>
+
+                <h2 className="font-display font-bold text-lg sm:text-xl text-ink leading-snug">
+                  {poll.question}
+                </h2>
 
                 {showVoteForm ? (
                   <form onSubmit={handleVoteSubmit} className="space-y-3">
@@ -572,11 +573,10 @@ export default function PublicArticlePage() {
                       {poll.options.map((opt) => (
                         <label
                           key={opt._id}
-                          className={`flex items-center gap-3 px-4 py-3 rounded-full border cursor-pointer transition-all ${
-                            selectedOptionId === String(opt._id)
+                          className={`flex items-center gap-3 px-4 py-3 rounded-full border cursor-pointer transition-all ${selectedOptionId === String(opt._id)
                               ? 'bg-[#FFF0F5] border-brand text-brand-dark shadow-[0_6px_16px_-8px_rgba(255,47,117,0.28)] ring-2 ring-brand/15'
                               : 'bg-white border-border hover:border-brand/50 hover:-translate-y-px hover:shadow-[0_6px_14px_-10px_rgba(0,26,77,0.14)]'
-                          }`}
+                            }`}
                         >
                           <input
                             type="radio"
@@ -693,7 +693,7 @@ export default function PublicArticlePage() {
                                     const isCorrect =
                                       Boolean(poll.isAnswerRevealed) &&
                                       String(opt._id) ===
-                                        String(poll.correctAnswerConfig?.correctOptionId);
+                                      String(poll.correctAnswerConfig?.correctOptionId);
                                     const color = getPollOptionColor(idx, { isCorrect });
                                     return (
                                       <tr key={opt._id} className={isCorrect ? 'bg-emerald-50/70' : ''}>
@@ -743,13 +743,12 @@ export default function PublicArticlePage() {
                                 return (
                                   <div
                                     key={opt._id}
-                                    className={`p-3 rounded-md border ${
-                                      isCorrect
+                                    className={`p-3 rounded-md border ${isCorrect
                                         ? 'border-emerald-400 bg-emerald-50/75'
                                         : isUserChoice
-                                        ? 'border-brand-border bg-white'
-                                        : 'border-border bg-white'
-                                    }`}
+                                          ? 'border-brand-border bg-white'
+                                          : 'border-border bg-white'
+                                      }`}
                                   >
                                     <div className="flex items-center justify-between text-sm mb-1.5">
                                       <span className="font-medium text-ink flex items-center gap-2 flex-wrap">
@@ -801,12 +800,12 @@ export default function PublicArticlePage() {
                               : 'This poll is closed. Results are kept private.'
                             : resultsMode === 'scheduled' && poll.votingSettings?.resultsVisibleAt
                               ? `Thank you for voting! Results will be shown on ${new Date(
-                                  poll.votingSettings.resultsVisibleAt
-                                ).toLocaleString()}.`
+                                poll.votingSettings.resultsVisibleAt
+                              ).toLocaleString()}.`
                               : poll.votingSettings?.closesAt
                                 ? `Thank you for voting! Results will be displayed after the poll closes on ${new Date(
-                                    poll.votingSettings.closesAt
-                                  ).toLocaleString()}.`
+                                  poll.votingSettings.closesAt
+                                ).toLocaleString()}.`
                                 : 'Thank you for voting! Results will be displayed once the poll closes.'}
                         </span>
                       </div>
@@ -824,49 +823,49 @@ export default function PublicArticlePage() {
                   </div>
                 )}
 
-              {insightsAllowed && (
-                canShowResults ? (
-                  <a
-                    href="#poll-insights"
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-brand-wash/70 border border-brand-border hover:border-brand transition-colors group"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
-                        <TrendingUp className="w-4 h-4" />
+                {insightsAllowed && (
+                  canShowResults ? (
+                    <a
+                      href="#poll-insights"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-brand-wash/70 border border-brand-border hover:border-brand transition-colors group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
+                          <TrendingUp className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-ink">
+                            Poll Insights Available
+                          </p>
+                          <p className="text-[11px] text-muted truncate">
+                            View trend lines, switch flow &amp; event timeline below
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-ink">
-                          Poll Insights Available
-                        </p>
-                        <p className="text-[11px] text-muted truncate">
-                          View trend lines, switch flow &amp; event timeline below
-                        </p>
+                      <span className="text-xs font-semibold text-brand group-hover:translate-y-0.5 transition-transform shrink-0">
+                        View ↓
+                      </span>
+                    </a>
+                  ) : (
+                    resultsTimingUnlocked &&
+                    !poll?.chartsHidden && (
+                      <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-wash/40 border border-brand-border/70">
+                        <div className="w-8 h-8 rounded-lg bg-brand-wash text-brand flex items-center justify-center shrink-0">
+                          <TrendingUp className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-ink">
+                            Vote to unlock Poll Insights
+                          </p>
+                          <p className="text-[11px] text-muted truncate">
+                            Trend lines, switch flow &amp; event timeline appear after voting
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <span className="text-xs font-semibold text-brand group-hover:translate-y-0.5 transition-transform shrink-0">
-                      View ↓
-                    </span>
-                  </a>
-                ) : (
-                  resultsTimingUnlocked &&
-                  !poll?.chartsHidden && (
-                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-wash/40 border border-brand-border/70">
-                      <div className="w-8 h-8 rounded-lg bg-brand-wash text-brand flex items-center justify-center shrink-0">
-                        <TrendingUp className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-ink">
-                          Vote to unlock Poll Insights
-                        </p>
-                        <p className="text-[11px] text-muted truncate">
-                          Trend lines, switch flow &amp; event timeline appear after voting
-                        </p>
-                      </div>
-                    </div>
+                    )
                   )
-                )
-              )}
-            </section>
+                )}
+              </section>
             </div>
           )}
         </div>
@@ -908,100 +907,100 @@ export default function PublicArticlePage() {
               id="article-comments"
               className="relative bg-white/[0.92] backdrop-blur-md border border-border/90 rounded-2xl p-4 sm:p-6 shadow-[0_16px_40px_-22px_rgba(0,26,77,0.12),0_6px_18px_-12px_rgba(255,47,117,0.10)] space-y-5"
             >
-          <h2 className="font-display font-semibold text-xl text-ink flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-brand" />
-            Comments ({comments.length})
-          </h2>
+              <h2 className="font-display font-semibold text-xl text-ink flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-brand" />
+                Comments ({comments.length})
+              </h2>
 
-          {commentBlockedNotice && (
-            <div className="p-4 rounded-md bg-accent/15 border border-accent/40 text-sm text-ink">
-              <strong className="font-semibold">Comment Blocked:</strong> Your comment was flagged and blocked because it contains prohibited words under our community moderation rules.
-            </div>
-          )}
-
-          <form onSubmit={handlePostComment} className="bg-surface border border-border rounded-md p-3.5 sm:p-4 space-y-3">
-            <textarea
-              rows={3}
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder={
-                user
-                  ? 'Share your perspective…'
-                  : 'Write your comment (you will be asked to sign in to post)…'
-              }
-              className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm sm:text-base text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-y"
-            />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-muted cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isAnonymous}
-                  onChange={(e) => setIsAnonymous(e.target.checked)}
-                  className="accent-brand"
-                />
-                <EyeOff className="w-3.5 h-3.5" />
-                Post anonymously (hides your name, keeps your vote badge)
-              </label>
-
-              <button
-                type="submit"
-                disabled={postingComment || !commentText.trim()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-sm sm:text-xs font-semibold transition-colors disabled:opacity-50"
-              >
-                {postingComment ? (
-                  <BusyLabel>Posting…</BusyLabel>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    {user ? 'Post Comment' : 'Sign In & Post'}
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-
-          {comments.length === 0 ? (
-            <p className="text-sm text-caption text-center py-4">
-              Be the first to comment on this story.
-            </p>
-          ) : (
-            <div className="divide-y divide-border border border-border rounded-md">
-              {comments.map((c) => (
-                <div key={c._id} className="p-4 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 font-semibold text-ink">
-                        <User className="w-3.5 h-3.5 text-brand" />
-                        {c.authorName}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
-                        {c.votedOptionTextAtPost || 'Not voted'}
-                      </span>
-                      {c.currentVotedOptionText && (
-                        <span className="text-[11px] text-caption italic">
-                          (now votes: {c.currentVotedOptionText})
-                        </span>
-                      )}
-                      <span className="text-caption">
-                        {new Date(c.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-
-                    {!c.isOwnComment && (
-                      <button
-                        type="button"
-                        onClick={() => setReportTarget({ targetType: 'comment', targetId: c._id })}
-                        className="inline-flex items-center gap-1 text-[11px] text-caption hover:text-ink"
-                      >
-                        <Flag className="w-3 h-3" /> Report
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-sm text-ink leading-relaxed">{c.content}</p>
+              {commentBlockedNotice && (
+                <div className="p-4 rounded-md bg-accent/15 border border-accent/40 text-sm text-ink">
+                  <strong className="font-semibold">Comment Blocked:</strong> Your comment was flagged and blocked because it contains prohibited words under our community moderation rules.
                 </div>
-              ))}
-            </div>
-          )}
+              )}
+
+              <form onSubmit={handlePostComment} className="bg-surface border border-border rounded-md p-3.5 sm:p-4 space-y-3">
+                <textarea
+                  rows={3}
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={
+                    user
+                      ? 'Share your perspective…'
+                      : 'Write your comment (you will be asked to sign in to post)…'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-md border border-border bg-white text-sm sm:text-base text-ink placeholder:text-caption focus:outline-none focus:border-brand resize-y"
+                />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-muted cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isAnonymous}
+                      onChange={(e) => setIsAnonymous(e.target.checked)}
+                      className="accent-brand"
+                    />
+                    <EyeOff className="w-3.5 h-3.5" />
+                    Post anonymously (hides your name, keeps your vote badge)
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={postingComment || !commentText.trim()}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-sm sm:text-xs font-semibold transition-colors disabled:opacity-50"
+                  >
+                    {postingComment ? (
+                      <BusyLabel>Posting…</BusyLabel>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        {user ? 'Post Comment' : 'Sign In & Post'}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+
+              {comments.length === 0 ? (
+                <p className="text-sm text-caption text-center py-4">
+                  Be the first to comment on this story.
+                </p>
+              ) : (
+                <div className="divide-y divide-border border border-border rounded-md">
+                  {comments.map((c) => (
+                    <div key={c._id} className="p-4 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                            <User className="w-3.5 h-3.5 text-brand" />
+                            {c.authorName}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-brand-wash text-brand-dark text-[10px] font-semibold">
+                            {c.votedOptionTextAtPost || 'Not voted'}
+                          </span>
+                          {c.currentVotedOptionText && (
+                            <span className="text-[11px] text-caption italic">
+                              (now votes: {c.currentVotedOptionText})
+                            </span>
+                          )}
+                          <span className="text-caption">
+                            {new Date(c.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+
+                        {!c.isOwnComment && (
+                          <button
+                            type="button"
+                            onClick={() => setReportTarget({ targetType: 'comment', targetId: c._id })}
+                            className="inline-flex items-center gap-1 text-[11px] text-caption hover:text-ink"
+                          >
+                            <Flag className="w-3 h-3" /> Report
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-sm text-ink leading-relaxed">{c.content}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </div>
         </div>
@@ -1041,8 +1040,8 @@ export default function PublicArticlePage() {
                       <LazyImage
                         src={sug.featuredImage}
                         alt={sug.title}
-                        style={{ objectPosition: sug.featuredImagePosition || '50% 50%' }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        style={{ objectPosition: getFeaturedImageProps(sug).objectPosition }}
+                        className={`w-full h-full ${getFeaturedImageProps(sug).fitClass} group-hover:scale-105 transition-transform duration-300`}
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-brand-light">
@@ -1084,39 +1083,39 @@ export default function PublicArticlePage() {
       {reportTarget && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
-          <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 space-y-4">
-            <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
-              <Flag className="w-4 h-4 text-accent" />
-              Report Abuse
-            </h3>
-            <form onSubmit={handleReportSubmit} className="space-y-3">
-              <textarea
-                rows={3}
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-                placeholder="Describe why you are reporting this content…"
-                required
-                className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand resize-none"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setReportTarget(null); setReportReason(''); }}
-                  className="px-4 py-2 rounded-md bg-surface text-xs font-medium text-muted hover:text-ink"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={reporting || !reportReason.trim()}
-                  className="px-4 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark disabled:opacity-50"
-                >
-                  {reporting ? <BusyLabel>Submitting…</BusyLabel> : 'Submit Report'}
-                </button>
-              </div>
-            </form>
+            <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 space-y-4">
+              <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+                <Flag className="w-4 h-4 text-accent" />
+                Report Abuse
+              </h3>
+              <form onSubmit={handleReportSubmit} className="space-y-3">
+                <textarea
+                  rows={3}
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  placeholder="Describe why you are reporting this content…"
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-md border border-border text-sm text-ink focus:outline-none focus:border-brand resize-none"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setReportTarget(null); setReportReason(''); }}
+                    className="px-4 py-2 rounded-md bg-surface text-xs font-medium text-muted hover:text-ink"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reporting || !reportReason.trim()}
+                    className="px-4 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-dark disabled:opacity-50"
+                  >
+                    {reporting ? <BusyLabel>Submitting…</BusyLabel> : 'Submit Report'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
         </ModalPortal>
       )}
     </PublicLayout>

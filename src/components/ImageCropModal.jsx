@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Crop, Check, RotateCcw, Scissors } from 'lucide-react';
+import { X, Crop, Check, RotateCcw } from 'lucide-react';
 import ModalPortal from './ModalPortal';
-import BusyLabel from './BusyLabel';
-import { api } from '../api/client';
-import { useToast } from './ToastContext';
 
 function parsePosition(pos) {
   const parts = String(pos || '50% 50%')
@@ -27,16 +24,13 @@ export default function ImageCropModal({
   aspectLabel = '16:10 Card Frame',
   title = 'Choose Crop Area',
   onApplyPosition,
-  onApplyCroppedUrl,
   onClose,
 }) {
-  const { addToast } = useToast();
   const containerRef = useRef(null);
   const draggingRef = useRef(false);
 
   const [pos, setPos] = useState(() => parsePosition(position));
   const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
-  const [croppingFile, setCroppingFile] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -119,51 +113,6 @@ export default function ImageCropModal({
   const handleSavePosition = () => {
     onApplyPosition(`${Math.round(pos.x)}% ${Math.round(pos.y)}%`);
     onClose();
-  };
-
-  const handleHardCropUpload = async () => {
-    if (!naturalSize.width || !naturalSize.height) return;
-    setCroppingFile(true);
-    try {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = imageUrl;
-      });
-
-      const sx = Math.round(leftFrac * img.naturalWidth);
-      const sy = Math.round(topFrac * img.naturalHeight);
-      const sw = Math.max(1, Math.round(keepW * img.naturalWidth));
-      const sh = Math.max(1, Math.round(keepH * img.naturalHeight));
-
-      const canvas = document.createElement('canvas');
-      canvas.width = sw;
-      canvas.height = sh;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-      if (!blob) throw new Error('Could not export cropped image');
-
-      const file = new File([blob], `cropped-${Date.now()}.jpg`, { type: 'image/jpeg' });
-      const res = await api.uploadImage(file);
-      if (res?.url) {
-        onApplyCroppedUrl?.(res.url);
-        addToast('Cropped image saved and uploaded');
-        onClose();
-      }
-    } catch {
-      addToast(
-        'Direct pixel crop is blocked for this external URL. Saved your crop focal area instead!',
-        'warning'
-      );
-      onApplyPosition(`${Math.round(pos.x)}% ${Math.round(pos.y)}%`);
-      onClose();
-    } finally {
-      setCroppingFile(false);
-    }
   };
 
   const posStr = `${Math.round(pos.x)}% ${Math.round(pos.y)}%`;
@@ -406,26 +355,6 @@ export default function ImageCropModal({
                   Position saved as <code className="px-1 py-0.5 rounded bg-white border border-border text-ink font-mono">{posStr}</code>. This controls which part of the image remains centered when displayed in cropped frames.
                 </p>
               </div>
-
-              {onApplyCroppedUrl && (
-                <div className="bg-brand-wash/40 border border-brand-border/70 rounded-xl p-4 space-y-2">
-                  <p className="text-xs font-semibold text-ink">
-                    Want to permanently trim the image file?
-                  </p>
-                  <p className="text-[11px] text-muted leading-relaxed">
-                    You can also save a hard-cropped image copy directly to your uploads (works for uploaded images and CORS-enabled URLs).
-                  </p>
-                  <button
-                    type="button"
-                    disabled={croppingFile || !naturalSize.width}
-                    onClick={handleHardCropUpload}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-brand-border text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white hover:border-brand transition-colors disabled:opacity-50"
-                  >
-                    <Scissors className="w-3.5 h-3.5" />
-                    {croppingFile ? <BusyLabel>Cropping &amp; Uploading…</BusyLabel> : 'Crop & Save as New File'}
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 

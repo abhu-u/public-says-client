@@ -214,10 +214,10 @@ export const api = {
     reportAbuse: (body) =>
       request('/moderation/report', { method: 'POST', body: JSON.stringify(body) }),
     listReports: () => request('/moderation/reports'),
-    updateReportStatus: (id, status) =>
+    updateReportStatus: (id, payload) =>
       request(`/moderation/reports/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(typeof payload === 'string' ? { status: payload } : payload),
       }),
   },
 

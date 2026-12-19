@@ -21,7 +21,11 @@ import ShareEmbedModal from '../components/ShareEmbedModal';
 import ModalPortal from '../components/ModalPortal';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
-import { getCardDisplayTitle, getHeroImageProps } from '../utils/articleDisplay';
+import {
+  getCardDisplayTitle,
+  getFeaturedImageProps,
+  getHeroImageProps,
+} from '../utils/articleDisplay';
 import {
   formatCloseDateTime,
   isPollClosed,
@@ -620,8 +624,10 @@ export default function PublicHomePage() {
                               <LazyImage
                                 src={leadStory.featuredImage}
                                 alt={getCardDisplayTitle(leadStory)}
-                                style={{ objectPosition: leadStory.featuredImagePosition || '50% 50%' }}
-                                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                                style={{
+                                  objectPosition: getFeaturedImageProps(leadStory).objectPosition,
+                                }}
+                                className={`w-full h-full ${getFeaturedImageProps(leadStory).fitClass} transition-transform duration-500 ease-out group-hover:scale-105`}
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash via-surface to-brand-border/40 text-brand-light">
@@ -789,8 +795,8 @@ export default function PublicHomePage() {
                             <LazyImage
                               src={lead.featuredImage}
                               alt={getCardDisplayTitle(lead)}
-                              style={{ objectPosition: lead.featuredImagePosition || '50% 50%' }}
-                              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                              style={{ objectPosition: getFeaturedImageProps(lead).objectPosition }}
+                              className={`w-full h-full ${getFeaturedImageProps(lead).fitClass} transition-transform duration-500 ease-out group-hover:scale-105`}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash/70 to-surface text-brand-light">
@@ -840,8 +846,8 @@ export default function PublicHomePage() {
                             <LazyImage
                               src={art.featuredImage}
                               alt={getCardDisplayTitle(art)}
-                              style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
-                              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                              style={{ objectPosition: getFeaturedImageProps(art).objectPosition }}
+                              className={`w-full h-full ${getFeaturedImageProps(art).fitClass} transition-transform duration-500 ease-out group-hover:scale-105`}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash/70 to-surface text-brand-light">
@@ -927,8 +933,8 @@ export default function PublicHomePage() {
                           <LazyImage
                             src={art.featuredImage}
                             alt={getCardDisplayTitle(art)}
-                            style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            style={{ objectPosition: getFeaturedImageProps(art).objectPosition }}
+                            className={`w-full h-full ${getFeaturedImageProps(art).fitClass} transition-transform duration-300 group-hover:scale-105`}
                           />
                         ) : (
                           <ImageIcon className="w-4 h-4 text-brand-light" />
@@ -986,8 +992,8 @@ export default function PublicHomePage() {
                       <LazyImage
                         src={art.featuredImage}
                         alt={getCardDisplayTitle(art)}
-                        style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
-                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        style={{ objectPosition: getFeaturedImageProps(art).objectPosition }}
+                        className={`w-full h-full ${getFeaturedImageProps(art).fitClass} transition-transform duration-500 ease-out group-hover:scale-105`}
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash/70 to-surface text-brand-light">

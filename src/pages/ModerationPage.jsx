@@ -15,7 +15,6 @@ import {
   Flag,
   Check,
 } from 'lucide-react';
-import BusyLabel from '../components/BusyLabel';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -93,11 +92,20 @@ export default function ModerationPage() {
     fetchReports();
   }, [fetchReports]);
 
-  const handleUpdateReportStatus = async (reportId, status) => {
+  const handleReportAction = async (rep, action) => {
     try {
-      const updated = await api.moderation.updateReportStatus(reportId, status);
+      const updated = await api.moderation.updateReportStatus(rep._id, { action });
       setReports((prev) => prev.map((r) => (r._id === updated._id ? updated : r)));
-      addToast(`Report marked as ${status}`);
+      if (action === 'remove') {
+        addToast(
+          rep.targetType === 'comment'
+            ? 'Reported comment removed from public view'
+            : 'Reported article moved to Draft'
+        );
+        if (rep.targetType === 'comment') fetchComments();
+      } else {
+        addToast('Content kept live — report closed');
+      }
     } catch (err) {
       addToast(err.message, 'warning');
     }
@@ -242,21 +250,19 @@ export default function ModerationPage() {
           <button
             type="button"
             onClick={() => setActiveTab('comments')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${
-              activeTab === 'comments'
-                ? 'bg-brand text-white'
-                : 'text-muted hover:text-ink'
-            }`}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${activeTab === 'comments'
+              ? 'bg-brand text-white'
+              : 'text-muted hover:text-ink'
+              }`}
           >
             <MessageSquareOff className="w-3.5 h-3.5" />
             Moderated Comments
             {comments.length > 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                  activeTab === 'comments'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-brand-wash text-brand-dark'
-                }`}
+                className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === 'comments'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-brand-wash text-brand-dark'
+                  }`}
               >
                 {comments.length}
               </span>
@@ -265,20 +271,18 @@ export default function ModerationPage() {
           <button
             type="button"
             onClick={() => setActiveTab('blacklist')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${
-              activeTab === 'blacklist'
-                ? 'bg-brand text-white'
-                : 'text-muted hover:text-ink'
-            }`}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${activeTab === 'blacklist'
+              ? 'bg-brand text-white'
+              : 'text-muted hover:text-ink'
+              }`}
           >
             <Ban className="w-3.5 h-3.5" />
             Blacklisted Words
             <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                activeTab === 'blacklist'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-brand-wash text-brand-dark'
-              }`}
+              className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === 'blacklist'
+                ? 'bg-white/20 text-white'
+                : 'bg-brand-wash text-brand-dark'
+                }`}
             >
               {words.length}
             </span>
@@ -286,21 +290,19 @@ export default function ModerationPage() {
           <button
             type="button"
             onClick={() => setActiveTab('reports')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${
-              activeTab === 'reports'
-                ? 'bg-brand text-white'
-                : 'text-muted hover:text-ink'
-            }`}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs font-semibold transition-colors ${activeTab === 'reports'
+              ? 'bg-brand text-white'
+              : 'text-muted hover:text-ink'
+              }`}
           >
             <Flag className="w-3.5 h-3.5" />
             Abuse Reports
             {reports.filter((r) => r.status === 'pending').length > 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                  activeTab === 'reports'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-accent/20 text-ink'
-                }`}
+                className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === 'reports'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-accent/20 text-ink'
+                  }`}
               >
                 {reports.filter((r) => r.status === 'pending').length}
               </span>
@@ -466,11 +468,10 @@ export default function ModerationPage() {
 
                           <td className="py-4 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                isAutomatic
-                                  ? 'bg-brand-wash text-brand-dark border border-brand-border'
-                                  : 'bg-surface text-ink border border-border'
-                              }`}
+                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${isAutomatic
+                                ? 'bg-brand-wash text-brand-dark border border-brand-border'
+                                : 'bg-surface text-ink border border-border'
+                                }`}
                             >
                               {isAutomatic ? 'Automatic' : 'Manual'}
                             </span>
@@ -483,11 +484,10 @@ export default function ModerationPage() {
 
                           <td className="py-4 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                item.moderationStatus === 'auto_filtered'
-                                  ? 'bg-accent/15 text-ink'
-                                  : 'bg-surface text-muted border border-border'
-                              }`}
+                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${item.moderationStatus === 'auto_filtered'
+                                ? 'bg-accent/15 text-ink'
+                                : 'bg-surface text-muted border border-border'
+                                }`}
                             >
                               {item.moderationStatus === 'auto_filtered' ? 'Filtered' : 'Removed'}
                             </span>
@@ -693,12 +693,21 @@ export default function ModerationPage() {
                       <th className="py-3.5 px-4">Reason</th>
                       <th className="py-3.5 px-4">Reported By</th>
                       <th className="py-3.5 px-4">Date</th>
-                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4">Outcome</th>
                       <th className="py-3.5 px-5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-sm">
-                    {reports.map((rep) => (
+                    {reports.map((rep) => {
+                      const isRemoved = rep.status === 'reviewed';
+                      const isPending = rep.status === 'pending';
+                      const alreadyRemoved =
+                        rep.targetType === 'comment'
+                          ? ['admin_removed', 'permanently_deleted'].includes(
+                              rep.targetComment?.moderationStatus
+                            )
+                          : rep.articleId?.status === 'Draft';
+                      return (
                       <tr key={rep._id} className="hover:bg-surface/60 align-top">
                         <td className="py-4 px-5 whitespace-nowrap">
                           <span className="px-2.5 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold capitalize">
@@ -731,41 +740,48 @@ export default function ModerationPage() {
                         </td>
                         <td className="py-4 px-4 whitespace-nowrap">
                           <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
-                              rep.status === 'pending'
-                                ? 'bg-accent/15 text-ink'
-                                : rep.status === 'reviewed'
-                                ? 'bg-brand-wash text-brand-dark'
-                                : 'bg-surface text-muted border border-border'
-                            }`}
+                            className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                              isPending
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : isRemoved
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              }`}
                           >
-                            {rep.status}
+                            {isPending ? 'Pending' : isRemoved ? 'Removed' : 'Kept'}
                           </span>
                         </td>
                         <td className="py-4 px-5 whitespace-nowrap text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {rep.status !== 'reviewed' && (
+                            {!isRemoved && !alreadyRemoved && (
                               <button
                                 type="button"
-                                onClick={() => handleUpdateReportStatus(rep._id, 'reviewed')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-brand-wash text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white transition-colors"
+                                onClick={() => handleReportAction(rep, 'remove')}
+                                title={
+                                  rep.targetType === 'comment'
+                                    ? 'Remove reported comment from public view'
+                                    : 'Unpublish reported article (move to Draft)'
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors"
                               >
-                                <Check className="w-3 h-3" /> Review
+                                <Trash2 className="w-3 h-3" /> Remove
                               </button>
                             )}
-                            {rep.status !== 'dismissed' && (
+                            {isPending && (
                               <button
                                 type="button"
-                                onClick={() => handleUpdateReportStatus(rep._id, 'dismissed')}
-                                className="px-2.5 py-1 rounded-sm bg-surface border border-border text-xs font-medium text-muted hover:text-ink"
+                                onClick={() => handleReportAction(rep, 'keep')}
+                                title="Keep reported content live and close report"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors"
                               >
-                                Dismiss
+                                <Check className="w-3 h-3" /> Keep
                               </button>
                             )}
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

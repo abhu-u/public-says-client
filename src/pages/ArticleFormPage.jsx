@@ -53,7 +53,7 @@ export default function ArticleFormPage() {
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
   const [featuredImage, setFeaturedImage] = useState('');
-  const [featuredImageFit, setFeaturedImageFit] = useState('contain');
+  const [featuredImageFit, setFeaturedImageFit] = useState('cover');
   const [featuredImagePosition, setFeaturedImagePosition] = useState('50% 50%');
   const [heroImage, setHeroImage] = useState('');
   const [heroImageFit, setHeroImageFit] = useState('cover');
@@ -109,7 +109,7 @@ export default function ArticleFormPage() {
         setExcerpt(art.excerpt || '');
         setContent(art.content || '');
         setFeaturedImage(art.featuredImage || '');
-        setFeaturedImageFit(art.featuredImageFit || 'contain');
+        setFeaturedImageFit(art.featuredImageFit || 'cover');
         setFeaturedImagePosition(art.featuredImagePosition || '50% 50%');
         setHeroImage(art.heroImage || '');
         setHeroImageFit(art.heroImageFit || 'cover');
@@ -571,13 +571,16 @@ export default function ArticleFormPage() {
               <h3 className="font-display font-semibold text-base text-ink">
                 Featured Image
               </h3>
-              <p className="text-xs text-caption mt-0.5">
-                Only one featured image per article.
+              <p className="text-xs text-caption mt-0.5 leading-relaxed">
+                Only one featured image per article. Used across article cards and the article page.
+              </p>
+              <p className="text-[11px] font-semibold text-brand-dark mt-1">
+                Best suited: 1200 &times; 750 px (16:10 landscape)
               </p>
             </div>
 
             {featuredImage ? (
-              <div className="relative rounded-md overflow-hidden border border-border bg-surface">
+              <div className="relative rounded-md overflow-hidden border border-border bg-white">
                 <img
                   src={featuredImage}
                   alt="Featured preview"
@@ -586,7 +589,7 @@ export default function ArticleFormPage() {
                       ? { objectPosition: featuredImagePosition }
                       : undefined
                   }
-                  className={`w-full h-44 ${getImageFitClass(featuredImageFit)}`}
+                  className={`w-full aspect-[16/10] ${getImageFitClass(featuredImageFit)}`}
                 />
                 {featuredImageFit === 'cover' && (
                   <button
@@ -614,7 +617,7 @@ export default function ArticleFormPage() {
                   {uploadingImage ? 'Uploading...' : 'Upload Featured Image'}
                 </span>
                 <span className="text-xs text-caption mt-1">
-                  PNG, JPG, WebP up to 5MB
+                  Recommended 1200 &times; 750 px (16:10) · PNG, JPG, WebP up to 5MB
                 </span>
                 <input
                   type="file"
@@ -701,7 +704,7 @@ export default function ArticleFormPage() {
             </div>
 
             {heroImage ? (
-              <div className="relative rounded-md overflow-hidden border border-border bg-surface">
+              <div className="relative rounded-md overflow-hidden border border-border bg-white">
                 <img
                   src={heroImage}
                   alt="Hero card preview"
@@ -738,7 +741,7 @@ export default function ArticleFormPage() {
                   {uploadingHeroImage ? 'Uploading...' : 'Upload Hero Card Image'}
                 </span>
                 <span className="text-[11px] text-caption mt-0.5">
-                  Recommended 1200 &times; 900 px (4:3)
+                  Recommended 1200 &times; 900 px (4:3) · PNG, JPG, WebP up to 5MB
                 </span>
                 <input
                   type="file"
@@ -1006,15 +1009,6 @@ export default function ArticleFormPage() {
         onApplyPosition={(nextPos) => {
           if (cropTarget === 'hero') setHeroImagePosition(nextPos);
           else setFeaturedImagePosition(nextPos);
-        }}
-        onApplyCroppedUrl={(newUrl) => {
-          if (cropTarget === 'hero') {
-            setHeroImage(newUrl);
-            setHeroImagePosition('50% 50%');
-          } else {
-            setFeaturedImage(newUrl);
-            setFeaturedImagePosition('50% 50%');
-          }
         }}
         onClose={() => setCropTarget(null)}
       />

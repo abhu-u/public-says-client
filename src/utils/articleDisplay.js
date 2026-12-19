@@ -48,18 +48,25 @@ export function getImageFitClass(fit = 'cover') {
   return 'object-cover';
 }
 
+export function getFeaturedImageProps(art) {
+  if (!art) return { src: '', fitClass: 'object-cover', objectPosition: '50% 50%' };
+  const fit = art.featuredImageFit || 'cover';
+  return {
+    src: art.featuredImage || '',
+    fitClass: getImageFitClass(fit),
+    objectPosition: fit === 'cover' ? art.featuredImagePosition || '50% 50%' : '50% 50%',
+  };
+}
+
 export function getHeroImageProps(art) {
   if (!art) return { src: '', fitClass: 'object-cover', objectPosition: '50% 50%' };
   if (art.heroImage) {
+    const fit = art.heroImageFit || 'cover';
     return {
       src: art.heroImage,
-      fitClass: getImageFitClass(art.heroImageFit || 'cover'),
-      objectPosition: art.heroImagePosition || '50% 50%',
+      fitClass: getImageFitClass(fit),
+      objectPosition: fit === 'cover' ? art.heroImagePosition || '50% 50%' : '50% 50%',
     };
   }
-  return {
-    src: art.featuredImage || '',
-    fitClass: 'object-cover',
-    objectPosition: art.featuredImagePosition || '50% 50%',
-  };
+  return getFeaturedImageProps(art);
 }
