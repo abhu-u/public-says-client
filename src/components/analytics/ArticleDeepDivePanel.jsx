@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -15,11 +16,105 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { useToast } from '../ToastContext';
 import CustomSelect from '../CustomSelect';
 import Pagination from '../Pagination';
 import AnalyticsTimeCalendar from './AnalyticsTimeCalendar';
 
 const PAGE_SIZE = 10;
+
+function buildAndDownloadArticleCsv(detailData) {
+  if (!detailData?.article) return;
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const row = (cols) => cols.map(esc).join(',');
+  const a = detailData.article;
+  const m = detailData.metrics || {};
+  const today = new Date().toISOString().slice(0, 10);
+
+  const lines = [
+    row(['Article Analytics Export']),
+    row(['Title', a.title || '']),
+    row(['Slug', a.slug || '']),
+    row(['Category', a.category?.name || '']),
+    row(['Status', a.status || '']),
+    row(['Tags', (a.tags || []).join(', ')]),
+    row(['Published Date', a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : '']),
+    row(['Linked Poll', a.pollId?.question || 'None']),
+    '',
+    row(['Metric', 'Value']),
+    row(['Filtered Views', m.views ?? 0]),
+    row(['Cumulative All-Time Views', a.cumulativeViews ?? 0]),
+    row(['Linked Poll Votes', m.pollVotes ?? 0]),
+    row(['New Votes', m.newVotes ?? 0]),
+    row(['Option Switches', m.switches ?? 0]),
+    row(['Vote / View Conversion %', `${m.conversionRatePct ?? 0}%`]),
+    row(['Total Comments', m.commentsTotal ?? 0]),
+    row(['Active Comments', m.activeComments ?? 0]),
+    row(['Filtered / Moderated Comments', m.filteredComments ?? 0]),
+    row(['Anonymous Comments', m.anonymousComments ?? 0]),
+    row(['Unique Engaged Signed-In Users', m.uniqueEngagedUsers ?? 0]),
+    '',
+    row(['Daily Trend Timeline']),
+    row([
+      'Date',
+      'Article Views',
+      'Total Views',
+      'New Votes',
+      'Option Switches',
+      'Total Votes',
+      'Comments',
+    ]),
+    ...(detailData.timeline || []).map((t) =>
+      row([
+        t.date,
+        t.articleViews ?? 0,
+        t.totalViews ?? 0,
+        t.newVotes ?? 0,
+        t.switches ?? 0,
+        t.totalVotes ?? 0,
+        t.comments ?? 0,
+      ])
+    ),
+    '',
+    row(['Reader Locations (State)', 'Count', '%']),
+    ...(detailData.viewerDemographics?.locations?.items || []).map((it) =>
+      row([it.label, it.count, `${it.pct}%`])
+    ),
+    '',
+    row(['Reader Cities', 'Count', '%']),
+    ...(detailData.viewerDemographics?.cities?.items || []).map((it) =>
+      row([it.label, it.count, `${it.pct}%`])
+    ),
+    '',
+    row(['Reader Age Groups', 'Count', '%']),
+    ...(detailData.viewerDemographics?.ageGroups?.items || []).map((it) =>
+      row([it.label, it.count, `${it.pct}%`])
+    ),
+    '',
+    row(['Reader Gender', 'Count', '%']),
+    ...(detailData.viewerDemographics?.genders?.items || []).map((it) =>
+      row([it.label, it.count, `${it.pct}%`])
+    ),
+  ];
+
+  if (detailData.commentStances?.length > 0) {
+    lines.push('', row(['Commenter Stance on Linked Poll', 'Count']));
+    for (const st of detailData.commentStances) {
+      lines.push(row([st.label, st.count]));
+    }
+  }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const safeSlug = (a.slug || a._id || 'article').replace(/[^a-z0-9-_]/gi, '-');
+  link.href = url;
+  link.download = `publicsays-article-${safeSlug}-${today}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 function MiniBreakdownList({ title, icon: Icon, items = [] }) {
   const max = Math.max(1, ...items.map((i) => i.count));
@@ -63,10 +158,32 @@ export default function ArticleDeepDivePanel({
   selectedArticleId = '',
   onSelectArticle,
 }) {
+  const { addToast } = useToast();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [exportingId, setExportingId] = useState('');
+
+  const handleRowCsvDownload = async (e, articleId) => {
+    e.stopPropagation();
+    if (detail?.article?._id === articleId) {
+      buildAndDownloadArticleCsv(detail);
+      return;
+    }
+    setExportingId(articleId);
+    try {
+      const res = await api.analytics.article(articleId, {
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+      });
+      buildAndDownloadArticleCsv(res);
+    } catch (err) {
+      addToast(err.message || 'Failed to export article CSV', 'warning');
+    } finally {
+      setExportingId('');
+    }
+  };
 
   const filteredArticles = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -153,6 +270,13 @@ export default function ArticleDeepDivePanel({
             </div>
             {detail?.article && (
               <>
+                <button
+                  type="button"
+                  onClick={() => buildAndDownloadArticleCsv(detail)}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" /> Export Article CSV
+                </button>
                 <Link
                   to={`/article/${detail.article.slug}`}
                   target="_blank"
@@ -381,6 +505,7 @@ export default function ArticleDeepDivePanel({
                   <th className="py-2.5 px-3.5 text-right">All-Time Views</th>
                   <th className="py-2.5 px-3.5 text-right">Linked Poll Votes</th>
                   <th className="py-2.5 px-3.5 text-right">Comments</th>
+                  <th className="py-2.5 px-3.5 text-right">CSV</th>
                   <th className="py-2.5 px-3.5 text-right">Inspect</th>
                 </tr>
               </thead>
@@ -428,6 +553,18 @@ export default function ArticleDeepDivePanel({
                     </td>
                     <td className="py-2.5 px-3.5 text-right text-muted tabular-nums">
                       {art.commentsCount}
+                    </td>
+                    <td className="py-2.5 px-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => handleRowCsvDownload(e, art._id)}
+                        disabled={exportingId === art._id}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-white text-[11px] font-semibold text-ink hover:border-brand hover:text-brand disabled:opacity-50"
+                        title="Download article-level CSV"
+                      >
+                        <Download className="w-3 h-3" />
+                        {exportingId === art._id ? '…' : 'CSV'}
+                      </button>
                     </td>
                     <td className="py-2.5 px-3.5 text-right">
                       <span className="text-brand font-semibold">Inspect →</span>
