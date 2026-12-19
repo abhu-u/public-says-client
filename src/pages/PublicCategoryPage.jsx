@@ -166,16 +166,22 @@ export default function PublicCategoryPage() {
     if (loadingHeader) return;
     let active = true;
     setLoading(true);
+    const excludeSet = new Set([
+      ...bannerArticles.map((a) => String(a._id)),
+      ...popularArticles.map((a) => String(a._id)),
+    ]);
     api.articles
       .list({
         status: 'Published',
         categorySlug: slug,
+        excludeIds: Array.from(excludeSet).join(','),
         page,
         limit: LIST_LIMIT,
       })
       .then((res) => {
         if (!active) return;
-        setArticles(res.items || []);
+        const uniqueItems = (res.items || []).filter((a) => !excludeSet.has(String(a._id)));
+        setArticles(uniqueItems);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
       })
@@ -188,7 +194,7 @@ export default function PublicCategoryPage() {
     return () => {
       active = false;
     };
-  }, [slug, page, loadingHeader]);
+  }, [slug, page, loadingHeader, bannerArticles, popularArticles]);
 
   const activeSlide = bannerArticles[bannerIdx] || null;
   const activePoll = activeSlide?.pollId || null;

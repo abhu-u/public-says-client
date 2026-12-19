@@ -55,7 +55,7 @@ export default function PublicHomePage() {
   useEffect(() => {
     Promise.all([
       api.siteConfig.getHomepage().catch(() => null),
-      api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 25 }),
+      api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 100 }),
       api.articles.list({ status: 'Published', page: 1, limit: 100 }),
       api.events.list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 8 }),
       api.categories.list({ activeOnly: 'true', excludeSystem: 'true' }),
@@ -106,7 +106,7 @@ export default function PublicHomePage() {
           return result.filter(Boolean);
         };
 
-        const takeUnique = (list, limit, seenSet = new Set()) => {
+        const takeUnique = (list, limit, seenSet) => {
           const out = [];
           for (const item of list || []) {
             if (out.length >= limit) break;
@@ -118,24 +118,28 @@ export default function PublicHomePage() {
           return out;
         };
 
+        // Track every article already placed on the page so no article appears twice
+        const pageSeenIds = new Set();
+
         // 1. Hero Section (LHS, recency-based when slots aren't pinned; never hijacks pinned RHS/Category items)
         const heroFallback = allRecent.filter(
           (a) => !pinnedRhsIds.has(String(a._id)) && !configuredCatIds.has(String(a._id))
         );
-        const topHero = fillSlots(configuredHero, heroFallback, heroLimit);
-        const heroSeenIds = new Set(topHero.map((a) => String(a._id)));
+        const topHero = fillSlots(configuredHero, heroFallback, heroLimit, pageSeenIds);
+        topHero.forEach((a) => pageSeenIds.add(String(a._id)));
 
-        // 2. Latest Stories RHS (3 cards, recency-based when slots aren't pinned)
+        // 2. Latest Stories RHS (3 cards, recency-based when slots aren't pinned; never duplicates Hero or pinned Category items)
         const rhsFallback = allRecent.filter(
           (a) => !pinnedHeroIds.has(String(a._id)) && !configuredCatIds.has(String(a._id))
         );
-        const topRhs = fillSlots(configuredRhs, rhsFallback, 3, heroSeenIds);
+        const topRhs = fillSlots(configuredRhs, rhsFallback, 3, pageSeenIds);
+        topRhs.forEach((a) => pageSeenIds.add(String(a._id)));
 
         setMainBanner(topHero);
         setSideBanner(topRhs);
         setEvents(evRes.items || []);
 
-        // 3. Category Rows (3 cards per category, recency-based after pinned slots — no unseen filter)
+        // 3. Category Rows (3 cards per category, recency-based after pinned slots; strictly deduplicated across the page)
         const highlightMap = new Map(
           (siteCfg?.categoryHighlights || []).map((ch) => [String(ch.categoryId), ch.articles || []])
         );
@@ -147,21 +151,30 @@ export default function PublicHomePage() {
           const catIdStr = String(cat._id);
           const customSlots = (highlightMap.get(catIdStr) || []).slice(0, 3);
           const catRecent = allRecent.filter(
-            (a) => String(a.categoryId?._id || a.categoryId) === catIdStr
+            (a) =>
+              String(a.categoryId?._id || a.categoryId) === catIdStr &&
+              !pageSeenIds.has(String(a._id)) &&
+              !configuredCatIds.has(String(a._id))
           );
-          let catArticles = fillSlots(customSlots, catRecent, 3);
+          let catArticles = fillSlots(customSlots, catRecent, 3, pageSeenIds);
+          catArticles.forEach((a) => pageSeenIds.add(String(a._id)));
 
           if (catArticles.length < 3) {
+            const needed = 3 - catArticles.length;
             const catFillRes = await api.articles.list({
               status: 'Published',
               categoryId: cat._id,
               page: 1,
-              limit: 6,
+              limit: needed + 6,
+              excludeIds: Array.from(pageSeenIds).join(','),
             });
-            const rowSeen = new Set(catArticles.map((a) => String(a._id)));
             catArticles = [
               ...catArticles,
-              ...takeUnique(catFillRes.items || [], 3 - catArticles.length, rowSeen),
+              ...takeUnique(
+                (catFillRes.items || []).filter((a) => !configuredCatIds.has(String(a._id))),
+                needed,
+                pageSeenIds
+              ),
             ];
           }
 
@@ -175,16 +188,15 @@ export default function PublicHomePage() {
         }
         setCategoryBlocks(blocks);
 
-        // 4. Sticky Popular Posts Rail (Extreme RHS — popularity by views desc, falling back to recency)
-        const popRailSeen = new Set();
-        const popItems = takeUnique([...allPopular, ...allRecent], popularLimit, popRailSeen);
+        // 4. Sticky Popular Posts Rail (Extreme RHS — popularity by views desc, falling back to recency; strictly deduplicated)
+        const popItems = takeUnique([...allPopular, ...allRecent], popularLimit, pageSeenIds);
         setPopularPosts(popItems);
 
-        // 5. Mixed Feed (2 rows = 8 cards after category blocks — round-robin by recency across categories)
+        // 5. Mixed Feed (2 rows = 8 cards after category blocks — round-robin by recency; strictly deduplicated)
         const mixedLimit = 8;
         const groupedByCategory = new Map();
         for (const item of allRecent) {
-          if (!item?._id) continue;
+          if (!item?._id || pageSeenIds.has(String(item._id))) continue;
           const cid = String(item.categoryId?._id || item.categoryId || 'other');
           if (!groupedByCategory.has(cid)) groupedByCategory.set(cid, []);
           groupedByCategory.get(cid).push(item);
@@ -197,6 +209,7 @@ export default function PublicHomePage() {
             if (mixedList.length >= mixedLimit) break;
             const nextItem = list.shift();
             if (nextItem) {
+              pageSeenIds.add(String(nextItem._id));
               mixedList.push(nextItem);
               addedInPass = true;
             }
