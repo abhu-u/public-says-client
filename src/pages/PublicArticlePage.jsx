@@ -222,8 +222,21 @@ export default function PublicArticlePage() {
     executePostComment(trimmed, isAnonymous);
   };
 
+  const openReportModal = (target) => {
+    if (!user) {
+      addToast('Please sign in to report content', 'warning');
+      openAuthModal(() => setReportTarget(target));
+      return;
+    }
+    setReportTarget(target);
+  };
+
   const handleReportSubmit = async (e) => {
     e.preventDefault();
+    if (!user) {
+      openAuthModal();
+      return;
+    }
     if (!reportTarget || !reportReason.trim()) return;
     setReporting(true);
     try {
@@ -401,6 +414,14 @@ export default function PublicArticlePage() {
                 year: 'numeric',
               })}
             </span>
+            <button
+              type="button"
+              onClick={() => openReportModal({ targetType: 'article', targetId: article._id })}
+              className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border text-[11px] font-medium text-caption hover:text-ink hover:border-brand/50 transition-colors"
+              title="Report this article"
+            >
+              <Flag className="w-3 h-3" /> Report
+            </button>
           </div>
 
           <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-[42px] text-ink tracking-tight leading-[1.12] w-full">
@@ -989,7 +1010,7 @@ export default function PublicArticlePage() {
                         {!c.isOwnComment && (
                           <button
                             type="button"
-                            onClick={() => setReportTarget({ targetType: 'comment', targetId: c._id })}
+                            onClick={() => openReportModal({ targetType: 'comment', targetId: c._id })}
                             className="inline-flex items-center gap-1 text-[11px] text-caption hover:text-ink"
                           >
                             <Flag className="w-3 h-3" /> Report

@@ -15,6 +15,8 @@ import {
   Link2,
   Share2,
   Crop,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
@@ -70,6 +72,7 @@ export default function ArticleFormPage() {
   const [tagInput, setTagInput] = useState('');
   const [status, setStatus] = useState('Draft');
   const [slug, setSlug] = useState('');
+  const [showPreview, setShowPreview] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePollData, setSharePollData] = useState(null);
@@ -975,6 +978,138 @@ export default function ArticleFormPage() {
             </div>
           </div>
         )}
+
+        {/* Live Article Preview (before saving) */}
+        <div className="lg:col-span-3 bg-white border border-border rounded-lg p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display font-semibold text-base text-ink flex items-center gap-2">
+                <Eye className="w-4 h-4 text-brand shrink-0" />
+                Article Preview (Unsaved Changes)
+              </h3>
+              <p className="text-xs text-caption mt-0.5">
+                Preview how your title, featured image, body content, and linked poll will look before saving.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPreview((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors self-start sm:self-auto"
+            >
+              {showPreview ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" /> Hide Preview
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5" /> Preview Article
+                </>
+              )}
+            </button>
+          </div>
+
+          {showPreview && (
+            <div className="border border-border rounded-xl bg-surface/50 p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-brand-wash text-brand-dark font-semibold">
+                  {categories.find((c) => c._id === categoryId)?.name || 'Category'}
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-white border border-border text-muted font-medium">
+                  Status: {status}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink leading-tight">
+                  {title.trim() || 'Untitled Article'}
+                </h1>
+                {excerpt.trim() && (
+                  <p className="text-sm sm:text-base text-muted leading-relaxed">{excerpt}</p>
+                )}
+              </div>
+
+              {featuredImage && (
+                <div className="rounded-xl overflow-hidden bg-white border border-border aspect-[16/9] max-h-[420px] w-full">
+                  <img
+                    src={featuredImage}
+                    alt={title || 'Featured preview'}
+                    style={{ objectPosition: featuredImagePosition || '50% 50%' }}
+                    className={`w-full h-full ${getImageFitClass(featuredImageFit)}`}
+                  />
+                </div>
+              )}
+
+              {content ? (
+                <div
+                  className="prose prose-sm sm:prose max-w-none text-ink bg-white border border-border rounded-xl p-5"
+                  dangerouslySetInnerHTML={{ __html: content }}
+                />
+              ) : (
+                <p className="text-xs text-caption italic bg-white border border-border rounded-xl p-4">
+                  No article body content yet.
+                </p>
+              )}
+
+              {galleryImages.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+                    Gallery ({galleryImages.length})
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {galleryImages.map((imgUrl, idx) => (
+                      <div
+                        key={`${imgUrl}-${idx}`}
+                        className="aspect-[4/3] rounded-lg overflow-hidden border border-border bg-white"
+                      >
+                        <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {youtubeUrl.trim() && (
+                <div className="text-xs text-muted bg-white border border-border rounded-lg px-3.5 py-2.5">
+                  YouTube Embed: <span className="font-mono text-ink">{youtubeUrl}</span>
+                </div>
+              )}
+
+              {selectedPoll && (
+                <div className="bg-white border border-brand-border rounded-xl p-5 space-y-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
+                    Linked Poll Preview
+                  </p>
+                  <h4 className="font-display font-bold text-base sm:text-lg text-ink">
+                    {selectedPoll.question}
+                  </h4>
+                  <div className="space-y-2">
+                    {(selectedPoll.options || []).map((opt, idx) => (
+                      <div
+                        key={opt._id || idx}
+                        className="px-4 py-2.5 rounded-full border border-border bg-surface/60 text-xs font-medium text-ink"
+                      >
+                        {opt.text}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {tags.map((t) => (
+                    <span
+                      key={t}
+                      className="px-2.5 py-1 rounded-full bg-white border border-border text-xs text-muted"
+                    >
+                      #{t}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </form>
 
       {/* Share & Embed Modal (matches user side) */}

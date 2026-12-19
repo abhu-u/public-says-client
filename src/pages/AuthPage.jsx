@@ -139,6 +139,7 @@ export default function AuthPage({ initialMode = 'login' }) {
       } else if (!otpStep) {
         const validationErr = validateBasicProfileFields({
           name,
+          username,
           age,
           gender,
           country,
@@ -347,9 +348,10 @@ export default function AuthPage({ initialMode = 'login' }) {
                   </div>
                   <input
                     type="text"
+                    required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Username (optional)"
+                    placeholder="Username"
                     maxLength={50}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm text-ink focus:outline-none focus:border-brand"
                   />

@@ -472,7 +472,7 @@ export default function PublicCategoryPage() {
                           key={activeSlide._id}
                           className="flex-1 flex flex-col min-h-0 md:overflow-y-auto animate-slide-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                         >
-                          <div className="md:my-auto space-y-2.5 sm:space-y-3 py-1">
+                          <div className="space-y-2.5 sm:space-y-3">
                             <Link
                               to={`/article/${activeSlide.slug}`}
                               title={activeSlide.pollId?.question || activeSlide.title}

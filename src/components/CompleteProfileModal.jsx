@@ -46,6 +46,7 @@ export default function CompleteProfileModal() {
     e.preventDefault();
     const validationErr = validateBasicProfileFields({
       name,
+      username,
       age,
       gender,
       country,
@@ -130,10 +131,11 @@ export default function CompleteProfileModal() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-ink mb-1">
-                    Username <span className="text-caption font-normal">(optional)</span>
+                    Username
                   </label>
                   <input
                     type="text"
+                    required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Choose a username"

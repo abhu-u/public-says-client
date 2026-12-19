@@ -781,7 +781,7 @@ export default function PublicLayout({ children }) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-md bg-brand-wash text-brand-dark border border-brand-border text-xs font-semibold hover:bg-[#FF2F75] hover:bg-gradient-to-r hover:from-[#FF2F75] hover:to-[#FD4040] hover:text-white hover:border-transparent transition-all"
                 >
                   <User className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{user.name}</span>
+                  <span className="hidden sm:inline">{user.username || user.name}</span>
                 </Link>
               ) : (
                 <Link

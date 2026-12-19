@@ -449,7 +449,7 @@ export default function PublicHomePage() {
                   </div>
 
                   {/* Right: Top Actions (Insights & Share), Headline above Description, Interactive Poll & Pinned Toggle Footer */}
-                  <div className="relative z-10 flex flex-col justify-between gap-2.5 py-0.5 md:min-h-0">
+                  <div className="relative z-10 flex flex-col justify-between gap-2.5 md:min-h-0">
                     <div className="flex items-center justify-end gap-2 shrink-0">
                       {insightsUnlockedHero ? (
                         <button
@@ -483,7 +483,7 @@ export default function PublicHomePage() {
                       key={activeSlide._id}
                       className="flex-1 flex flex-col min-h-0 md:overflow-y-auto animate-slide-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                      <div className="md:my-auto space-y-2.5 sm:space-y-3 py-1">
+                      <div className="space-y-2.5 sm:space-y-3">
                         <Link
                           to={`/article/${activeSlide.slug}`}
                           title={activeSlide.pollId?.question || activeSlide.title}
@@ -784,9 +784,9 @@ export default function PublicHomePage() {
                   <div className="flex items-center justify-between gap-3">
                     <Link
                       to={`/category/${category.slug}`}
-                      className="inline-flex items-center gap-2.5 font-display font-bold text-2xl sm:text-[27px] tracking-tight text-ink hover:text-brand transition-colors group"
+                      className="inline-flex items-center gap-2.5 font-display font-bold text-xl text-ink hover:text-brand transition-colors group"
                     >
-                      <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
+                      <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
                       {category.name}
                     </Link>
                     <Link

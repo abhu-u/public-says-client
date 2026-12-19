@@ -107,6 +107,7 @@ export default function AuthModal() {
       } else if (!otpStep) {
         const validationErr = validateBasicProfileFields({
           name,
+          username,
           age,
           gender,
           country,
@@ -306,9 +307,10 @@ export default function AuthModal() {
                 </div>
                 <input
                   type="text"
+                  required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Username (optional)"
+                  placeholder="Username"
                   maxLength={50}
                   className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                 />
