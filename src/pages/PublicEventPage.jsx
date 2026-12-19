@@ -16,6 +16,7 @@ import {
 import { api } from '../api/client';
 import BusyLabel from '../components/BusyLabel';
 import PublicLayout from '../components/PublicLayout';
+import LazyImage from '../components/LazyImage';
 import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
@@ -547,7 +548,8 @@ export default function PublicEventPage() {
             {event.heroImage && (
               <div className="lg:col-span-5">
                 <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/70 shadow-md">
-                  <img
+                  <LazyImage
+                    eager
                     src={event.heroImage}
                     alt={event.customTitle || event.name}
                     className="w-full h-full object-cover"

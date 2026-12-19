@@ -6,7 +6,12 @@ import { useToast } from './ToastContext';
 import ModalPortal from './ModalPortal';
 import CustomSelect from './CustomSelect';
 import BusyLabel from './BusyLabel';
-import { COUNTRY_OPTIONS, GENDER_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
+import {
+  COUNTRY_OPTIONS,
+  GENDER_OPTIONS,
+  STATE_OPTIONS,
+  validateBasicProfileFields,
+} from '../utils/profileOptions';
 
 export default function CompleteProfileModal() {
   const { user, needsProfileModal, refreshUser } = useAuth();
@@ -39,15 +44,19 @@ export default function CompleteProfileModal() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !age || !country || !location || !city.trim()) {
-      setError('Please complete all required profile details (name, age, country, state, and city) before continuing.');
+    const validationErr = validateBasicProfileFields({
+      name,
+      age,
+      gender,
+      country,
+      location,
+      city,
+    });
+    if (validationErr) {
+      setError(validationErr);
       return;
     }
     const ageNum = Number(age);
-    if (!Number.isFinite(ageNum) || ageNum < 13 || ageNum > 120) {
-      setError('Please enter a valid age between 13 and 120.');
-      return;
-    }
     setError('');
     setSaving(true);
     try {
@@ -191,7 +200,7 @@ export default function CompleteProfileModal() {
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Gender <span className="text-caption font-normal">(optional)</span>
+                  Gender <span className="text-brand">*</span>
                 </label>
                 <CustomSelect
                   value={gender}

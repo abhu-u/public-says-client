@@ -34,9 +34,14 @@ function isHomeCategory(cat) {
 
 const PublicNavContext = createContext(null);
 
+export function usePublicNav() {
+  return useContext(PublicNavContext);
+}
+
 export function PublicNavProvider({ children }) {
   const [categories, setCategories] = useState([]);
   const [featuredEvent, setFeaturedEvent] = useState(null);
+  const [sitePages, setSitePages] = useState(null);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [eventsLoading, setEventsLoading] = useState(false);
@@ -54,10 +59,15 @@ export function PublicNavProvider({ children }) {
         .getHomepage()
         .then((cfg) => cfg?.highlightedEvent || null)
         .catch(() => null),
-    ]).then(([cats, featEv]) => {
+      api.sitePages
+        .list()
+        .then((data) => (Array.isArray(data) ? data : []))
+        .catch(() => null),
+    ]).then(([cats, featEv, pagesList]) => {
       if (!active) return;
       setCategories(cats);
       setFeaturedEvent(featEv);
+      if (pagesList) setSitePages(pagesList);
       setLoaded(true);
     });
     return () => {
@@ -92,6 +102,7 @@ export function PublicNavProvider({ children }) {
     () => ({
       categories,
       featuredEvent,
+      sitePages,
       upcomingEvents,
       loaded,
       eventsLoading,
@@ -101,6 +112,7 @@ export function PublicNavProvider({ children }) {
     [
       categories,
       featuredEvent,
+      sitePages,
       upcomingEvents,
       loaded,
       eventsLoading,
@@ -116,7 +128,7 @@ const DESKTOP_NAV_SKELETON_WIDTHS = ['w-14', 'w-20', 'w-16', 'w-24', 'w-20', 'w-
 const MOBILE_NAV_SKELETON_WIDTHS = ['w-14', 'w-20', 'w-24', 'w-16', 'w-20'];
 
 export default function PublicLayout({ children }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const location = useLocation();
   const sharedNav = useContext(PublicNavContext);
   const [localCategories, setLocalCategories] = useState([]);
@@ -129,9 +141,45 @@ export default function PublicLayout({ children }) {
 
   const categories = sharedNav ? sharedNav.categories : localCategories;
   const featuredEvent = sharedNav ? sharedNav.featuredEvent : localFeaturedEvent;
+  const sitePages = sharedNav?.sitePages || null;
   const upcomingEvents = sharedNav ? sharedNav.upcomingEvents : localUpcomingEvents;
   const navLoaded = sharedNav ? sharedNav.loaded : localLoaded;
   const eventsLoading = sharedNav ? sharedNav.eventsLoading : localEventsLoading;
+
+  const visiblePageMap = useMemo(() => {
+    if (!Array.isArray(sitePages)) return null;
+    return new Map(sitePages.map((p) => [p.slug, p]));
+  }, [sitePages]);
+
+  const companyFooterLinks = useMemo(() => {
+    const base = [
+      { slug: 'about-us', to: '/about', label: 'About Us' },
+      { slug: 'editorial-guidelines', to: '/editorial-guidelines', label: 'Editorial Guidelines' },
+      { slug: 'poll-methodology', to: '/poll-methodology', label: 'Poll Methodology' },
+    ];
+    if (!visiblePageMap) return base;
+    return base
+      .filter((item) => visiblePageMap.has(item.slug))
+      .map((item) => ({
+        ...item,
+        label: visiblePageMap.get(item.slug)?.title || item.label,
+      }));
+  }, [visiblePageMap]);
+
+  const legalFooterLinks = useMemo(() => {
+    const base = [
+      { slug: 'privacy-policy', to: '/privacy-policy', label: 'Privacy Policy' },
+      { slug: 'terms-of-service', to: '/terms-of-service', label: 'Terms of Service' },
+      { slug: 'community-guidelines', to: '/community-guidelines', label: 'Community Guidelines' },
+    ];
+    if (!visiblePageMap) return base;
+    return base
+      .filter((item) => visiblePageMap.has(item.slug))
+      .map((item) => ({
+        ...item,
+        label: visiblePageMap.get(item.slug)?.title || item.label,
+      }));
+  }, [visiblePageMap]);
 
   // Responsive nav & hover dropdown state
   const navContainerRef = useRef(null);
@@ -721,7 +769,12 @@ export default function PublicLayout({ children }) {
             </nav>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {user ? (
+              {authLoading ? (
+                <span
+                  className="inline-block h-8 sm:h-9 w-20 sm:w-24 rounded-md bg-[#E4E8F2]/80 animate-pulse"
+                  aria-label="Loading account"
+                />
+              ) : user ? (
                 <Link
                   to="/profile"
                   onClick={() => setMobileMenuOpen(false)}
@@ -849,7 +902,12 @@ export default function PublicLayout({ children }) {
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-border bg-white shadow-lg">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-5 py-4 space-y-4">
-              {user ? (
+              {authLoading ? (
+                <div
+                  className="h-12 rounded-xl bg-[#E4E8F2]/80 animate-pulse"
+                  aria-label="Loading account"
+                />
+              ) : user ? (
                 <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-border/80">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-ink truncate">
@@ -974,21 +1032,13 @@ export default function PublicLayout({ children }) {
                 Company
               </h3>
               <ul className="space-y-2 text-xs font-medium text-white/75">
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    About Us
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    Editorial Guidelines
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    Poll Methodology
-                  </Link>
-                </li>
+                {companyFooterLinks.map((item) => (
+                  <li key={item.slug}>
+                    <Link to={item.to} className="hover:text-white transition-colors">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
                 <li>
                   <Link to="/contact" className="hover:text-white transition-colors">
                     Contact Us
@@ -997,28 +1047,22 @@ export default function PublicLayout({ children }) {
               </ul>
             </div>
 
-            <div className="md:col-span-3 space-y-2.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Legal
-              </h3>
-              <ul className="space-y-2 text-xs font-medium text-white/75">
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/" className="hover:text-white transition-colors">
-                    Community Standards
-                  </Link>
-                </li>
-              </ul>
-            </div>
+            {legalFooterLinks.length > 0 && (
+              <div className="md:col-span-3 space-y-2.5">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-white/50">
+                  Legal
+                </h3>
+                <ul className="space-y-2 text-xs font-medium text-white/75">
+                  {legalFooterLinks.map((item) => (
+                    <li key={item.slug}>
+                      <Link to={item.to} className="hover:text-white transition-colors">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] text-white/60">

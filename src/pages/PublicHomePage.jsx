@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
+import LazyImage from '../components/LazyImage';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import HeroPollDescription from '../components/HeroPollDescription';
@@ -50,7 +51,7 @@ export default function PublicHomePage() {
   useEffect(() => {
     Promise.all([
       api.siteConfig.getHomepage().catch(() => null),
-      api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 100 }),
+      api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 25 }),
       api.articles.list({ status: 'Published', page: 1, limit: 100 }),
       api.events.list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 8 }),
       api.categories.list({ activeOnly: 'true', excludeSystem: 'true' }),
@@ -62,6 +63,18 @@ export default function PublicHomePage() {
         const configuredRhs = siteCfg?.rhsArticles || [];
         const allPopular = popRes.items || [];
         const allRecent = latRes.items || [];
+        const configuredCatIds = new Set(
+          (siteCfg?.categoryHighlights || [])
+            .flatMap((ch) => (ch.articles || []).slice(0, 3))
+            .filter(Boolean)
+            .map((a) => String(a._id))
+        );
+        const pinnedHeroIds = new Set(
+          configuredHero.filter(Boolean).map((a) => String(a._id))
+        );
+        const pinnedRhsIds = new Set(
+          configuredRhs.filter(Boolean).map((a) => String(a._id))
+        );
 
         const fillSlots = (selected, fallbackList, limit, excludeSet = new Set()) => {
           const result = new Array(limit).fill(null);
@@ -89,16 +102,7 @@ export default function PublicHomePage() {
           return result.filter(Boolean);
         };
 
-        const topPop = fillSlots(configuredHero, allPopular, heroLimit);
-        const bannerSeenIds = new Set(topPop.map((a) => String(a._id)));
-
-        const rhsFallback = [...allRecent, ...allPopular];
-        const topLat = fillSlots(configuredRhs, rhsFallback, 3, bannerSeenIds);
-        topLat.forEach((a) => bannerSeenIds.add(String(a._id)));
-
-        const pageSeenIds = new Set(bannerSeenIds);
-
-        const takeUnique = (list, limit, seenSet = pageSeenIds) => {
+        const takeUnique = (list, limit, seenSet = new Set()) => {
           const out = [];
           for (const item of list || []) {
             if (out.length >= limit) break;
@@ -110,11 +114,24 @@ export default function PublicHomePage() {
           return out;
         };
 
-        setMainBanner(topPop);
-        setSideBanner(topLat);
+        // 1. Hero Section (LHS, recency-based when slots aren't pinned; never hijacks pinned RHS/Category items)
+        const heroFallback = allRecent.filter(
+          (a) => !pinnedRhsIds.has(String(a._id)) && !configuredCatIds.has(String(a._id))
+        );
+        const topHero = fillSlots(configuredHero, heroFallback, heroLimit);
+        const heroSeenIds = new Set(topHero.map((a) => String(a._id)));
+
+        // 2. Latest Stories RHS (3 cards, recency-based when slots aren't pinned)
+        const rhsFallback = allRecent.filter(
+          (a) => !pinnedHeroIds.has(String(a._id)) && !configuredCatIds.has(String(a._id))
+        );
+        const topRhs = fillSlots(configuredRhs, rhsFallback, 3, heroSeenIds);
+
+        setMainBanner(topHero);
+        setSideBanner(topRhs);
         setEvents(evRes.items || []);
 
-        // 1. Build per-category blocks first so categories always fill well from published posts
+        // 3. Category Rows (3 cards per category, recency-based after pinned slots — no unseen filter)
         const highlightMap = new Map(
           (siteCfg?.categoryHighlights || []).map((ch) => [String(ch.categoryId), ch.articles || []])
         );
@@ -124,46 +141,24 @@ export default function PublicHomePage() {
         const blocks = [];
         for (const cat of activeCats) {
           const catIdStr = String(cat._id);
-          const customList = (highlightMap.get(catIdStr) || []).filter(
-            (a) => a && a._id && !pageSeenIds.has(String(a._id))
+          const customSlots = (highlightMap.get(catIdStr) || []).slice(0, 3);
+          const catRecent = allRecent.filter(
+            (a) => String(a.categoryId?._id || a.categoryId) === catIdStr
           );
-          let catArticles = takeUnique(customList, 3, pageSeenIds);
+          let catArticles = fillSlots(customSlots, catRecent, 3);
 
           if (catArticles.length < 3) {
-            const needed = 3 - catArticles.length;
-            const catPool = allRecent.filter(
-              (a) => String(a.categoryId?._id || a.categoryId) === catIdStr && !pageSeenIds.has(String(a._id))
-            );
-            catArticles = [...catArticles, ...takeUnique(catPool, needed, pageSeenIds)];
-          }
-
-          if (catArticles.length < 3) {
-            const needed = 3 - catArticles.length;
             const catFillRes = await api.articles.list({
               status: 'Published',
               categoryId: cat._id,
-              sort: catArticles.length === 0 ? 'popular' : undefined,
               page: 1,
-              limit: needed + 6,
-              excludeIds: Array.from(pageSeenIds).join(','),
+              limit: 6,
             });
+            const rowSeen = new Set(catArticles.map((a) => String(a._id)));
             catArticles = [
               ...catArticles,
-              ...takeUnique(catFillRes.items || [], needed, pageSeenIds),
+              ...takeUnique(catFillRes.items || [], 3 - catArticles.length, rowSeen),
             ];
-          }
-
-          // Fallback within category excluding only Hero/Latest banners if total category posts < 3 unseen
-          if (catArticles.length < 3) {
-            const needed = 3 - catArticles.length;
-            const localExclude = new Set([
-              ...bannerSeenIds,
-              ...catArticles.map((a) => String(a._id)),
-            ]);
-            const catFallbackPool = allRecent.filter(
-              (a) => String(a.categoryId?._id || a.categoryId) === catIdStr && !localExclude.has(String(a._id))
-            );
-            catArticles = [...catArticles, ...takeUnique(catFallbackPool, needed, localExclude)];
           }
 
           if (catArticles.length > 0) {
@@ -176,28 +171,28 @@ export default function PublicHomePage() {
         }
         setCategoryBlocks(blocks);
 
-        // 2. Popular Posts (extreme RHS rail): strictly unseen popular posts (no duplication with categories)
-        const popItems = takeUnique(allPopular, popularLimit, pageSeenIds);
+        // 4. Sticky Popular Posts Rail (Extreme RHS — popularity by views desc, falling back to recency)
+        const popRailSeen = new Set();
+        const popItems = takeUnique([...allPopular, ...allRecent], popularLimit, popRailSeen);
         setPopularPosts(popItems);
 
-        // 3. Mixed Posts (2 rows = 8 cards after category blocks): unseen round-robin across categories
+        // 5. Mixed Feed (2 rows = 8 cards after category blocks — round-robin by recency across categories)
         const mixedLimit = 8;
-        const groupedUnseen = new Map();
+        const groupedByCategory = new Map();
         for (const item of allRecent) {
-          if (!item?._id || pageSeenIds.has(String(item._id))) continue;
+          if (!item?._id) continue;
           const cid = String(item.categoryId?._id || item.categoryId || 'other');
-          if (!groupedUnseen.has(cid)) groupedUnseen.set(cid, []);
-          groupedUnseen.get(cid).push(item);
+          if (!groupedByCategory.has(cid)) groupedByCategory.set(cid, []);
+          groupedByCategory.get(cid).push(item);
         }
         const mixedList = [];
         let addedInPass = true;
         while (mixedList.length < mixedLimit && addedInPass) {
           addedInPass = false;
-          for (const [, list] of groupedUnseen) {
+          for (const [, list] of groupedByCategory) {
             if (mixedList.length >= mixedLimit) break;
             const nextItem = list.shift();
             if (nextItem) {
-              pageSeenIds.add(String(nextItem._id));
               mixedList.push(nextItem);
               addedInPass = true;
             }
@@ -376,10 +371,10 @@ export default function PublicHomePage() {
                       className="relative group/hero-img block w-full aspect-[4/3] md:aspect-auto md:flex-1 min-h-0 rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/60 shadow-sm animate-slide-fade"
                     >
                       {heroImageCfg.src ? (
-                        <img
+                        <LazyImage
+                          eager
                           src={heroImageCfg.src}
                           alt={activeSlide.pollId?.question || activeSlide.title}
-                          decoding="async"
                           style={{ objectPosition: heroImageCfg.objectPosition }}
                           className={`w-full h-full ${heroImageCfg.fitClass} transition-transform duration-500 ease-out group-hover/hero-img:scale-[1.03]`}
                         />
@@ -622,11 +617,9 @@ export default function PublicHomePage() {
                             className="relative w-full h-[180px] sm:h-[200px] lg:h-[154px] xl:h-[168px] bg-surface overflow-hidden shrink-0 block"
                           >
                             {leadStory.featuredImage ? (
-                              <img
+                              <LazyImage
                                 src={leadStory.featuredImage}
                                 alt={getCardDisplayTitle(leadStory)}
-                                loading="lazy"
-                                decoding="async"
                                 style={{ objectPosition: leadStory.featuredImagePosition || '50% 50%' }}
                                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                               />
@@ -672,23 +665,23 @@ export default function PublicHomePage() {
                             restStories.length === 2 ? 'lg:grid-rows-2' : ''
                           }`}
                         >
-                          {restStories.map((art) => (
+                          {restStories.map((art) => {
+                            const rhsImg = getHeroImageProps(art);
+                            return (
                             <div
                               key={art._id}
                               className="flex items-stretch gap-3 p-2.5 rounded-2xl bg-white/95 backdrop-blur-sm border border-border/90 shadow-[0_8px_22px_-16px_rgba(0,26,77,0.10)] hover:bg-gradient-to-r hover:from-white hover:to-brand-wash/55 hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_12px_26px_-14px_rgba(255,47,117,0.2)] transition-all duration-200 group min-w-0"
                             >
                               <Link
                                 to={`/article/${art.slug}`}
-                                className="w-[104px] sm:w-[110px] min-h-[84px] self-stretch rounded-xl overflow-hidden bg-surface ring-1 ring-ink/5 shrink-0 flex items-center justify-center"
+                                className="w-[104px] sm:w-[110px] min-h-[84px] self-stretch rounded-xl overflow-hidden bg-white ring-1 ring-ink/5 shrink-0 flex items-center justify-center"
                               >
-                                {art.featuredImage ? (
-                                  <img
-                                    src={art.featuredImage}
+                                {rhsImg.src ? (
+                                  <LazyImage
+                                    src={rhsImg.src}
                                     alt={getCardDisplayTitle(art)}
-                                    loading="lazy"
-                                    decoding="async"
-                                    style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
-                                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                                    style={{ objectPosition: rhsImg.objectPosition }}
+                                    className={`w-full h-full ${rhsImg.fitClass} transition-transform duration-500 ease-out group-hover:scale-105`}
                                   />
                                 ) : (
                                   <ImageIcon className="w-5 h-5 text-brand-light" />
@@ -722,7 +715,8 @@ export default function PublicHomePage() {
                                 </div>
                               </div>
                             </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
                     </>
@@ -792,11 +786,9 @@ export default function PublicHomePage() {
                           className="relative bg-surface aspect-[16/10] w-full overflow-hidden block"
                         >
                           {lead.featuredImage ? (
-                            <img
+                            <LazyImage
                               src={lead.featuredImage}
                               alt={getCardDisplayTitle(lead)}
-                              loading="lazy"
-                              decoding="async"
                               style={{ objectPosition: lead.featuredImagePosition || '50% 50%' }}
                               className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                             />
@@ -845,11 +837,9 @@ export default function PublicHomePage() {
                           className="relative bg-surface aspect-[16/10] w-full overflow-hidden block"
                         >
                           {art.featuredImage ? (
-                            <img
+                            <LazyImage
                               src={art.featuredImage}
                               alt={getCardDisplayTitle(art)}
-                              loading="lazy"
-                              decoding="async"
                               style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
                               className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                             />
@@ -934,11 +924,9 @@ export default function PublicHomePage() {
                     >
                       <div className="relative w-[76px] h-[56px] rounded-lg overflow-hidden bg-surface ring-1 ring-ink/5 shrink-0 flex items-center justify-center">
                         {art.featuredImage ? (
-                          <img
+                          <LazyImage
                             src={art.featuredImage}
                             alt={getCardDisplayTitle(art)}
-                            loading="lazy"
-                            decoding="async"
                             style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
@@ -995,11 +983,9 @@ export default function PublicHomePage() {
                     className="relative bg-surface aspect-[16/10] w-full overflow-hidden block"
                   >
                     {art.featuredImage ? (
-                      <img
+                      <LazyImage
                         src={art.featuredImage}
                         alt={getCardDisplayTitle(art)}
-                        loading="lazy"
-                        decoding="async"
                         style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
                         className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />

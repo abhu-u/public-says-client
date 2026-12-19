@@ -29,7 +29,12 @@ import { useAuth } from '../components/AuthContext';
 import { useToast } from '../components/ToastContext';
 import CustomSelect from '../components/CustomSelect';
 import ModalPortal from '../components/ModalPortal';
-import { COUNTRY_OPTIONS, GENDER_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
+import {
+  COUNTRY_OPTIONS,
+  GENDER_OPTIONS,
+  STATE_OPTIONS,
+  validateBasicProfileFields,
+} from '../utils/profileOptions';
 import {
   drawBadgeIcon,
   drawBrandLogo,
@@ -397,12 +402,17 @@ export default function ProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (age !== '' && age !== null && age !== undefined) {
-      const ageNum = Number(age);
-      if (!Number.isFinite(ageNum) || ageNum < 13 || ageNum > 120) {
-        addToast('Please enter a valid age between 13 and 120.', 'warning');
-        return;
-      }
+    const validationErr = validateBasicProfileFields({
+      name,
+      age,
+      gender,
+      country,
+      location,
+      city,
+    });
+    if (validationErr) {
+      addToast(validationErr, 'warning');
+      return;
     }
     setSaving(true);
     try {
@@ -904,6 +914,7 @@ export default function ProfilePage() {
                   <label className="block text-xs font-semibold text-ink mb-1">Age</label>
                   <input
                     type="number"
+                    required
                     min={13}
                     max={120}
                     value={age}
@@ -937,6 +948,7 @@ export default function ProfilePage() {
                   <label className="block text-xs font-semibold text-ink mb-1">City</label>
                   <input
                     type="text"
+                    required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Your city"
@@ -947,7 +959,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">
-                  Gender <span className="text-caption font-normal">(optional)</span>
+                  Gender <span className="text-brand">*</span>
                 </label>
                 <CustomSelect
                   value={gender}

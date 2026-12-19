@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
   Award,
   BarChart3,
   Calendar,
@@ -13,6 +14,7 @@ import {
   LayoutGrid,
   MapPin,
   RotateCcw,
+  Search,
   SlidersHorizontal,
   TrendingUp,
   Users,
@@ -21,6 +23,7 @@ import {
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
 import CustomSelect from '../components/CustomSelect';
+import Pagination from '../components/Pagination';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import AnalyticsTimeCalendar from '../components/analytics/AnalyticsTimeCalendar';
 import CategoryLeaderboardChart from '../components/analytics/CategoryLeaderboardChart';
@@ -51,8 +54,6 @@ const OVERVIEW_WIDGETS = [
   { id: 'kpis', label: 'Executive Pulse (4 KPIs)' },
   { id: 'categories', label: 'Category Winners Chart' },
   { id: 'calendar', label: 'Views & Votes Calendar' },
-  { id: 'popular', label: 'What’s Popular Right Now' },
-  { id: 'audience', label: 'Audience Segregation' },
 ];
 
 const DEFAULT_WIDGETS = {
@@ -60,8 +61,6 @@ const DEFAULT_WIDGETS = {
   kpis: true,
   categories: true,
   calendar: true,
-  popular: true,
-  audience: true,
 };
 
 function computePresetDates(preset) {
@@ -95,9 +94,11 @@ export default function AnalyticsPage() {
   const [inspectArticleId, setInspectArticleId] = useState('');
   const [inspectPollId, setInspectPollId] = useState('');
   const [inspectEventId, setInspectEventId] = useState('');
-  const [popularTab, setPopularTab] = useState('articles');
+  const [pollSearch, setPollSearch] = useState('');
+  const [pollPage, setPollPage] = useState(1);
   const [usersList, setUsersList] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   // Compact "Customize" popover
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -169,7 +170,7 @@ export default function AnalyticsPage() {
   }, [resolvedDates.startDate, resolvedDates.endDate, categoryId, location, ageGroup, gender]);
 
   useEffect(() => {
-    if (activeTab !== 'users' && usersList.length > 0) return;
+    if (activeTab !== 'users') return;
     let active = true;
     setLoadingUsers(true);
     api.analytics
@@ -177,7 +178,9 @@ export default function AnalyticsPage() {
       .then((res) => {
         if (active) setUsersList(res?.items || []);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (active) addToast(err.message || 'Failed to load users directory', 'warning');
+      })
       .finally(() => {
         if (active) setLoadingUsers(false);
       });
@@ -230,214 +233,391 @@ export default function AnalyticsPage() {
     return chips;
   }, [timePreset, customStart, customEnd, categoryId, location, ageGroup, gender, data]);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
+    if (exportingCsv) return;
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const row = (cols) => cols.map(esc).join(',');
     const today = new Date().toISOString().slice(0, 10);
     let lines = [];
     const filename = `publicsays-${activeTab}-analytics-${today}.csv`;
 
-    if (activeTab === 'users') {
-      lines = [
-        row([
-          'Name',
-          'Username',
-          'Email',
-          'Phone',
-          'Auth Provider',
-          'Age',
-          'Age Group',
-          'Gender',
-          'Country',
-          'State',
-          'City',
-          'Votes Cast',
-          'Vote Switches',
-          'Comments',
-          'Views',
-          'Streak',
-          'Badges Count',
-          'Verified',
-          'Status',
-          'Last Voted',
-          'Joined',
-        ]),
-        ...usersList.map((u) =>
+    setExportingCsv(true);
+    try {
+      if (activeTab === 'users') {
+        const exportUsers =
+          usersList.length > 0 ? usersList : (await api.analytics.users())?.items || [];
+        lines = [
           row([
-            u.name || '',
-            u.username || '',
-            u.email || '',
-            u.phone || '',
-            u.authProvider || '',
-            u.age ?? '',
-            u.ageGroup || '',
-            u.gender || '',
-            u.country || '',
-            u.location || '',
-            u.city || '',
-            u.votesCount ?? 0,
-            u.voteChangesCount ?? 0,
-            u.commentsCount ?? 0,
-            u.viewsCount ?? 0,
-            u.streakCount ?? 0,
-            u.badges?.length ?? 0,
-            u.isVerified ? 'Yes' : 'No',
-            u.isActive === false ? 'Deactivated' : 'Active',
-            u.lastVotedAt ? new Date(u.lastVotedAt).toISOString().slice(0, 10) : '',
-            u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : '',
-          ])
-        ),
-      ];
-    } else if (data) {
-      if (activeTab === 'articles') {
-        const list = categoryId
-          ? (filterOpts.articles || []).filter((a) => a.categoryId === categoryId)
-          : filterOpts.articles || [];
-        const popMap = new Map((data.popular?.articles || []).map((a) => [String(a._id), a]));
-        lines = [
-          row(['Metric', 'Value']),
-          row(['Total Articles', data.totals?.articles ?? 0]),
-          row(['Published Articles', data.totals?.publishedArticles ?? 0]),
-          row(['Article Views (Filtered)', data.engagement?.articleViews ?? 0]),
-          row(['Cumulative Views', data.engagement?.cumulativeArticleViews ?? 0]),
-          '',
-          row(['Title', 'Slug', 'Category', 'Status', 'Views', 'Poll Votes', 'Comments', 'Published']),
-          ...list.map((a) => {
-            const pop = popMap.get(String(a._id));
-            return row([
-              a.title,
-              a.slug || '',
-              a.categoryName || pop?.category?.name || '',
-              a.status || '',
-              pop?.views ?? a.views ?? 0,
-              pop?.pollVotes ?? 0,
-              pop?.commentsCount ?? 0,
-              a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : '',
-            ]);
-          }),
-        ];
-      } else if (activeTab === 'polls') {
-        lines = [
-          row(['Metric', 'Value']),
-          row(['Total Polls', data.totals?.polls ?? 0]),
-          row(['Active Polls', data.totals?.activePolls ?? 0]),
-          row(['Closed Polls', data.totals?.closedPolls ?? 0]),
-          row(['Votes (Filtered)', data.engagement?.totalVotes ?? 0]),
-          row(['New Votes', data.engagement?.newVotes ?? 0]),
-          row(['Option Switches', data.engagement?.optionSwitches ?? 0]),
-          row(['Voter Conviction %', data.engagement?.convictionRatePct ?? 100]),
-          '',
-          row(['Poll Question', 'Status', 'Views', 'Total Votes', 'Switches', 'Leading Option', 'Leading %']),
-          ...(data.popular?.polls || []).map((p) =>
+            'Name',
+            'Username',
+            'Email',
+            'Phone',
+            'Auth Provider',
+            'Age',
+            'Age Group',
+            'Gender',
+            'Country',
+            'State',
+            'City',
+            'Votes Cast',
+            'Vote Switches',
+            'Comments',
+            'Views',
+            'Streak',
+            'Badges Count',
+            'Verified',
+            'Status',
+            'Last Voted',
+            'Joined',
+          ]),
+          ...exportUsers.map((u) =>
             row([
-              p.question,
-              p.status,
-              p.views ?? 0,
-              p.totalVotes ?? 0,
-              p.switches ?? 0,
-              p.topOption?.text || '',
-              p.topOption ? `${p.topOption.pct}%` : '',
+              u.name || '',
+              u.username || '',
+              u.email || '',
+              u.phone || '',
+              u.authProvider || '',
+              u.age ?? '',
+              u.ageGroup || '',
+              u.gender || '',
+              u.country || '',
+              u.location || '',
+              u.city || '',
+              u.votesCount ?? 0,
+              u.voteChangesCount ?? 0,
+              u.commentsCount ?? 0,
+              u.viewsCount ?? 0,
+              u.streakCount ?? 0,
+              u.badges?.length ?? 0,
+              u.isVerified ? 'Yes' : 'No',
+              u.isActive === false ? 'Deactivated' : 'Active',
+              u.lastVotedAt ? new Date(u.lastVotedAt).toISOString().slice(0, 10) : '',
+              u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : '',
             ])
           ),
         ];
-      } else if (activeTab === 'events') {
-        lines = [
-          row(['Metric', 'Value']),
-          row(['Total Events', data.totals?.events ?? 0]),
-          row(['Event Markers', data.totals?.eventMarkers ?? 0]),
-          row(['Event Views (Filtered)', data.engagement?.eventViews ?? 0]),
-          '',
-          row(['Event Name', 'Slug', 'Event Date', 'Views', 'Linked Polls', 'Total Votes']),
-          ...(data.popular?.events || []).map((ev) =>
-            row([
-              ev.customTitle || ev.name,
-              ev.slug || '',
-              ev.eventDate ? new Date(ev.eventDate).toISOString().slice(0, 10) : '',
-              ev.views ?? 0,
-              ev.pollsCount ?? 0,
-              ev.totalVotes ?? 0,
-            ])
-          ),
-        ];
-      } else if (activeTab === 'audience') {
-        const aud = data.audience || {};
-        const addDim = (label, dim) => {
-          lines.push(row([label, 'Total', 'Share %']));
-          for (const item of dim?.items || []) {
-            lines.push(row([item.label, item.count ?? item.total ?? 0, `${item.sharePct ?? item.percentage ?? 0}%`]));
-          }
-          lines.push('');
-        };
-        addDim('State / Location', aud.locations);
-        addDim('City', aud.cities);
-        addDim('Age Group', aud.ageGroups);
-        addDim('Gender', aud.genders);
-        addDim('Auth Provider', aud.authProviders);
       } else {
-        lines = [
-          row(['Section', 'Metric', 'Value']),
-          row(['Totals', 'Categories', data.totals?.categories ?? 0]),
-          row(['Totals', 'Articles', data.totals?.articles ?? 0]),
-          row(['Totals', 'Polls', data.totals?.polls ?? 0]),
-          row(['Totals', 'Events', data.totals?.events ?? 0]),
-          row(['Totals', 'Event Markers', data.totals?.eventMarkers ?? 0]),
-          row(['Totals', 'Users', data.totals?.users ?? 0]),
-          row(['Engagement', 'Active Users', data.engagement?.activeUsers ?? 0]),
-          row(['Engagement', 'Article Views', data.engagement?.articleViews ?? 0]),
-          row(['Engagement', 'Poll Views', data.engagement?.pollViews ?? 0]),
-          row(['Engagement', 'Event Views', data.engagement?.eventViews ?? 0]),
-          row(['Engagement', 'Total Poll Votes', data.engagement?.totalVotes ?? 0]),
-          row(['Engagement', 'New Votes', data.engagement?.newVotes ?? 0]),
-          row(['Engagement', 'Option Switches', data.engagement?.optionSwitches ?? 0]),
-          '',
-          row(['Category', 'Articles', 'Polls', 'Events', 'Article Views', 'Poll Views', 'Poll Votes', 'Unique Voters', 'Comments']),
-          ...(data.categoryPerformance || []).map((c) =>
-            row([
-              c.name,
-              c.articlesCount,
-              c.pollsCount,
-              c.eventsCount,
-              c.articleViews,
-              c.pollViews,
-              c.totalVotes,
-              c.uniqueVoters,
-              c.commentsCount,
-            ])
-          ),
-          '',
-          row(['Date', 'Article Views', 'Poll Views', 'Event Views', 'Votes', 'New Votes', 'Switches']),
-          ...(data.timeline || []).map((t) =>
-            row([
-              t.date,
-              t.articleViews ?? 0,
-              t.pollViews ?? 0,
-              t.eventViews ?? 0,
-              t.votes ?? 0,
-              t.newVotes ?? 0,
-              t.switches ?? 0,
-            ])
-          ),
-        ];
-      }
-    }
+        // Always export the complete, unfiltered platform dataset regardless of active UI filters
+        const exportData = await api.analytics.overview({ includeAllDates: 'true' });
+        if (!exportData) return;
 
-    if (lines.length === 0) return;
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-    addToast(`${SUB_TABS.find((t) => t.id === activeTab)?.label || 'Analytics'} CSV exported`);
+        if (activeTab === 'articles') {
+          const list = exportData.articlesList || [];
+          const totalArtViews = list.reduce(
+            (s, a) => s + Math.max(a.cumulativeViews ?? 0, a.views ?? 0),
+            0
+          );
+          lines = [
+            row(['Metric', 'Value']),
+            row(['Total Articles', exportData.totals?.articles ?? list.length]),
+            row(['Published Articles', exportData.totals?.publishedArticles ?? 0]),
+            row(['Draft Articles', exportData.totals?.draftArticles ?? 0]),
+            row(['Scheduled Articles', exportData.totals?.scheduledArticles ?? 0]),
+            row(['Total Article Views', totalArtViews]),
+            row(['Total Comments', exportData.engagement?.commentsTotal ?? 0]),
+            '',
+            row([
+              'Title',
+              'Slug',
+              'Category',
+              'Status',
+              'Views',
+              'Linked Poll',
+              'Linked Poll Votes',
+              'Comments',
+              'Created',
+            ]),
+            ...list.map((a) =>
+              row([
+                a.title || '',
+                a.slug || '',
+                a.categoryName || '',
+                a.status || '',
+                Math.max(a.cumulativeViews ?? 0, a.views ?? 0),
+                a.pollQuestion || '',
+                a.pollVotes ?? 0,
+                a.commentsCount ?? 0,
+                a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : '',
+              ])
+            ),
+          ];
+        } else if (activeTab === 'polls') {
+          const list = exportData.pollsList || [];
+          const totalCurrentVotesAll = list.reduce((s, p) => s + (p.currentVotes ?? 0), 0);
+          const maxOptions = Math.max(
+            2,
+            ...list.map((p) => (Array.isArray(p.optionsBreakdown) ? p.optionsBreakdown.length : 0))
+          );
+          const optionHeaders = [];
+          for (let i = 1; i <= maxOptions; i += 1) {
+            optionHeaders.push(`Option ${i}`, `Option ${i} Votes`, `Option ${i} %`);
+          }
+          lines = [
+            row(['Metric', 'Value']),
+            row(['Total Polls', exportData.totals?.polls ?? list.length]),
+            row(['Active Polls', exportData.totals?.activePolls ?? 0]),
+            row(['Closed Polls', exportData.totals?.closedPolls ?? 0]),
+            row(['Total Current Votes', totalCurrentVotesAll]),
+            row(['Total Vote Actions', exportData.engagement?.totalVotes ?? 0]),
+            row(['New Votes', exportData.engagement?.newVotes ?? 0]),
+            row(['Option Switches', exportData.engagement?.optionSwitches ?? 0]),
+            row(['Unique Voters', exportData.engagement?.uniqueVoters ?? 0]),
+            row(['Voter Conviction %', exportData.engagement?.convictionRatePct ?? 100]),
+            '',
+            row([
+              'Poll Question',
+              'Categories',
+              'Status',
+              'Views',
+              'Current Votes',
+              'Vote Actions',
+              'New Votes',
+              'Switches',
+              'Unique Voters',
+              'Leading Option',
+              'Leading %',
+              'Options & Votes',
+              'Created',
+              ...optionHeaders,
+            ]),
+            ...list.map((p) => {
+              const opts = Array.isArray(p.optionsBreakdown) ? p.optionsBreakdown : [];
+              const summaryText = opts
+                .map((o) => `${o.text}: ${o.votes ?? 0} (${o.pct ?? 0}%)`)
+                .join(' | ');
+              const optionCols = [];
+              for (let i = 0; i < maxOptions; i += 1) {
+                const o = opts[i];
+                if (o) {
+                  optionCols.push(o.text || '', o.votes ?? 0, `${o.pct ?? 0}%`);
+                } else {
+                  optionCols.push('', '', '');
+                }
+              }
+              return row([
+                p.question || '',
+                (p.categories || []).join('; '),
+                p.status || '',
+                Math.max(p.cumulativeViews ?? 0, p.views ?? 0),
+                p.currentVotes ?? p.votes ?? 0,
+                p.votes ?? 0,
+                p.newVotes ?? 0,
+                p.switches ?? 0,
+                p.uniqueVoters ?? 0,
+                p.topOption?.text || '',
+                p.topOption ? `${p.topOption.pct}%` : '',
+                summaryText,
+                p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '',
+                ...optionCols,
+              ]);
+            }),
+          ];
+        } else if (activeTab === 'events') {
+          const list = exportData.eventsList || [];
+          const totalEvViews = list.reduce(
+            (s, ev) => s + Math.max(ev.cumulativeViews ?? 0, ev.views ?? 0),
+            0
+          );
+          lines = [
+            row(['Metric', 'Value']),
+            row(['Total Events', exportData.totals?.events ?? list.length]),
+            row(['Upcoming Events', exportData.totals?.upcomingEvents ?? 0]),
+            row(['Past Events', exportData.totals?.pastEvents ?? 0]),
+            row(['Event Markers', exportData.totals?.eventMarkers ?? 0]),
+            row(['Total Event Views', totalEvViews]),
+            '',
+            row([
+              'Event Name',
+              'Slug',
+              'Categories',
+              'Event Date',
+              'Views',
+              'Linked Polls',
+              'Event Markers',
+              'Linked Poll Votes',
+            ]),
+            ...list.map((ev) =>
+              row([
+                ev.customTitle || ev.name || '',
+                ev.slug || '',
+                (ev.categories || []).join('; '),
+                ev.eventDate ? new Date(ev.eventDate).toISOString().slice(0, 10) : '',
+                Math.max(ev.cumulativeViews ?? 0, ev.views ?? 0),
+                ev.pollsCount ?? 0,
+                ev.markersCount ?? 0,
+                ev.linkedPollVotes ?? 0,
+              ])
+            ),
+          ];
+        } else if (activeTab === 'audience') {
+          const aud = exportData.audience || {};
+          const addDim = (label, dim) => {
+            lines.push(row([label, 'Total', 'Share %']));
+            for (const item of dim?.items || []) {
+              lines.push(
+                row([
+                  item.label,
+                  item.count ?? item.total ?? 0,
+                  `${item.pct ?? item.sharePct ?? 0}%`,
+                ])
+              );
+            }
+            lines.push('');
+          };
+          addDim('Registered Users - State / Location', aud.registered?.locations);
+          addDim('Registered Users - City', aud.registered?.cities);
+          addDim('Registered Users - Age Group', aud.registered?.ageGroups);
+          addDim('Registered Users - Gender', aud.registered?.genders);
+          addDim('Registered Users - Auth Provider', aud.authProviders);
+          addDim('Active Users - State / Location', aud.activeUsers?.locations);
+          addDim('Active Users - Age Group', aud.activeUsers?.ageGroups);
+          addDim('Active Users - Gender', aud.activeUsers?.genders);
+          addDim('Vote Events - State / Location', aud.voteEvents?.locations);
+          addDim('Vote Events - Age Group', aud.voteEvents?.ageGroups);
+          addDim('Vote Events - Gender', aud.voteEvents?.genders);
+        } else {
+          lines = [
+            row(['Section', 'Metric', 'Value']),
+            row(['Totals', 'Categories', exportData.totals?.categories ?? 0]),
+            row(['Totals', 'Active Categories', exportData.totals?.activeCategories ?? 0]),
+            row(['Totals', 'Articles', exportData.totals?.articles ?? 0]),
+            row(['Totals', 'Published Articles', exportData.totals?.publishedArticles ?? 0]),
+            row(['Totals', 'Polls', exportData.totals?.polls ?? 0]),
+            row(['Totals', 'Active Polls', exportData.totals?.activePolls ?? 0]),
+            row(['Totals', 'Closed Polls', exportData.totals?.closedPolls ?? 0]),
+            row(['Totals', 'Events', exportData.totals?.events ?? 0]),
+            row(['Totals', 'Event Markers', exportData.totals?.eventMarkers ?? 0]),
+            row(['Totals', 'Registered Users', exportData.totals?.users ?? 0]),
+            row(['Totals', 'Verified Users', exportData.totals?.verifiedUsers ?? 0]),
+            row(['Engagement', 'Active Users', exportData.engagement?.activeUsers ?? 0]),
+            row(['Engagement', 'Article Views', exportData.engagement?.cumulativeArticleViews ?? exportData.engagement?.articleViews ?? 0]),
+            row(['Engagement', 'Poll Views', exportData.engagement?.cumulativePollViews ?? exportData.engagement?.pollViews ?? 0]),
+            row(['Engagement', 'Event Views', exportData.engagement?.cumulativeEventViews ?? exportData.engagement?.eventViews ?? 0]),
+            row(['Engagement', 'Total Poll Votes', exportData.engagement?.totalVotes ?? 0]),
+            row(['Engagement', 'New Votes', exportData.engagement?.newVotes ?? 0]),
+            row(['Engagement', 'Option Switches', exportData.engagement?.optionSwitches ?? 0]),
+            row(['Engagement', 'Unique Voters', exportData.engagement?.uniqueVoters ?? 0]),
+            row(['Engagement', 'Comments', exportData.engagement?.commentsTotal ?? 0]),
+            '',
+            row([
+              'Category',
+              'Articles',
+              'Published Articles',
+              'Polls',
+              'Events',
+              'Article Views',
+              'Poll Views',
+              'Event Views',
+              'Total Views',
+              'Poll Votes',
+              'New Votes',
+              'Switches',
+              'Unique Voters',
+              'Comments',
+            ]),
+            ...(exportData.categoryPerformance || []).map((c) =>
+              row([
+                c.name,
+                c.articlesCount,
+                c.publishedArticlesCount ?? 0,
+                c.pollsCount,
+                c.eventsCount,
+                c.articleViews,
+                c.pollViews,
+                c.eventViews ?? 0,
+                c.totalViews ?? 0,
+                c.totalVotes,
+                c.newVotes ?? 0,
+                c.switches ?? 0,
+                c.uniqueVoters,
+                c.commentsCount,
+              ])
+            ),
+            '',
+            row([
+              'Date',
+              'Article Views',
+              'Poll Views',
+              'Event Views',
+              'Total Views',
+              'Votes',
+              'New Votes',
+              'Switches',
+              'Comments',
+              'Active Users',
+            ]),
+            ...(exportData.timeline || []).map((t) =>
+              row([
+                t.date,
+                t.articleViews ?? 0,
+                t.pollViews ?? 0,
+                t.eventViews ?? 0,
+                t.totalViews ?? 0,
+                t.totalVotes ?? 0,
+                t.newVotes ?? 0,
+                t.switches ?? 0,
+                t.comments ?? 0,
+                t.activeUsers ?? 0,
+              ])
+            ),
+          ];
+        }
+      }
+
+      if (lines.length === 0) return;
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      addToast(
+        `${SUB_TABS.find((t) => t.id === activeTab)?.label || 'Analytics'} full CSV exported`
+      );
+    } catch (err) {
+      addToast(err.message || 'Failed to export analytics CSV', 'warning');
+    } finally {
+      setExportingCsv(false);
+    }
   };
 
   const totals = data?.totals || {};
   const engagement = data?.engagement || {};
   const filterOpts = data?.filterOptions || {};
-  const popularPolls = data?.popular?.polls || [];
-  const allPolls = filterOpts.polls || [];
-  const activePollForTab = inspectPollId || popularPolls[0]?._id || allPolls[0]?._id || '';
+  const pollsList = data?.pollsList || [];
+  const filteredPollsList = useMemo(() => {
+    const q = pollSearch.trim().toLowerCase();
+    if (!q) return pollsList;
+    return pollsList.filter(
+      (p) =>
+        (p.question || '').toLowerCase().includes(q) ||
+        (p.categories || []).some((c) => c.toLowerCase().includes(q)) ||
+        (p.status || '').toLowerCase().includes(q)
+    );
+  }, [pollsList, pollSearch]);
+  const POLL_PAGE_SIZE = 10;
+  const pollTotalPages = Math.max(1, Math.ceil(filteredPollsList.length / POLL_PAGE_SIZE));
+  const safePollPage = Math.min(pollPage, pollTotalPages);
+  const pagedPolls = useMemo(
+    () =>
+      filteredPollsList.slice(
+        (safePollPage - 1) * POLL_PAGE_SIZE,
+        safePollPage * POLL_PAGE_SIZE
+      ),
+    [filteredPollsList, safePollPage]
+  );
+
+  useEffect(() => {
+    setPollPage(1);
+  }, [pollSearch, pollsList.length]);
+
+  const handleSelectTab = (tabId) => {
+    setActiveTab(tabId);
+    setInspectArticleId('');
+    setInspectPollId('');
+    setInspectEventId('');
+  };
 
   const activeUserPct =
     totals.users > 0 ? Math.round(((engagement.activeUsers || 0) / totals.users) * 100) : 0;
@@ -531,11 +711,13 @@ export default function AnalyticsPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={activeTab === 'users' ? loadingUsers : !data}
+            disabled={exportingCsv || (activeTab === 'users' ? loadingUsers : !data)}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-border text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
-            Export {SUB_TABS.find((t) => t.id === activeTab)?.label || ''} CSV
+            {exportingCsv
+              ? 'Exporting…'
+              : `Export ${SUB_TABS.find((t) => t.id === activeTab)?.label || ''} CSV`}
           </button>
         </div>
       </div>
@@ -549,7 +731,7 @@ export default function AnalyticsPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleSelectTab(tab.id)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 isActive
                   ? 'bg-[#FF2F75] bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white shadow-[0_6px_16px_-6px_rgba(255,47,117,0.45)]'
@@ -832,275 +1014,158 @@ export default function AnalyticsPage() {
               enableScopePicker
             />
           )}
-
-          {/* 5. What's Popular Right Now */}
-          {widgets.popular && (
-            <section className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display font-bold text-lg sm:text-xl text-ink flex items-center gap-2">
-                    <Flame className="w-5 h-5 text-brand" />
-                    What’s Popular Right Now
-                  </h2>
-                  <p className="text-xs text-caption mt-0.5">
-                    Top performing content under your current filters. Click any item to inspect its deep-dive analytics.
-                  </p>
-                </div>
-
-                <div className="inline-flex p-1 rounded-lg bg-surface border border-border self-start sm:self-auto">
-                  {[
-                    { id: 'articles', label: 'Top Articles' },
-                    { id: 'polls', label: 'Top Polls' },
-                    { id: 'events', label: 'Top Events' },
-                  ].map((pt) => (
-                    <button
-                      key={pt.id}
-                      type="button"
-                      onClick={() => setPopularTab(pt.id)}
-                      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                        popularTab === pt.id
-                          ? 'bg-[#001A4D] text-white'
-                          : 'text-muted hover:text-ink'
-                      }`}
-                    >
-                      {pt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {popularTab === 'articles' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {(data.popular?.articles || []).slice(0, 6).map((art, i) => (
-                    <button
-                      key={art._id}
-                      type="button"
-                      onClick={() => {
-                        setInspectArticleId(art._id);
-                        setActiveTab('articles');
-                      }}
-                      className="text-left p-4 rounded-xl bg-surface/65 hover:bg-brand-wash/40 border border-border hover:border-brand/50 transition-all flex items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full bg-white border border-border text-[10px] font-bold text-ink">
-                            #{i + 1}
-                          </span>
-                          <span className="text-[11px] font-semibold text-brand-dark">
-                            {art.categoryName}
-                          </span>
-                        </div>
-                        <p className="font-semibold text-sm text-ink line-clamp-1">{art.title}</p>
-                        <p className="text-[11px] text-caption">
-                          {art.commentsCount} comments · {art.pollVotes} linked poll votes
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-display font-bold text-lg text-ink tabular-nums">
-                          {art.views}
-                        </p>
-                        <p className="text-[10px] text-caption uppercase">views</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {popularTab === 'polls' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {(data.popular?.polls || []).slice(0, 6).map((p, i) => (
-                    <button
-                      key={p._id}
-                      type="button"
-                      onClick={() => {
-                        setInspectPollId(p._id);
-                        setActiveTab('polls');
-                      }}
-                      className="text-left p-4 rounded-xl bg-surface/65 hover:bg-brand-wash/40 border border-border hover:border-brand/50 transition-all flex items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full bg-white border border-border text-[10px] font-bold text-ink">
-                            #{i + 1}
-                          </span>
-                          <span className="text-[11px] font-semibold text-brand-dark">
-                            {p.categories?.[0] || 'General'}
-                          </span>
-                        </div>
-                        <p className="font-semibold text-sm text-ink line-clamp-1">{p.question}</p>
-                        <p className="text-[11px] text-caption">
-                          {p.views} views · {p.switches} switches ·{' '}
-                          {p.topOption ? `Leader: ${p.topOption.text} (${p.topOption.pct}%)` : 'No votes'}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-display font-bold text-lg text-brand-dark tabular-nums">
-                          {p.votes}
-                        </p>
-                        <p className="text-[10px] text-caption uppercase">votes</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {popularTab === 'events' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {(data.popular?.events || []).slice(0, 6).map((ev, i) => (
-                    <button
-                      key={ev._id}
-                      type="button"
-                      onClick={() => {
-                        setInspectEventId(ev._id);
-                        setActiveTab('events');
-                      }}
-                      className="text-left p-4 rounded-xl bg-surface/65 hover:bg-brand-wash/40 border border-border hover:border-brand/50 transition-all flex items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full bg-white border border-border text-[10px] font-bold text-ink">
-                            #{i + 1}
-                          </span>
-                          <span className="text-[11px] font-semibold text-brand-dark">
-                            {ev.isUpcoming ? 'Upcoming' : 'Past'}
-                          </span>
-                        </div>
-                        <p className="font-semibold text-sm text-ink line-clamp-1">
-                          {ev.customTitle}
-                        </p>
-                        <p className="text-[11px] text-caption">
-                          {ev.pollsCount} polls · {ev.markersCount} markers · {ev.linkedPollVotes} poll votes
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-display font-bold text-lg text-ink tabular-nums">
-                          {ev.views}
-                        </p>
-                        <p className="text-[10px] text-caption uppercase">views</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* 6. Audience Snapshot */}
-          {widgets.audience && (
-            <AudienceInsightsPanel
-              totals={totals}
-              engagement={engagement}
-              audience={data.audience || {}}
-              onFilterDemographic={handleDemographicClick}
-            />
-          )}
         </div>
       ) : activeTab === 'articles' ? (
         <ArticleDeepDivePanel
           totals={totals}
           engagement={engagement}
-          popularArticles={data.popular?.articles || []}
-          allArticles={
-            categoryId
-              ? (filterOpts.articles || []).filter((a) => a.categoryId === categoryId)
-              : filterOpts.articles || []
-          }
+          articlesList={data.articlesList || []}
           filters={resolvedDates}
           selectedArticleId={inspectArticleId}
           onSelectArticle={setInspectArticleId}
         />
       ) : activeTab === 'polls' ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-border rounded-xl p-4 space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-                Total Polls
-              </p>
-              <p className="font-display font-bold text-3xl text-ink tabular-nums">
-                {totals.polls ?? 0}
-              </p>
-              <p className="text-xs text-muted">
-                {totals.activePolls ?? 0} active · {totals.closedPolls ?? 0} closed
-              </p>
-            </div>
-            <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
-                Votes (Filtered)
-              </p>
-              <p className="font-display font-bold text-3xl text-ink tabular-nums">
-                {engagement.totalVotes ?? 0}
-              </p>
-              <p className="text-xs text-muted">
-                {engagement.newVotes ?? 0} new · {engagement.optionSwitches ?? 0} switches
-              </p>
-            </div>
-            <div className="bg-white border border-border rounded-xl p-4 space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-                Poll Views (Filtered)
-              </p>
-              <p className="font-display font-bold text-3xl text-ink tabular-nums">
-                {engagement.pollViews ?? 0}
-              </p>
-              <p className="text-xs text-muted">
-                {engagement.cumulativePollViews ?? 0} cumulative views
-              </p>
-            </div>
-            <div className="bg-white border border-border rounded-xl p-4 space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-                Voter Conviction
-              </p>
-              <p className="font-display font-bold text-3xl text-ink tabular-nums">
-                {engagement.convictionRatePct ?? 100}%
-              </p>
-              <p className="text-xs text-muted">
-                Avg {engagement.avgVotesPerPoll ?? 0} votes per poll
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-4">
-            <div>
-              <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-brand" />
-                Popular Polls
-              </h2>
-              <p className="text-xs text-caption mt-0.5">
-                Click any poll below to open its full trend line, event markers, switch flow, and audience breakdown.
-              </p>
-            </div>
-
-            {popularPolls.length === 0 ? (
-              <div className="p-8 text-center text-xs text-caption bg-surface rounded-xl border border-border">
-                No polls match the selected filters.
+        inspectPollId ? (
+          <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-border">
+              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setInspectPollId('')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-surface text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Back to Polls
+                </button>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
+                    Poll Insights (Admin View)
+                  </p>
+                  <h3 className="font-display font-bold text-lg sm:text-xl text-ink truncate">
+                    {pollsList.find((p) => p._id === inspectPollId)?.question ||
+                      filterOpts.polls?.find((p) => p._id === inspectPollId)?.question ||
+                      'Poll Insights'}
+                  </h3>
+                </div>
               </div>
-            ) : (
-              <div className="border border-border rounded-xl overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-surface border-b border-border text-caption uppercase">
-                    <tr>
-                      <th className="py-2.5 px-3.5">#</th>
-                      <th className="py-2.5 px-3.5">Poll Question</th>
-                      <th className="py-2.5 px-3.5">Status</th>
-                      <th className="py-2.5 px-3.5 text-right">Views</th>
-                      <th className="py-2.5 px-3.5 text-right">Votes</th>
-                      <th className="py-2.5 px-3.5 text-right">Switches</th>
-                      <th className="py-2.5 px-3.5">Leading Option</th>
-                      <th className="py-2.5 px-3.5 text-right">Inspect</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {popularPolls.map((p, idx) => {
-                      const isSelected = activePollForTab === p._id;
-                      return (
+              <div className="w-full sm:w-80 shrink-0">
+                <CustomSelect
+                  size="xs"
+                  value={inspectPollId}
+                  onChange={setInspectPollId}
+                  ariaLabel="Select poll to inspect"
+                  options={(pollsList.length > 0 ? pollsList : filterOpts.polls || []).map((p) => ({
+                    value: p._id,
+                    label: p.question,
+                  }))}
+                />
+              </div>
+            </div>
+
+            <PollAnalyticsSection pollId={inspectPollId} isAdmin />
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white border border-border rounded-xl p-4 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+                  Total Polls
+                </p>
+                <p className="font-display font-bold text-3xl text-ink tabular-nums">
+                  {totals.polls ?? 0}
+                </p>
+                <p className="text-xs text-muted">
+                  {totals.activePolls ?? 0} active · {totals.closedPolls ?? 0} closed
+                </p>
+              </div>
+              <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
+                  Votes (Filtered)
+                </p>
+                <p className="font-display font-bold text-3xl text-ink tabular-nums">
+                  {engagement.totalVotes ?? 0}
+                </p>
+                <p className="text-xs text-muted">
+                  {engagement.newVotes ?? 0} new · {engagement.optionSwitches ?? 0} switches
+                </p>
+              </div>
+              <div className="bg-white border border-border rounded-xl p-4 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+                  Poll Views (Filtered)
+                </p>
+                <p className="font-display font-bold text-3xl text-ink tabular-nums">
+                  {engagement.pollViews ?? 0}
+                </p>
+                <p className="text-xs text-muted">
+                  {engagement.cumulativePollViews ?? 0} cumulative views
+                </p>
+              </div>
+              <div className="bg-white border border-border rounded-xl p-4 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+                  Voter Conviction
+                </p>
+                <p className="font-display font-bold text-3xl text-ink tabular-nums">
+                  {engagement.convictionRatePct ?? 100}%
+                </p>
+                <p className="text-xs text-muted">
+                  Avg {engagement.avgVotesPerPoll ?? 0} votes per poll
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-brand" />
+                    All Polls ({filteredPollsList.length})
+                  </h2>
+                  <p className="text-xs text-caption mt-0.5">
+                    Sorted by most recent first. Click any poll below to open its full insights and demographic charts.
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-64 shrink-0">
+                  <Search className="w-3.5 h-3.5 text-caption absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={pollSearch}
+                    onChange={(e) => setPollSearch(e.target.value)}
+                    placeholder="Search polls..."
+                    className="w-full h-9 pl-8 pr-3 rounded-lg border border-border bg-surface text-xs text-ink focus:outline-none focus:border-brand"
+                  />
+                </div>
+              </div>
+
+              {pagedPolls.length === 0 ? (
+                <div className="p-8 text-center text-xs text-caption bg-surface rounded-xl border border-border">
+                  No polls match the selected filters.
+                </div>
+              ) : (
+                <div className="border border-border rounded-xl overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-surface border-b border-border text-caption uppercase">
+                      <tr>
+                        <th className="py-2.5 px-3.5">#</th>
+                        <th className="py-2.5 px-3.5">Poll Question</th>
+                        <th className="py-2.5 px-3.5">Status</th>
+                        <th className="py-2.5 px-3.5 whitespace-nowrap">Created</th>
+                        <th className="py-2.5 px-3.5 text-right">Views</th>
+                        <th className="py-2.5 px-3.5 text-right">Votes</th>
+                        <th className="py-2.5 px-3.5 text-right">Switches</th>
+                        <th className="py-2.5 px-3.5">Leading Option</th>
+                        <th className="py-2.5 px-3.5 text-right">Inspect</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {pagedPolls.map((p, idx) => (
                         <tr
                           key={p._id}
                           onClick={() => setInspectPollId(p._id)}
-                          className={`cursor-pointer transition-colors hover:bg-surface/75 ${
-                            isSelected ? 'bg-brand-wash/50' : ''
-                          }`}
+                          className="cursor-pointer transition-colors hover:bg-brand-wash/35"
                         >
-                          <td className="py-2.5 px-3.5 font-bold text-caption">{idx + 1}</td>
-                          <td className="py-2.5 px-3.5 max-w-[280px]">
+                          <td className="py-2.5 px-3.5 font-bold text-caption">
+                            {(safePollPage - 1) * POLL_PAGE_SIZE + idx + 1}
+                          </td>
+                          <td className="py-2.5 px-3.5 max-w-[260px]">
                             <p className="font-semibold text-ink truncate">{p.question}</p>
                             {p.categories?.length > 0 && (
                               <p className="text-[11px] text-caption truncate">
@@ -1109,6 +1174,15 @@ export default function AnalyticsPage() {
                             )}
                           </td>
                           <td className="py-2.5 px-3.5">{p.status}</td>
+                          <td className="py-2.5 px-3.5 whitespace-nowrap text-caption">
+                            {p.createdAt
+                              ? new Date(p.createdAt).toLocaleDateString(undefined, {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : '—'}
+                          </td>
                           <td className="py-2.5 px-3.5 text-right tabular-nums">{p.views}</td>
                           <td className="py-2.5 px-3.5 text-right font-bold text-brand-dark tabular-nums">
                             {p.votes}
@@ -1118,49 +1192,31 @@ export default function AnalyticsPage() {
                             {p.topOption ? `${p.topOption.text} (${p.topOption.pct}%)` : '—'}
                           </td>
                           <td className="py-2.5 px-3.5 text-right">
-                            <span className="font-semibold text-brand">
-                              {isSelected ? 'Viewing' : 'Inspect →'}
-                            </span>
+                            <span className="font-semibold text-brand">Inspect →</span>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
-          <div className="space-y-3">
-            <div className="bg-white border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
-                  Poll Insights (Admin View)
-                </p>
-                <p className="text-xs text-muted">
-                  Full trend lines, event markers, switch flow, official answer accuracy, and demographic charts.
-                </p>
-              </div>
-              <div className="w-full sm:w-80 shrink-0">
-                <CustomSelect
-                  size="xs"
-                  value={activePollForTab}
-                  onChange={setInspectPollId}
-                  ariaLabel="Select poll to inspect"
-                  options={allPolls.map((p) => ({ value: p._id, label: p.question }))}
-                />
-              </div>
+              <Pagination
+                page={safePollPage}
+                totalPages={pollTotalPages}
+                total={filteredPollsList.length}
+                limit={POLL_PAGE_SIZE}
+                itemLabel="polls"
+                onPageChange={setPollPage}
+              />
             </div>
-
-            {activePollForTab && <PollAnalyticsSection pollId={activePollForTab} isAdmin />}
           </div>
-        </div>
+        )
       ) : activeTab === 'events' ? (
         <EventDeepDivePanel
           totals={totals}
           engagement={engagement}
-          popularEvents={data.popular?.events || []}
-          allEvents={filterOpts.events || []}
+          eventsList={data.eventsList || []}
           filters={resolvedDates}
           selectedEventId={inspectEventId}
           onSelectEvent={setInspectEventId}

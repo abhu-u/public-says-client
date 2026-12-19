@@ -55,8 +55,22 @@ export function isBasicProfileComplete(u) {
   if (!u) return true;
   const hasName = Boolean(u.name && String(u.name).trim());
   const hasAge = Boolean(u.age) || Boolean(u.ageGroup && String(u.ageGroup).trim());
+  const hasGender = Boolean(u.gender && String(u.gender).trim());
   const hasCountry = Boolean(u.country && String(u.country).trim());
   const hasState = Boolean(u.location && String(u.location).trim());
   const hasCity = Boolean(u.city && String(u.city).trim());
-  return hasName && hasAge && hasCountry && hasState && hasCity;
+  return hasName && hasAge && hasGender && hasCountry && hasState && hasCity;
+}
+
+export function validateBasicProfileFields({ name, age, gender, country, location, city }) {
+  if (!name || !String(name).trim()) return 'Full name is required.';
+  const ageNum = Number(age);
+  if (!age || !Number.isFinite(ageNum) || ageNum < 13 || ageNum > 120) {
+    return 'Please enter a valid age between 13 and 120.';
+  }
+  if (!gender || !String(gender).trim()) return 'Please select a gender.';
+  if (!country || !String(country).trim()) return 'Please select a country.';
+  if (!location || !String(location).trim()) return 'Please select a state.';
+  if (!city || !String(city).trim()) return 'City is required.';
+  return null;
 }

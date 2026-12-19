@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowLeft,
   BarChart3,
   Calendar,
   ExternalLink,
   Eye,
   Globe,
   MapPin,
+  Search,
   TrendingDown,
   TrendingUp,
   UserCheck,
@@ -14,8 +16,11 @@ import {
 } from 'lucide-react';
 import { api } from '../../api/client';
 import CustomSelect from '../CustomSelect';
+import Pagination from '../Pagination';
 import AnalyticsTimeCalendar from './AnalyticsTimeCalendar';
 import { getMarkerColorHex } from '../../utils/markerColors';
+
+const PAGE_SIZE = 10;
 
 function DemoList({ title, icon: Icon, items = [] }) {
   const max = Math.max(1, ...items.map((i) => i.count));
@@ -54,8 +59,7 @@ function DemoList({ title, icon: Icon, items = [] }) {
 export default function EventDeepDivePanel({
   totals = {},
   engagement = {},
-  popularEvents = [],
-  allEvents = [],
+  eventsList = [],
   filters = {},
   selectedEventId = '',
   onSelectEvent,
@@ -63,19 +67,39 @@ export default function EventDeepDivePanel({
 }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
-  const effectiveEventId =
-    selectedEventId || popularEvents[0]?._id || allEvents[0]?._id || '';
+  const filteredEvents = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return eventsList;
+    return eventsList.filter(
+      (ev) =>
+        (ev.customTitle || ev.name || '').toLowerCase().includes(q) ||
+        (ev.categories || []).some((c) => c.toLowerCase().includes(q))
+    );
+  }, [eventsList, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedEvents = useMemo(
+    () => filteredEvents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredEvents, safePage]
+  );
 
   useEffect(() => {
-    if (!effectiveEventId) {
+    setPage(1);
+  }, [search, eventsList.length]);
+
+  useEffect(() => {
+    if (!selectedEventId) {
       setDetail(null);
       return;
     }
     let active = true;
     setLoading(true);
     api.analytics
-      .event(effectiveEventId, {
+      .event(selectedEventId, {
         startDate: filters.startDate,
         endDate: filters.endDate,
       })
@@ -91,161 +115,40 @@ export default function EventDeepDivePanel({
     return () => {
       active = false;
     };
-  }, [effectiveEventId, filters.startDate, filters.endDate]);
+  }, [selectedEventId, filters.startDate, filters.endDate]);
 
-  return (
-    <div className="space-y-6">
-      {/* Events & Markers KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-border rounded-xl p-4 space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-            Total Events
-          </p>
-          <p className="font-display font-bold text-3xl text-ink tabular-nums">
-            {totals.events ?? 0}
-          </p>
-          <p className="text-xs text-muted">
-            {totals.upcomingEvents ?? 0} upcoming · {totals.pastEvents ?? 0} past
-          </p>
-        </div>
-
-        <div className="bg-white border border-border rounded-xl p-4 space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-            Event Markers
-          </p>
-          <p className="font-display font-bold text-3xl text-ink tabular-nums">
-            {totals.eventMarkers ?? 0}
-          </p>
-          <p className="text-xs text-muted">Timeline milestones tracked</p>
-        </div>
-
-        <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
-            Event Views (Filtered)
-          </p>
-          <p className="font-display font-bold text-3xl text-ink tabular-nums">
-            {engagement.eventViews ?? 0}
-          </p>
-          <p className="text-xs text-muted">
-            {engagement.cumulativeEventViews ?? 0} all-time cumulative views
-          </p>
-        </div>
-
-        <div className="bg-white border border-border rounded-xl p-4 space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-caption">
-            Avg Votes / Poll
-          </p>
-          <p className="font-display font-bold text-3xl text-ink tabular-nums">
-            {engagement.avgVotesPerPoll ?? 0}
-          </p>
-          <p className="text-xs text-muted">Across scoped polls</p>
-        </div>
-      </div>
-
-      {/* Popular Events Table */}
-      <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-4">
-        <div>
-          <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-brand" />
-            Popular Events (Filter-Based)
-          </h2>
-          <p className="text-xs text-caption mt-0.5">
-            Ranked by event page views and linked poll participation. Click any event to inspect marker impact &amp; poll results.
-          </p>
-        </div>
-
-        {popularEvents.length === 0 ? (
-          <div className="p-8 text-center text-xs text-caption bg-surface rounded-xl border border-border">
-            No events match the selected filters.
-          </div>
-        ) : (
-          <div className="border border-border rounded-xl overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-surface border-b border-border text-caption uppercase">
-                <tr>
-                  <th className="py-2.5 px-3.5">#</th>
-                  <th className="py-2.5 px-3.5">Event</th>
-                  <th className="py-2.5 px-3.5">Date</th>
-                  <th className="py-2.5 px-3.5 text-right">Polls</th>
-                  <th className="py-2.5 px-3.5 text-right">Markers</th>
-                  <th className="py-2.5 px-3.5 text-right">Event Views</th>
-                  <th className="py-2.5 px-3.5 text-right">Linked Votes</th>
-                  <th className="py-2.5 px-3.5 text-right">Inspect</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {popularEvents.map((ev, idx) => {
-                  const isSelected = effectiveEventId === ev._id;
-                  return (
-                    <tr
-                      key={ev._id}
-                      onClick={() => onSelectEvent?.(ev._id)}
-                      className={`cursor-pointer transition-colors hover:bg-surface/75 ${
-                        isSelected ? 'bg-brand-wash/50' : ''
-                      }`}
-                    >
-                      <td className="py-2.5 px-3.5 font-bold text-caption">{idx + 1}</td>
-                      <td className="py-2.5 px-3.5 max-w-[260px]">
-                        <p className="font-semibold text-ink truncate">{ev.customTitle}</p>
-                        {ev.categories?.length > 0 && (
-                          <p className="text-[11px] text-caption truncate">
-                            {ev.categories.join(', ')}
-                          </p>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3.5 whitespace-nowrap text-muted">
-                        {new Date(ev.eventDate).toLocaleDateString(undefined, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right text-muted tabular-nums">
-                        {ev.pollsCount}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right text-muted tabular-nums">
-                        {ev.markersCount}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right font-bold text-ink tabular-nums">
-                        {ev.views}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right font-bold text-brand-dark tabular-nums">
-                        {ev.linkedPollVotes}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right">
-                        <span className="text-brand font-semibold">
-                          {isSelected ? 'Viewing' : 'Inspect →'}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Event Deep-Dive Inspector */}
+  if (selectedEventId) {
+    return (
       <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
-              Event Analytics Deep-Dive
-            </p>
-            <h3 className="font-display font-bold text-lg sm:text-xl text-ink">
-              {detail?.event?.customTitle || 'Select an Event'}
-            </h3>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-border">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => onSelectEvent?.('')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-surface text-xs font-semibold text-ink hover:border-brand hover:text-brand transition-colors shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to Events
+            </button>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
+                Event Analytics Deep-Dive
+              </p>
+              <h3 className="font-display font-bold text-lg sm:text-xl text-ink truncate">
+                {detail?.event?.customTitle ||
+                  eventsList.find((e) => e._id === selectedEventId)?.customTitle ||
+                  'Loading event…'}
+              </h3>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-72 sm:w-80">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="w-64 sm:w-72">
               <CustomSelect
                 size="xs"
-                value={effectiveEventId}
+                value={selectedEventId}
                 onChange={(val) => onSelectEvent?.(val)}
                 ariaLabel="Select event to inspect"
-                options={allEvents.map((e) => ({ value: e._id, label: e.name }))}
+                options={eventsList.map((e) => ({ value: e._id, label: e.customTitle || e.name }))}
               />
             </div>
             {detail?.event && (
@@ -265,7 +168,7 @@ export default function EventDeepDivePanel({
           <div className="p-10 text-center text-xs text-caption">Loading event analytics…</div>
         ) : !detail ? (
           <div className="p-8 text-center text-xs text-caption bg-surface rounded-xl border border-border">
-            Select an event above to view event-level insights and marker impacts.
+            Unable to load analytics for this event.
           </div>
         ) : (
           <div className="space-y-5">
@@ -468,6 +371,157 @@ export default function EventDeepDivePanel({
             </div>
           </div>
         )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Events & Markers KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-border rounded-xl p-4 space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+            Total Events
+          </p>
+          <p className="font-display font-bold text-3xl text-ink tabular-nums">
+            {totals.events ?? 0}
+          </p>
+          <p className="text-xs text-muted">
+            {totals.upcomingEvents ?? 0} upcoming · {totals.pastEvents ?? 0} past
+          </p>
+        </div>
+
+        <div className="bg-white border border-border rounded-xl p-4 space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+            Event Markers
+          </p>
+          <p className="font-display font-bold text-3xl text-ink tabular-nums">
+            {totals.eventMarkers ?? 0}
+          </p>
+          <p className="text-xs text-muted">Timeline milestones tracked</p>
+        </div>
+
+        <div className="bg-white border border-brand-border rounded-xl p-4 space-y-1 bg-gradient-to-br from-white to-[#FFF0F5]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-dark">
+            Event Views (Filtered)
+          </p>
+          <p className="font-display font-bold text-3xl text-ink tabular-nums">
+            {engagement.eventViews ?? 0}
+          </p>
+          <p className="text-xs text-muted">
+            {engagement.cumulativeEventViews ?? 0} all-time cumulative views
+          </p>
+        </div>
+
+        <div className="bg-white border border-border rounded-xl p-4 space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-caption">
+            Avg Votes / Poll
+          </p>
+          <p className="font-display font-bold text-3xl text-ink tabular-nums">
+            {engagement.avgVotesPerPoll ?? 0}
+          </p>
+          <p className="text-xs text-muted">Across scoped polls</p>
+        </div>
+      </div>
+
+      {/* All Events Paginated Table (Sorted by Recency) */}
+      <div className="bg-white border border-border rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-brand" />
+              All Events ({filteredEvents.length})
+            </h2>
+            <p className="text-xs text-caption mt-0.5">
+              Sorted by most recent first. Click any event row to view marker impact &amp; poll results.
+            </p>
+          </div>
+          <div className="relative w-full sm:w-64 shrink-0">
+            <Search className="w-3.5 h-3.5 text-caption absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search events..."
+              className="w-full h-9 pl-8 pr-3 rounded-lg border border-border bg-surface text-xs text-ink focus:outline-none focus:border-brand"
+            />
+          </div>
+        </div>
+
+        {pagedEvents.length === 0 ? (
+          <div className="p-8 text-center text-xs text-caption bg-surface rounded-xl border border-border">
+            No events match the selected filters.
+          </div>
+        ) : (
+          <div className="border border-border rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-surface border-b border-border text-caption uppercase">
+                <tr>
+                  <th className="py-2.5 px-3.5">#</th>
+                  <th className="py-2.5 px-3.5">Event</th>
+                  <th className="py-2.5 px-3.5">Event Date</th>
+                  <th className="py-2.5 px-3.5 text-right">Polls</th>
+                  <th className="py-2.5 px-3.5 text-right">Markers</th>
+                  <th className="py-2.5 px-3.5 text-right">Event Views</th>
+                  <th className="py-2.5 px-3.5 text-right">Linked Votes</th>
+                  <th className="py-2.5 px-3.5 text-right">Inspect</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {pagedEvents.map((ev, idx) => (
+                  <tr
+                    key={ev._id}
+                    onClick={() => onSelectEvent?.(ev._id)}
+                    className="cursor-pointer transition-colors hover:bg-brand-wash/35"
+                  >
+                    <td className="py-2.5 px-3.5 font-bold text-caption">
+                      {(safePage - 1) * PAGE_SIZE + idx + 1}
+                    </td>
+                    <td className="py-2.5 px-3.5 max-w-[260px]">
+                      <p className="font-semibold text-ink truncate">{ev.customTitle}</p>
+                      {ev.categories?.length > 0 && (
+                        <p className="text-[11px] text-caption truncate">
+                          {ev.categories.join(', ')}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3.5 whitespace-nowrap text-muted">
+                      {new Date(ev.eventDate).toLocaleDateString(undefined, {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </td>
+                    <td className="py-2.5 px-3.5 text-right text-muted tabular-nums">
+                      {ev.pollsCount}
+                    </td>
+                    <td className="py-2.5 px-3.5 text-right text-muted tabular-nums">
+                      {ev.markersCount}
+                    </td>
+                    <td className="py-2.5 px-3.5 text-right font-bold text-ink tabular-nums">
+                      {ev.views}
+                    </td>
+                    <td className="py-2.5 px-3.5 text-right font-bold text-brand-dark tabular-nums">
+                      {ev.linkedPollVotes}
+                    </td>
+                    <td className="py-2.5 px-3.5 text-right">
+                      <span className="text-brand font-semibold">Inspect →</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          page={safePage}
+          totalPages={totalPages}
+          total={filteredEvents.length}
+          limit={PAGE_SIZE}
+          itemLabel="events"
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

@@ -39,7 +39,16 @@ function togglePositionalSlot(arr, size, item) {
   return next;
 }
 
-function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilterId = '', onToggle, onClose }) {
+function ArticlePickerModal({
+  open,
+  title,
+  maxItems,
+  selectedIds,
+  otherPositions = {},
+  categoryFilterId = '',
+  onToggle,
+  onClose,
+}) {
   const [articles, setArticles] = useState([]);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -134,6 +143,7 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
             articles.map((art) => {
               const isSelected = selectedIds.includes(art._id);
               const disabled = maxItems > 1 && !isSelected && selectedIds.length >= maxItems;
+              const otherPlace = !isSelected ? otherPositions[art._id] : null;
               return (
                 <button
                   key={art._id}
@@ -151,6 +161,11 @@ function ArticlePickerModal({ open, title, maxItems, selectedIds, categoryFilter
                     <p className="text-xs text-caption truncate">
                       {art.categoryId?.name || 'Uncategorized'} · {art.views || 0} views
                     </p>
+                    {otherPlace && (
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-semibold">
+                        Currently in {otherPlace} · Click to move here
+                      </span>
+                    )}
                   </div>
                   <span
                     className={`w-6 h-6 rounded-sm border flex items-center justify-center shrink-0 ${
@@ -193,6 +208,7 @@ function HomepagePlacementsSection({ categories }) {
   const [heroArticles, setHeroArticles] = useState([]);
   const [rhsArticles, setRhsArticles] = useState([null, null, null]);
   const [catHighlights, setCatHighlights] = useState({});
+  const [catPageHeroes, setCatPageHeroes] = useState({});
   const [catPopular, setCatPopular] = useState({});
   const [events, setEvents] = useState([]);
   const [highlightedEventId, setHighlightedEventId] = useState('');
@@ -201,12 +217,19 @@ function HomepagePlacementsSection({ categories }) {
   const [picker, setPicker] = useState(null);
   const [savedSnapshot, setSavedSnapshot] = useState('');
 
-  const buildSnapshot = (count, catCountsMap, hero, rhs, catsMap, popMap, eventId) => {
+  const buildSnapshot = (count, catCountsMap, hero, rhs, catsMap, pageHeroesMap, popMap, eventId) => {
     const sortedCats = Object.keys(catsMap)
       .sort()
       .map((cid) => ({
         categoryId: cid,
         ids: [0, 1, 2, 3, 4].map((i) => catsMap[cid]?.[i]?._id || null),
+      }))
+      .filter((entry) => entry.ids.some(Boolean));
+    const sortedPageHeroes = Object.keys(pageHeroesMap || {})
+      .sort()
+      .map((cid) => ({
+        categoryId: cid,
+        ids: [0, 1, 2, 3, 4].map((i) => pageHeroesMap[cid]?.[i]?._id || null),
       }))
       .filter((entry) => entry.ids.some(Boolean));
     const sortedPop = Object.keys(popMap)
@@ -225,6 +248,7 @@ function HomepagePlacementsSection({ categories }) {
       hero: hero.map((a) => a?._id || null),
       rhs: [0, 1, 2].map((i) => rhs[i]?._id || null),
       cats: sortedCats,
+      pageHeroes: sortedPageHeroes,
       pop: sortedPop,
       highlightedEventId: eventId || '',
     });
@@ -248,6 +272,10 @@ function HomepagePlacementsSection({ categories }) {
         for (const ch of cfg.categoryHighlights || []) {
           map[String(ch.categoryId)] = normalizeSlots(ch.articles, 5);
         }
+        const pageHeroMap = {};
+        for (const ch of cfg.categoryPageHeroes || cfg.categoryHighlights || []) {
+          pageHeroMap[String(ch.categoryId)] = normalizeSlots(ch.articles, 5);
+        }
         const popMap = {};
         for (const ch of cfg.categoryPopular || []) {
           popMap[String(ch.categoryId)] = normalizeSlots(ch.articles, 4);
@@ -263,8 +291,11 @@ function HomepagePlacementsSection({ categories }) {
         setHeroArticles(hero);
         setRhsArticles(rhs);
         setCatHighlights(map);
+        setCatPageHeroes(pageHeroMap);
         setCatPopular(popMap);
-        setSavedSnapshot(buildSnapshot(count, catCountsMap, hero, rhs, map, popMap, hEventId));
+        setSavedSnapshot(
+          buildSnapshot(count, catCountsMap, hero, rhs, map, pageHeroMap, popMap, hEventId)
+        );
       })
       .catch((err) => addToast(err.message, 'warning'))
       .finally(() => setLoading(false));
@@ -296,6 +327,12 @@ function HomepagePlacementsSection({ categories }) {
           categoryId,
           articleIds: [0, 1, 2, 3, 4].map((i) => arr[i]?._id || null),
         }));
+      const categoryPageHeroes = Object.entries(catPageHeroes)
+        .filter(([, arr]) => arr.some(Boolean))
+        .map(([categoryId, arr]) => ({
+          categoryId,
+          articleIds: [0, 1, 2, 3, 4].map((i) => arr[i]?._id || null),
+        }));
       const categoryPopular = Object.entries(catPopular)
         .filter(([, arr]) => arr.some(Boolean))
         .map(([categoryId, arr]) => ({
@@ -310,6 +347,7 @@ function HomepagePlacementsSection({ categories }) {
         heroArticleIds: heroArticles.filter(Boolean).map((a) => a._id),
         rhsArticleIds: [0, 1, 2].map((i) => rhsArticles[i]?._id || null),
         categoryHighlights,
+        categoryPageHeroes,
         categoryPopular,
         highlightedEventId: highlightedEventId || null,
         popularPostsLimit: 10,
@@ -321,6 +359,7 @@ function HomepagePlacementsSection({ categories }) {
           heroArticles,
           rhsArticles,
           catHighlights,
+          catPageHeroes,
           catPopular,
           highlightedEventId
         )
@@ -341,7 +380,7 @@ function HomepagePlacementsSection({ categories }) {
     categories.find((c) => c._id === previewCatId) || categories[0] || null;
   const activePreviewItems = activePreviewCat ? catHighlights[activePreviewCat._id] || [] : [];
   const activeNavCategory = categories.find((c) => c._id === previewPage) || null;
-  const activeNavCatItems = activeNavCategory ? catHighlights[activeNavCategory._id] || [] : [];
+  const activeNavCatItems = activeNavCategory ? catPageHeroes[activeNavCategory._id] || [] : [];
   const activeNavPopItems = activeNavCategory ? catPopular[activeNavCategory._id] || [] : [];
   const activeCategoryHeroCount = activeNavCategory
     ? (categoryHeroCounts[activeNavCategory._id] ?? defaultCategoryHeroCount)
@@ -357,6 +396,7 @@ function HomepagePlacementsSection({ categories }) {
       heroArticles,
       rhsArticles,
       catHighlights,
+      catPageHeroes,
       catPopular,
       highlightedEventId
     ) !== savedSnapshot;
@@ -503,7 +543,7 @@ function HomepagePlacementsSection({ categories }) {
                 type="button"
                 onClick={() =>
                   setPicker({
-                    mode: 'category',
+                    mode: 'categoryHero',
                     categoryId: activeNavCategory._id,
                     title: `Select Hero Carousel Items in ${activeNavCategory.name}`,
                     max: activeCategoryHeroCount,
@@ -531,7 +571,7 @@ function HomepagePlacementsSection({ categories }) {
                       ))
                   ) : (
                     <p className="text-xs text-ink/70">
-                      Auto-populating top {activeCategoryHeroCount} popular stories in {activeNavCategory.name}…
+                      Auto-populating latest {activeCategoryHeroCount} stories in {activeNavCategory.name}…
                     </p>
                   )}
                 </div>
@@ -619,7 +659,7 @@ function HomepagePlacementsSection({ categories }) {
                 ))
               ) : (
                 <p className="text-xs text-brand-dark/70">
-                  Auto-populating top {heroCount} popular polls &amp; stories…
+                  Auto-populating latest {heroCount} polls &amp; stories…
                 </p>
               )}
               {heroArticles.length > 3 && (
@@ -630,7 +670,7 @@ function HomepagePlacementsSection({ categories }) {
             </div>
             <div className="flex items-center justify-between pt-3">
               <span className="text-xs font-semibold text-brand">
-                Main banner · {heroArticles.length > 0 ? `${heroArticles.length}/${heroCount} pinned` : `${heroCount} most popular`}
+                Main banner · {heroArticles.length > 0 ? `${heroArticles.length}/${heroCount} pinned` : `${heroCount} latest`}
               </span>
               <span className="text-[11px] font-semibold text-brand opacity-0 group-hover:opacity-100 transition-opacity">
                 Click to edit →
@@ -876,7 +916,7 @@ function HomepagePlacementsSection({ categories }) {
                   type="button"
                   onClick={() =>
                     setPicker({
-                      mode: 'category',
+                      mode: 'categoryHero',
                       categoryId: activeNavCategory._id,
                       title: `Select Hero Carousel in ${activeNavCategory.name}`,
                       max: activeCategoryHeroCount,
@@ -891,7 +931,7 @@ function HomepagePlacementsSection({ categories }) {
 
             {activeNavCatItems.filter(Boolean).slice(0, activeCategoryHeroCount).length === 0 ? (
               <p className="text-xs text-caption bg-surface border border-border rounded-md p-4 text-center">
-                Auto mode: showing top {activeCategoryHeroCount} popular stories in {activeNavCategory.name}.
+                Auto mode: showing latest {activeCategoryHeroCount} stories in {activeNavCategory.name}.
               </p>
             ) : (
               <div className="divide-y divide-border border border-border rounded-md">
@@ -905,7 +945,7 @@ function HomepagePlacementsSection({ categories }) {
                       <button
                         type="button"
                         onClick={() =>
-                          setCatHighlights((prev) => {
+                          setCatPageHeroes((prev) => {
                             const next = [...(prev[activeNavCategory._id] || [])];
                             next[idx] = null;
                             return { ...prev, [activeNavCategory._id]: next };
@@ -993,7 +1033,7 @@ function HomepagePlacementsSection({ categories }) {
                 Hero Section ({heroArticles.length}/{heroCount})
               </h3>
               <p className="text-xs text-caption mt-0.5">
-                Choose 1 to 5 featured items. Leave empty to auto-show top popular stories.
+                Choose 1 to 5 featured items. Leave empty to auto-show latest stories.
               </p>
             </div>
 
@@ -1032,7 +1072,7 @@ function HomepagePlacementsSection({ categories }) {
 
           {heroArticles.length === 0 ? (
             <p className="text-xs text-caption bg-surface border border-border rounded-md p-4 text-center">
-              Auto mode: showing top {heroCount} popular stories. Click Select to pin specific items.
+              Auto mode: showing latest {heroCount} stories. Click Select to pin specific items.
             </p>
           ) : (
             <div className="divide-y divide-border border border-border rounded-md">
@@ -1240,79 +1280,237 @@ function HomepagePlacementsSection({ categories }) {
         </>
       )}
 
-      {picker && (
-        <ArticlePickerModal
-          open={Boolean(picker)}
-          title={picker.title}
-          maxItems={picker.max}
-          categoryFilterId={picker.categoryId || ''}
-          selectedIds={
-            picker.mode === 'hero'
-              ? heroArticles.map((a) => a._id)
-              : picker.mode === 'rhs'
-              ? picker.slotIndex !== undefined
-                ? [rhsArticles[picker.slotIndex]?._id].filter(Boolean)
-                : rhsArticles.filter(Boolean).map((a) => a._id)
-              : picker.mode === 'categoryPopular'
-              ? picker.slotIndex !== undefined
-                ? [(catPopular[picker.categoryId] || [])[picker.slotIndex]?._id].filter(Boolean)
-                : (catPopular[picker.categoryId] || []).filter(Boolean).map((a) => a._id)
-              : picker.slotIndex !== undefined
-              ? [(catHighlights[picker.categoryId] || [])[picker.slotIndex]?._id].filter(Boolean)
-              : (catHighlights[picker.categoryId] || []).filter(Boolean).map((a) => a._id)
+      {picker && (() => {
+        const currentSelectedIds =
+          picker.mode === 'hero'
+            ? heroArticles.filter(Boolean).map((a) => a._id)
+            : picker.mode === 'rhs'
+            ? picker.slotIndex !== undefined
+              ? [rhsArticles[picker.slotIndex]?._id].filter(Boolean)
+              : rhsArticles.filter(Boolean).map((a) => a._id)
+            : picker.mode === 'categoryHero'
+            ? picker.slotIndex !== undefined
+              ? [(catPageHeroes[picker.categoryId] || [])[picker.slotIndex]?._id].filter(Boolean)
+              : (catPageHeroes[picker.categoryId] || []).filter(Boolean).map((a) => a._id)
+            : picker.mode === 'categoryPopular'
+            ? picker.slotIndex !== undefined
+              ? [(catPopular[picker.categoryId] || [])[picker.slotIndex]?._id].filter(Boolean)
+              : (catPopular[picker.categoryId] || []).filter(Boolean).map((a) => a._id)
+            : picker.slotIndex !== undefined
+            ? [(catHighlights[picker.categoryId] || [])[picker.slotIndex]?._id].filter(Boolean)
+            : (catHighlights[picker.categoryId] || []).filter(Boolean).map((a) => a._id);
+
+        // Build map of articles prioritized in OTHER positions on the same page
+        const otherPositions = {};
+        if (picker.mode === 'hero' || picker.mode === 'rhs' || picker.mode === 'category') {
+          if (picker.mode !== 'hero') {
+            heroArticles.forEach((a, i) => {
+              if (a?._id) otherPositions[a._id] = `Hero Section (Slot ${i + 1})`;
+            });
           }
-          onToggle={(art) => {
-            if (picker.mode === 'hero') {
-              toggleInList(heroArticles, setHeroArticles, art, heroCount);
-            } else if (picker.mode === 'rhs') {
-              if (picker.slotIndex !== undefined) {
-                setRhsArticles((prev) => {
-                  const next = normalizeSlots(prev, 3);
-                  next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
-                  return next;
-                });
-                setPicker(null);
-              } else {
-                setRhsArticles((prev) => togglePositionalSlot(prev, 3, art));
-              }
-            } else if (picker.mode === 'categoryPopular') {
-              if (picker.slotIndex !== undefined) {
-                setCatPopular((prev) => {
-                  const next = normalizeSlots(prev[picker.categoryId], 4);
-                  next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
-                  return { ...prev, [picker.categoryId]: next };
-                });
-                setPicker(null);
-              } else {
-                setCatPopular((prev) => ({
-                  ...prev,
-                  [picker.categoryId]: togglePositionalSlot(prev[picker.categoryId], 4, art),
-                }));
-              }
-            } else if (picker.mode === 'category') {
-              const slotSize = activeNavCategory ? 5 : 3;
-              if (picker.slotIndex !== undefined) {
-                setCatHighlights((prev) => {
-                  const next = normalizeSlots(prev[picker.categoryId], 5);
-                  next[picker.slotIndex] = next[picker.slotIndex]?._id === art._id ? null : art;
-                  return { ...prev, [picker.categoryId]: next };
-                });
-                setPicker(null);
-              } else {
-                setCatHighlights((prev) => ({
-                  ...prev,
-                  [picker.categoryId]: togglePositionalSlot(
-                    prev[picker.categoryId],
-                    Math.max(slotSize, picker.max || slotSize),
-                    art
-                  ),
-                }));
-              }
+          rhsArticles.forEach((a, i) => {
+            if (!a?._id) return;
+            if (picker.mode === 'rhs' && (picker.slotIndex === undefined || picker.slotIndex === i)) {
+              return;
             }
-          }}
-          onClose={() => setPicker(null)}
-        />
-      )}
+            otherPositions[a._id] = `Right-Hand Sidebar (Slot ${i + 1})`;
+          });
+          Object.entries(catHighlights).forEach(([cid, arr]) => {
+            const cName = categories.find((c) => c._id === cid)?.name || 'Category';
+            (arr || []).slice(0, 3).forEach((a, i) => {
+              if (!a?._id) return;
+              if (
+                picker.mode === 'category' &&
+                cid === picker.categoryId &&
+                (picker.slotIndex === undefined || picker.slotIndex === i)
+              ) {
+                return;
+              }
+              otherPositions[a._id] = `${cName} Highlights (Slot ${i + 1})`;
+            });
+          });
+        } else if (picker.mode === 'categoryHero' || picker.mode === 'categoryPopular') {
+          const cid = picker.categoryId;
+          (catPageHeroes[cid] || []).forEach((a, i) => {
+            if (!a?._id) return;
+            if (
+              picker.mode === 'categoryHero' &&
+              (picker.slotIndex === undefined || picker.slotIndex === i)
+            ) {
+              return;
+            }
+            otherPositions[a._id] = `Category Hero Carousel (Slot ${i + 1})`;
+          });
+          (catPopular[cid] || []).forEach((a, i) => {
+            if (!a?._id) return;
+            if (
+              picker.mode === 'categoryPopular' &&
+              (picker.slotIndex === undefined || picker.slotIndex === i)
+            ) {
+              return;
+            }
+            otherPositions[a._id] = `Popular Posts RHS (Slot ${i + 1})`;
+          });
+        }
+
+        const removeArticleFromHomepageExcept = (artId, keepMode) => {
+          if (keepMode !== 'hero') {
+            setHeroArticles((prev) => prev.filter((x) => x && x._id !== artId));
+          }
+          if (keepMode !== 'rhs') {
+            setRhsArticles((prev) =>
+              normalizeSlots(prev, 3).map((x) => (x && x._id === artId ? null : x))
+            );
+          }
+          if (keepMode !== 'category') {
+            setCatHighlights((prev) => {
+              let changed = false;
+              const next = {};
+              for (const [cid, arr] of Object.entries(prev)) {
+                const mapped = (arr || []).map((x) => {
+                  if (x && x._id === artId) {
+                    changed = true;
+                    return null;
+                  }
+                  return x;
+                });
+                next[cid] = mapped;
+              }
+              return changed ? next : prev;
+            });
+          }
+        };
+
+        const stripArticleFromSlots = (arr, size, artId, exceptIdx = -1) =>
+          normalizeSlots(arr, size).map((x, i) => (i !== exceptIdx && x && x._id === artId ? null : x));
+
+        return (
+          <ArticlePickerModal
+            open={Boolean(picker)}
+            title={picker.title}
+            maxItems={picker.max}
+            categoryFilterId={picker.categoryId || ''}
+            selectedIds={currentSelectedIds}
+            otherPositions={otherPositions}
+            onToggle={(art) => {
+              const isRemoving = currentSelectedIds.includes(art._id);
+              const movedFrom = !isRemoving ? otherPositions[art._id] : null;
+
+              if (picker.mode === 'hero') {
+                if (!isRemoving && heroArticles.length >= heroCount) return;
+                toggleInList(heroArticles, setHeroArticles, art, heroCount);
+                if (!isRemoving) removeArticleFromHomepageExcept(art._id, 'hero');
+                if (movedFrom) addToast(`Moved from ${movedFrom} to Hero Section`);
+              } else if (picker.mode === 'rhs') {
+                if (picker.slotIndex !== undefined) {
+                  setRhsArticles((prev) => {
+                    const next = stripArticleFromSlots(prev, 3, art._id, picker.slotIndex);
+                    next[picker.slotIndex] =
+                      next[picker.slotIndex]?._id === art._id ? null : art;
+                    return next;
+                  });
+                  if (!isRemoving) removeArticleFromHomepageExcept(art._id, 'rhs');
+                  if (movedFrom) {
+                    addToast(`Moved from ${movedFrom} to Right-Hand Sidebar (Slot ${picker.slotIndex + 1})`);
+                  }
+                  setPicker(null);
+                } else {
+                  if (!isRemoving && rhsArticles.filter(Boolean).length >= 3) return;
+                  setRhsArticles((prev) => togglePositionalSlot(prev, 3, art));
+                  if (!isRemoving) removeArticleFromHomepageExcept(art._id, 'rhs');
+                  if (movedFrom) addToast(`Moved from ${movedFrom} to Right-Hand Sidebar`);
+                }
+              } else if (picker.mode === 'category') {
+                const maxSlots = Math.max(3, picker.max || 3);
+                if (picker.slotIndex !== undefined) {
+                  setCatHighlights((prev) => {
+                    const clearedOthers = {};
+                    for (const [cid, arr] of Object.entries(prev)) {
+                      clearedOthers[cid] = (arr || []).map((x, idx) =>
+                        x && x._id === art._id && !(cid === picker.categoryId && idx === picker.slotIndex)
+                          ? null
+                          : x
+                      );
+                    }
+                    const next = normalizeSlots(clearedOthers[picker.categoryId], 5);
+                    next[picker.slotIndex] =
+                      next[picker.slotIndex]?._id === art._id ? null : art;
+                    return { ...clearedOthers, [picker.categoryId]: next };
+                  });
+                  if (!isRemoving) removeArticleFromHomepageExcept(art._id, 'category');
+                  if (movedFrom) {
+                    addToast(`Moved from ${movedFrom} to Category Highlights (Slot ${picker.slotIndex + 1})`);
+                  }
+                  setPicker(null);
+                } else {
+                  const curCount = (catHighlights[picker.categoryId] || []).slice(0, maxSlots).filter(Boolean).length;
+                  if (!isRemoving && curCount >= maxSlots) return;
+                  setCatHighlights((prev) => {
+                    const clearedOthers = {};
+                    for (const [cid, arr] of Object.entries(prev)) {
+                      clearedOthers[cid] =
+                        cid === picker.categoryId
+                          ? arr
+                          : (arr || []).map((x) => (x && x._id === art._id ? null : x));
+                    }
+                    return {
+                      ...clearedOthers,
+                      [picker.categoryId]: togglePositionalSlot(
+                        clearedOthers[picker.categoryId],
+                        maxSlots,
+                        art
+                      ),
+                    };
+                  });
+                  if (!isRemoving) removeArticleFromHomepageExcept(art._id, 'category');
+                  if (movedFrom) addToast(`Moved from ${movedFrom} to Category Highlights`);
+                }
+              } else if (picker.mode === 'categoryHero') {
+                const cid = picker.categoryId;
+                const heroMax = picker.max || 5;
+                if (!isRemoving) {
+                  setCatPopular((prev) => ({
+                    ...prev,
+                    [cid]: stripArticleFromSlots(prev[cid], 4, art._id),
+                  }));
+                }
+                setCatPageHeroes((prev) => ({
+                  ...prev,
+                  [cid]: togglePositionalSlot(prev[cid], heroMax, art),
+                }));
+                if (movedFrom) addToast(`Moved from ${movedFrom} to Category Hero Carousel`);
+              } else if (picker.mode === 'categoryPopular') {
+                const cid = picker.categoryId;
+                if (!isRemoving) {
+                  setCatPageHeroes((prev) => ({
+                    ...prev,
+                    [cid]: stripArticleFromSlots(prev[cid], 5, art._id),
+                  }));
+                }
+                if (picker.slotIndex !== undefined) {
+                  setCatPopular((prev) => {
+                    const next = stripArticleFromSlots(prev[cid], 4, art._id, picker.slotIndex);
+                    next[picker.slotIndex] =
+                      next[picker.slotIndex]?._id === art._id ? null : art;
+                    return { ...prev, [cid]: next };
+                  });
+                  if (movedFrom) {
+                    addToast(`Moved from ${movedFrom} to Popular Posts RHS (Slot ${picker.slotIndex + 1})`);
+                  }
+                  setPicker(null);
+                } else {
+                  setCatPopular((prev) => ({
+                    ...prev,
+                    [cid]: togglePositionalSlot(prev[cid], 4, art),
+                  }));
+                  if (movedFrom) addToast(`Moved from ${movedFrom} to Popular Posts RHS`);
+                }
+              }
+            }}
+            onClose={() => setPicker(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

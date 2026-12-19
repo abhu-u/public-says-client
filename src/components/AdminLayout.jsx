@@ -19,6 +19,7 @@ import {
   ChevronDown,
   TrendingUp,
   Mail,
+  Files,
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAdminAuth } from './AdminAuthContext';
@@ -80,11 +81,10 @@ const NAV_ITEMS = [
     icon: Mail,
   },
   {
-    to: '/admin/admins',
-    label: 'Manage Admins',
-    sub: 'Manage',
-    icon: Users,
-    superAdminOnly: true,
+    to: '/admin/misc',
+    label: 'Misc',
+    sub: 'Site Pages',
+    icon: Files,
   },
 ];
 

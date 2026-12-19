@@ -25,11 +25,12 @@ export function AuthProvider({ children }) {
       const res = await api.auth.me();
       const loadedUser = res.user;
       setUser(loadedUser);
+      const isVoter = !loadedUser?.role || loadedUser.role === 'user';
       const pendingProfile =
         localStorage.getItem(INCOMPLETE_PROFILE_KEY) === '1' ||
         (loadedUser?.authProvider === 'google' &&
-          loadedUser?.role === 'user' &&
-          (!loadedUser.age || !loadedUser.location));
+          isVoter &&
+          !isBasicProfileComplete(loadedUser));
       if (pendingProfile && !isBasicProfileComplete(loadedUser)) {
         localStorage.setItem(INCOMPLETE_PROFILE_KEY, '1');
         setNeedsProfileModal(true);
@@ -75,8 +76,9 @@ export function AuthProvider({ children }) {
     localStorage.setItem('public_says_token', token);
     setUser(newUser);
     setAuthModalOpen(false);
+    const isVoter = !newUser?.role || newUser.role === 'user';
     const shouldPromptProfile =
-      newUser?.role === 'user' &&
+      isVoter &&
       ((options.isNew && !isBasicProfileComplete(newUser)) ||
         (newUser?.authProvider === 'google' && !isBasicProfileComplete(newUser)));
     if (shouldPromptProfile) {

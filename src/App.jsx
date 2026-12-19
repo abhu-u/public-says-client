@@ -16,6 +16,7 @@ import PollsPage from './pages/PollsPage';
 import PollFormPage from './pages/PollFormPage';
 import ModerationPage from './pages/ModerationPage';
 import ContactsPage from './pages/ContactsPage';
+import MiscPagesAdmin from './pages/MiscPagesAdmin';
 import EventsPage from './pages/EventsPage';
 import SponsorshipsPage from './pages/SponsorshipsPage';
 import AdminTeamPage from './pages/AdminTeamPage';
@@ -28,6 +29,7 @@ import PublicArticlePage from './pages/PublicArticlePage';
 import PublicEventPage from './pages/PublicEventPage';
 import PublicEventsListPage from './pages/PublicEventsListPage';
 import PublicContactPage from './pages/PublicContactPage';
+import PublicInfoPage from './pages/PublicInfoPage';
 import ProfilePage from './pages/ProfilePage';
 import AuthPage from './pages/AuthPage';
 import EmbedPollPage from './pages/EmbedPollPage';
@@ -99,6 +101,7 @@ function AdminRoutes() {
           <Route path="/prioritization" element={<SponsorshipsPage />} />
           <Route path="/sponsorships" element={<SponsorshipsPage />} />
           <Route path="/contacts" element={<ContactsPage />} />
+          <Route path="/misc" element={<MiscPagesAdmin />} />
           <Route
             path="/admins"
             element={
@@ -130,6 +133,13 @@ export default function App() {
               <Route path="/events" element={<PublicEventsListPage />} />
               <Route path="/event/:slug" element={<PublicEventPage />} />
               <Route path="/contact" element={<PublicContactPage />} />
+              <Route path="/about" element={<PublicInfoPage slug="about-us" />} />
+              <Route path="/privacy-policy" element={<PublicInfoPage slug="privacy-policy" />} />
+              <Route path="/terms-of-service" element={<PublicInfoPage slug="terms-of-service" />} />
+              <Route path="/community-guidelines" element={<PublicInfoPage slug="community-guidelines" />} />
+              <Route path="/editorial-guidelines" element={<PublicInfoPage slug="editorial-guidelines" />} />
+              <Route path="/poll-methodology" element={<PublicInfoPage slug="poll-methodology" />} />
+              <Route path="/page/:slug" element={<PublicInfoPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/login" element={<AuthPage initialMode="login" />} />
               <Route path="/signup" element={<AuthPage initialMode="signup" />} />

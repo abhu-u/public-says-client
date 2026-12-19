@@ -59,6 +59,7 @@ export default function BrandLogo({
       <img
         src={getSrc()}
         alt="Public Says"
+        decoding="async"
         className={`${getSizeClass()} object-contain`}
       />
       {showSub && (

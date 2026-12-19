@@ -7,7 +7,12 @@ import { useToast } from '../components/ToastContext';
 import PublicLayout from '../components/PublicLayout';
 import CustomSelect from '../components/CustomSelect';
 import BusyLabel from '../components/BusyLabel';
-import { COUNTRY_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
+import {
+  COUNTRY_OPTIONS,
+  GENDER_OPTIONS,
+  STATE_OPTIONS,
+  validateBasicProfileFields,
+} from '../utils/profileOptions';
 
 export default function AuthPage({ initialMode = 'login' }) {
   const navigate = useNavigate();
@@ -23,6 +28,7 @@ export default function AuthPage({ initialMode = 'login' }) {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [age, setAge] = useState('');
+  const [gender, setGender] = useState('');
   const [country, setCountry] = useState('India');
   const [location, setLocation] = useState('');
   const [city, setCity] = useState('');
@@ -71,6 +77,7 @@ export default function AuthPage({ initialMode = 'login' }) {
               credential: response.credential,
               name,
               age,
+              gender,
               country,
               location,
               city,
@@ -130,15 +137,29 @@ export default function AuthPage({ initialMode = 'login' }) {
         const res = await api.auth.login({ email, password });
         finishAuth(res.token, res.user);
       } else if (!otpStep) {
-        const res = await api.auth.sendEmailOtp({
+        const validationErr = validateBasicProfileFields({
           name,
-          username,
-          email,
-          password,
           age,
+          gender,
           country,
           location,
           city,
+        });
+        if (validationErr) {
+          setError(validationErr);
+          setSubmitting(false);
+          return;
+        }
+        const res = await api.auth.sendEmailOtp({
+          name: name.trim(),
+          username: username.trim(),
+          email: email.trim(),
+          password,
+          age,
+          gender,
+          country,
+          location,
+          city: city.trim(),
           consentGiven: true,
         });
         setOtpStep(true);
@@ -276,14 +297,15 @@ export default function AuthPage({ initialMode = 'login' }) {
                       setSubmitting(true);
                       try {
                         const res = await api.auth.sendEmailOtp({
-                          name,
-                          username,
-                          email,
+                          name: name.trim(),
+                          username: username.trim(),
+                          email: email.trim(),
                           password,
                           age,
+                          gender,
                           country,
                           location,
-                          city,
+                          city: city.trim(),
                           consentGiven: true,
                         });
                         setDemoOtp(res.demoOtp || '');
@@ -366,14 +388,25 @@ export default function AuthPage({ initialMode = 'login' }) {
                   <div className="grid grid-cols-2 gap-2.5">
                     <input
                       type="number"
+                      required
                       min={13}
                       max={120}
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
-                      placeholder="Age"
+                      placeholder="Age *"
                       aria-label="Age"
                       className="px-3 py-2 rounded-xl border border-border text-xs text-ink focus:outline-none focus:border-brand"
                     />
+                    <CustomSelect
+                      value={gender}
+                      onChange={setGender}
+                      size="xs"
+                      ariaLabel="Gender"
+                      options={GENDER_OPTIONS}
+                      placeholder="Gender *"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
                     <CustomSelect
                       value={country}
                       onChange={setCountry}
@@ -381,23 +414,24 @@ export default function AuthPage({ initialMode = 'login' }) {
                       ariaLabel="Country"
                       options={COUNTRY_OPTIONS}
                     />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5">
                     <CustomSelect
                       value={location}
                       onChange={setLocation}
                       size="xs"
                       ariaLabel="State"
                       options={STATE_OPTIONS}
-                    />
-                    <input
-                      type="text"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="City"
-                      className="px-3 py-2 rounded-xl border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                      placeholder="State *"
                     />
                   </div>
+                  <input
+                    type="text"
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="City *"
+                    aria-label="City"
+                    className="w-full px-3 py-2 rounded-xl border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                  />
                 </div>
               )}
 

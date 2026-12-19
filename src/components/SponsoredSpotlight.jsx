@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Megaphone, ExternalLink, Calendar, ArrowRight } from 'lucide-react';
 import { api } from '../api/client';
+import LazyImage from './LazyImage';
 
 export default function SponsoredSpotlight({ placement, categoryId = '' }) {
   const [items, setItems] = useState([]);
@@ -30,7 +31,7 @@ export default function SponsoredSpotlight({ placement, categoryId = '' }) {
             <div className="flex items-center justify-between gap-4 w-full">
               <div className="flex items-center gap-3.5 min-w-0">
                 {image && (
-                  <img
+                  <LazyImage
                     src={image}
                     alt={title}
                     className="w-16 h-14 rounded-xl object-cover border border-accent/25 bg-white shrink-0 shadow-sm"

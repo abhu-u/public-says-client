@@ -25,6 +25,7 @@ import {
 import BusyLabel from '../components/BusyLabel';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
+import LazyImage from '../components/LazyImage';
 import ShareEmbedModal from '../components/ShareEmbedModal';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
 import ModalPortal from '../components/ModalPortal';
@@ -98,7 +99,7 @@ export default function PublicArticlePage() {
     const p = await api.polls.getPublic(pollId, '', { noTrack: true }).catch(() => null);
     if (p) {
       setPoll(p);
-      if (p.userVoteOptionId) setSelectedOptionId(p.userVoteOptionId);
+      setSelectedOptionId(p.userVoteOptionId || '');
     }
   };
 
@@ -140,13 +141,13 @@ export default function PublicArticlePage() {
 
   // Refresh poll & comments when user signs in or out
   useEffect(() => {
-    if (poll?._id && user) {
+    if (poll?._id) {
       fetchPollData(poll._id);
     }
     if (article?._id) {
       api.moderation.listArticleComments(article._id).then(setComments).catch(() => {});
     }
-  }, [user?._id]);
+  }, [user?._id, poll?._id]);
 
   const executeVote = async (optionId, reasonText = '') => {
     if (!poll) return;
@@ -425,10 +426,10 @@ export default function PublicArticlePage() {
                       allowFullScreen
                     />
                   ) : (
-                    <img
+                    <LazyImage
+                      eager
                       src={activeHeroMedia.src}
                       alt={activeHeroMedia.alt}
-                      decoding="async"
                       style={
                         activeHeroMedia.src === article.featuredImage &&
                         article.featuredImageFit === 'cover'
@@ -484,7 +485,7 @@ export default function PublicArticlePage() {
                       >
                         {item.type === 'video' ? (
                           <>
-                            <img
+                            <LazyImage
                               src={item.thumb}
                               alt="Video thumbnail"
                               className="w-full h-full object-cover"
@@ -494,7 +495,7 @@ export default function PublicArticlePage() {
                             </span>
                           </>
                         ) : (
-                          <img
+                          <LazyImage
                             src={item.src}
                             alt={`Slide ${idx + 1}`}
                             className="w-full h-full object-cover"
@@ -1037,7 +1038,7 @@ export default function PublicArticlePage() {
                 >
                   <div className="h-36 bg-surface overflow-hidden">
                     {sug.featuredImage ? (
-                      <img
+                      <LazyImage
                         src={sug.featuredImage}
                         alt={sug.title}
                         style={{ objectPosition: sug.featuredImagePosition || '50% 50%' }}

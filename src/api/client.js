@@ -354,5 +354,33 @@ export const api = {
       request(`/contact/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     remove: (id) => request(`/contact/${id}`, { method: 'DELETE' }),
   },
+
+  sitePages: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/site-pages${query ? `?${query}` : ''}`);
+    },
+    get: (slug, params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const query = qs.toString();
+      return request(`/site-pages/${encodeURIComponent(slug)}${query ? `?${query}` : ''}`);
+    },
+    update: (slug, body) =>
+      request(`/site-pages/${encodeURIComponent(slug)}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+    reset: (slug) =>
+      request(`/site-pages/${encodeURIComponent(slug)}/reset`, {
+        method: 'POST',
+      }),
+  },
 };
 

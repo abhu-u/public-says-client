@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Clock, Calendar, Image as ImageIcon, RotateCcw } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
+import LazyImage from '../components/LazyImage';
 import Pagination from '../components/Pagination';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import CustomSelect from '../components/CustomSelect';
@@ -17,6 +18,7 @@ export default function PublicEventsListPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [showOlderEvents, setShowOlderEvents] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function PublicEventsListPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, categoryId]);
+  }, [search, categoryId, showOlderEvents]);
 
   useEffect(() => {
     let active = true;
@@ -44,7 +46,8 @@ export default function PublicEventsListPage() {
       setLoading(true);
       try {
         const res = await api.events.list({
-          sort: 'upcoming',
+          upcoming: showOlderEvents ? 'false' : 'true',
+          sort: showOlderEvents ? 'latest' : 'upcoming',
           page,
           limit: effectiveLimit,
           search: search.trim(),
@@ -64,7 +67,7 @@ export default function PublicEventsListPage() {
       active = false;
       clearTimeout(t);
     };
-  }, [page, search, categoryId]);
+  }, [page, search, categoryId, showOlderEvents]);
 
   const hasFilters = search || categoryId;
 
@@ -82,16 +85,44 @@ export default function PublicEventsListPage() {
                 Civic Calendar &amp; Live Polls
               </span>
               <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink tracking-tight">
-                All Events
+                {showOlderEvents ? 'Older Events' : 'Upcoming & Ongoing Events'}
               </h1>
               <p className="text-sm text-muted max-w-2xl">
-                Browse upcoming events in chronological order first, followed by past events.
+                {showOlderEvents
+                  ? 'Completed and past events, ordered from most recent to oldest.'
+                  : 'Browse live ongoing and upcoming events in chronological order, or switch to Older Events for past events.'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm shrink-0 self-start sm:self-end">
-              <Calendar className="w-3.5 h-3.5 text-brand" />
-              {total} event{total === 1 ? '' : 's'}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-end">
+              <div className="inline-flex p-1 rounded-full bg-surface border border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowOlderEvents(false)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    !showOlderEvents
+                      ? 'bg-[#001A4D] text-white shadow-sm'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  Upcoming &amp; Ongoing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowOlderEvents(true)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    showOlderEvents
+                      ? 'bg-[#001A4D] text-white shadow-sm'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  Older Events
+                </button>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 border border-brand-border/80 text-brand-dark text-xs font-semibold shadow-sm">
+                <Calendar className="w-3.5 h-3.5 text-brand" />
+                {total} event{total === 1 ? '' : 's'}
+              </span>
+            </div>
           </div>
         </section>
 
@@ -164,12 +195,29 @@ export default function PublicEventsListPage() {
             ))}
           </div>
         ) : events.length === 0 ? (
-          <div className="bg-surface border border-border rounded-lg p-12 text-center space-y-2">
+          <div className="bg-surface border border-border rounded-lg p-12 text-center space-y-3">
             <Calendar className="w-8 h-8 text-brand-light mx-auto" />
-            <p className="font-display font-semibold text-lg text-ink">No events found</p>
-            <p className="text-sm text-caption">
-              {hasFilters ? 'Try adjusting your search or filter.' : 'Events will appear here.'}
+            <p className="font-display font-semibold text-lg text-ink">
+              {showOlderEvents ? 'No older events found' : 'No upcoming events found'}
             </p>
+            <p className="text-sm text-caption">
+              {hasFilters
+                ? 'Try adjusting your search or filter.'
+                : showOlderEvents
+                ? 'Completed events will appear here.'
+                : 'Completed events are archived under Older Events.'}
+            </p>
+            {!showOlderEvents && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowOlderEvents(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-border hover:border-brand text-xs font-semibold text-ink hover:text-brand transition-colors"
+                >
+                  View Older Events
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -193,20 +241,22 @@ export default function PublicEventsListPage() {
                       }`}
                     >
                       {ev.heroImage ? (
-                        <img
+                        <LazyImage
                           src={ev.heroImage}
                           alt={ev.customTitle || ev.name}
-                          loading="lazy"
-                          decoding="async"
                           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                         />
                       ) : (
                         <ImageIcon className="w-7 h-7" />
                       )}
-                      {isUpcoming && (
+                      {isUpcoming ? (
                         <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold shadow-sm">
                           {isOngoing && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                           {isOngoing ? 'Ongoing' : 'Upcoming'}
+                        </span>
+                      ) : (
+                        <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-ink/80 text-white text-[10px] font-semibold shadow-sm">
+                          Completed
                         </span>
                       )}
                     </div>

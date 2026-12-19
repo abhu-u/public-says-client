@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import PublicLayout from '../components/PublicLayout';
+import LazyImage from '../components/LazyImage';
 import Pagination from '../components/Pagination';
 import SponsoredSpotlight from '../components/SponsoredSpotlight';
 import PollAnalyticsSection from '../components/PollAnalyticsSection';
@@ -77,25 +78,33 @@ export default function PublicCategoryPage() {
       api.articles.list({
         status: 'Published',
         categorySlug: slug,
-        sort: 'popular',
         page: 1,
-        limit: 5,
+        limit: 10,
       }),
       api.siteConfig.getHomepage().catch(() => null),
     ])
-      .then(async ([cat, popRes, siteCfg]) => {
+      .then(async ([cat, recentRes, siteCfg]) => {
         setCategory(cat);
         const catId = String(cat._id);
 
         const rawHeroLimit =
           siteCfg?.categoryHeroCounts?.[catId] ?? siteCfg?.categoryHeroCount ?? 5;
         const heroLimit = Math.min(5, Math.max(1, Number(rawHeroLimit) || 5));
-        const cfgHeroEntry = (siteCfg?.categoryHighlights || []).find(
+        const heroSource = siteCfg?.categoryPageHeroes ?? siteCfg?.categoryHighlights ?? [];
+        const cfgHeroEntry = heroSource.find((ch) => String(ch.categoryId) === catId);
+        const cfgPopEntry = (siteCfg?.categoryPopular || []).find(
           (ch) => String(ch.categoryId) === catId
         );
+        const pinnedPop = cfgPopEntry?.articles || [];
+        const pinnedPopIds = new Set(pinnedPop.filter(Boolean).map((a) => String(a._id)));
+
+        const recentItems = recentRes.items || [];
         const pinnedHero = (cfgHeroEntry?.articles || []).filter(Boolean);
-        const autoHero = (popRes.items || []).filter(
-          (a) => !pinnedHero.some((p) => p._id === a._id)
+        // Hero auto-fill is recency-based (excluding pinned Popular RHS items)
+        const autoHero = recentItems.filter(
+          (a) =>
+            !pinnedHero.some((p) => String(p._id) === String(a._id)) &&
+            !pinnedPopIds.has(String(a._id))
         );
         const topHero = [...pinnedHero, ...autoHero].slice(0, heroLimit);
         setBannerArticles(topHero);
@@ -122,11 +131,8 @@ export default function PublicCategoryPage() {
         ]);
         setCategoryEvents(evRes?.items || []);
 
-        const cfgPopEntry = (siteCfg?.categoryPopular || []).find(
-          (ch) => String(ch.categoryId) === catId
-        );
-        const pinnedPop = cfgPopEntry?.articles || [];
-        const autoPop = popExRes.items || [];
+        // Category RHS keeps Popular Posts (views desc), falling back to recency if needed
+        const autoPop = [...(popExRes.items || []), ...recentItems];
         const mergedPop = new Array(SUB_LIMIT).fill(null);
         const seen = new Set(topHero.map((a) => String(a._id)));
         for (let i = 0; i < Math.min(pinnedPop.length, SUB_LIMIT); i++) {
@@ -156,22 +162,16 @@ export default function PublicCategoryPage() {
     if (loadingHeader) return;
     let active = true;
     setLoading(true);
-    const excludeSet = new Set([
-      ...bannerArticles.map((a) => String(a._id)),
-      ...popularArticles.map((a) => String(a._id)),
-    ]);
     api.articles
       .list({
         status: 'Published',
         categorySlug: slug,
-        excludeIds: Array.from(excludeSet).join(','),
         page,
         limit: LIST_LIMIT,
       })
       .then((res) => {
         if (!active) return;
-        const uniqueItems = (res.items || []).filter((a) => !excludeSet.has(String(a._id)));
-        setArticles(uniqueItems);
+        setArticles(res.items || []);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
       })
@@ -184,7 +184,7 @@ export default function PublicCategoryPage() {
     return () => {
       active = false;
     };
-  }, [slug, page, loadingHeader, bannerArticles, popularArticles]);
+  }, [slug, page, loadingHeader]);
 
   const activeSlide = bannerArticles[bannerIdx] || null;
   const activePoll = activeSlide?.pollId || null;
@@ -369,10 +369,10 @@ export default function PublicCategoryPage() {
                           className="relative group/hero-img block w-full aspect-[4/3] md:aspect-auto md:flex-1 min-h-0 rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/60 shadow-sm animate-slide-fade"
                         >
                           {heroImageCfg.src ? (
-                            <img
+                            <LazyImage
+                              eager
                               src={heroImageCfg.src}
                               alt={activeSlide.pollId?.question || activeSlide.title}
-                              decoding="async"
                               style={{ objectPosition: heroImageCfg.objectPosition }}
                               className={`w-full h-full ${heroImageCfg.fitClass} transition-transform duration-500 ease-out group-hover/hero-img:scale-[1.03]`}
                             />
@@ -593,25 +593,25 @@ export default function PublicCategoryPage() {
                   </div>
                 ) : (
                   <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-4 gap-2.5 md:h-[500px] lg:h-[520px] xl:h-[540px]">
-                    {popularArticles.slice(0, 4).map((art, idx) => (
+                    {popularArticles.slice(0, 4).map((art, idx) => {
+                      const rhsImg = getHeroImageProps(art);
+                      return (
                       <div
                         key={art._id}
                         className="flex items-stretch gap-3 p-2.5 rounded-2xl bg-white/95 backdrop-blur-sm border border-border/90 shadow-[0_8px_22px_-16px_rgba(0,26,77,0.10)] hover:bg-gradient-to-r hover:from-white hover:to-brand-wash/55 hover:border-brand/45 hover:-translate-y-px hover:shadow-[0_12px_26px_-14px_rgba(255,47,117,0.2)] transition-all duration-200 group min-w-0"
                       >
                         <Link
                           to={`/article/${art.slug}`}
-                          className="w-[108px] sm:w-[116px] lg:w-[122px] min-h-[78px] self-stretch rounded-xl overflow-hidden bg-surface ring-1 ring-ink/5 shrink-0 flex items-center justify-center"
+                          className="w-[108px] sm:w-[116px] lg:w-[122px] min-h-[78px] self-stretch rounded-xl overflow-hidden bg-white ring-1 ring-ink/5 shrink-0 flex items-center justify-center"
                         >
-                          {art.featuredImage ? (
-                            <img
-                              src={art.featuredImage}
+                          {rhsImg.src ? (
+                            <LazyImage
+                              src={rhsImg.src}
                               alt={getCardDisplayTitle(art)}
-                              loading="lazy"
-                              decoding="async"
                               style={{
-                                objectPosition: art.featuredImagePosition || '50% 50%',
+                                objectPosition: rhsImg.objectPosition,
                               }}
-                              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                              className={`w-full h-full ${rhsImg.fitClass} transition-transform duration-500 ease-out group-hover:scale-105`}
                             />
                           ) : (
                             <ImageIcon className="w-5 h-5 text-brand-light" />
@@ -645,7 +645,8 @@ export default function PublicCategoryPage() {
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -700,11 +701,9 @@ export default function PublicCategoryPage() {
                         className="relative block bg-surface w-full overflow-hidden aspect-[16/10]"
                       >
                         {art.featuredImage ? (
-                          <img
+                          <LazyImage
                             src={art.featuredImage}
                             alt={getCardDisplayTitle(art)}
-                            loading="lazy"
-                            decoding="async"
                             style={{ objectPosition: art.featuredImagePosition || '50% 50%' }}
                             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                           />

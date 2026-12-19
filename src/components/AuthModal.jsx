@@ -5,7 +5,12 @@ import { useAuth } from './AuthContext';
 import CustomSelect from './CustomSelect';
 import ModalPortal from './ModalPortal';
 import BusyLabel from './BusyLabel';
-import { COUNTRY_OPTIONS, STATE_OPTIONS } from '../utils/profileOptions';
+import {
+  COUNTRY_OPTIONS,
+  GENDER_OPTIONS,
+  STATE_OPTIONS,
+  validateBasicProfileFields,
+} from '../utils/profileOptions';
 
 export default function AuthModal() {
   const { authModalOpen, closeAuthModal, handleAuthSuccess } = useAuth();
@@ -19,6 +24,7 @@ export default function AuthModal() {
   const [location, setLocation] = useState('');
   const [city, setCity] = useState('');
   const [age, setAge] = useState('');
+  const [gender, setGender] = useState('');
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [demoOtp, setDemoOtp] = useState('');
@@ -47,6 +53,7 @@ export default function AuthModal() {
               location,
               city,
               age,
+              gender,
               consentGiven: true,
             });
             handleAuthSuccess(res.token, res.user, { isNew: Boolean(res.isNew) });
@@ -98,15 +105,29 @@ export default function AuthModal() {
         const res = await api.auth.login({ email: email.trim(), password });
         handleAuthSuccess(res.token, res.user, { isNew: false });
       } else if (!otpStep) {
+        const validationErr = validateBasicProfileFields({
+          name,
+          age,
+          gender,
+          country,
+          location,
+          city,
+        });
+        if (validationErr) {
+          setError(validationErr);
+          setSubmitting(false);
+          return;
+        }
         const res = await api.auth.sendEmailOtp({
           name: name.trim(),
           username: username.trim(),
           email: email.trim(),
           password,
           age,
+          gender,
           country,
           location,
-          city,
+          city: city.trim(),
           consentGiven: true,
         });
         setOtpStep(true);
@@ -242,9 +263,10 @@ export default function AuthModal() {
                           email: email.trim(),
                           password,
                           age,
+                          gender,
                           country,
                           location,
-                          city,
+                          city: city.trim(),
                           consentGiven: true,
                         });
                         setDemoOtp(res.demoOtp || '');
@@ -323,14 +345,25 @@ export default function AuthModal() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <input
                     type="number"
+                    required
                     min={13}
                     max={120}
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
-                    placeholder="Age"
+                    placeholder="Age *"
                     aria-label="Age"
                     className="px-3 py-2 rounded-lg border border-border text-xs text-ink focus:outline-none focus:border-brand"
                   />
+                  <CustomSelect
+                    value={gender}
+                    onChange={setGender}
+                    size="xs"
+                    ariaLabel="Gender"
+                    options={GENDER_OPTIONS}
+                    placeholder="Gender *"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
                   <CustomSelect
                     value={country}
                     onChange={setCountry}
@@ -338,23 +371,24 @@ export default function AuthModal() {
                     ariaLabel="Country"
                     options={COUNTRY_OPTIONS}
                   />
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
                   <CustomSelect
                     value={location}
                     onChange={setLocation}
                     size="xs"
                     ariaLabel="State"
                     options={STATE_OPTIONS}
-                  />
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="City"
-                    className="px-3 py-2 rounded-lg border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                    placeholder="State *"
                   />
                 </div>
+                <input
+                  type="text"
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="City *"
+                  aria-label="City"
+                  className="w-full px-3 py-2 rounded-lg border border-border text-xs text-ink focus:outline-none focus:border-brand"
+                />
               </div>
             )}
 

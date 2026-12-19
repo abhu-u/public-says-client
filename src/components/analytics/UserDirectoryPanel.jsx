@@ -262,6 +262,8 @@ export default function UserDirectoryPanel({ users = [], loading = false }) {
                       <img
                         src={profileModal.data.user.avatarUrl}
                         alt={profileModal.data.user.name || 'User'}
+                        loading="lazy"
+                        decoding="async"
                         className="w-12 h-12 rounded-full object-cover border border-border shrink-0"
                       />
                     ) : (
