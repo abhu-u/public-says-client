@@ -436,7 +436,7 @@ export default function PublicArticlePage() {
           </div>
 
           <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-[42px] text-ink tracking-tight leading-[1.12] w-full">
-            {getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
+            {article.title || getCardDisplayTitle({ ...article, pollId: poll || article.pollId })}
           </h1>
 
           {article.excerpt && (

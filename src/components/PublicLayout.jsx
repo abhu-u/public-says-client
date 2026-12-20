@@ -610,7 +610,7 @@ export default function PublicLayout({ children }) {
                       className={({ isActive }) =>
                         `px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors shrink-0 ${
                           isActive
-                            ? 'bg-brand text-white shadow-sm'
+                            ? 'text-brand bg-brand-wash/70'
                             : 'text-ink hover:text-brand hover:bg-brand-wash/70'
                         }`
                       }
@@ -634,7 +634,7 @@ export default function PublicLayout({ children }) {
                         to="/events"
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${
                           isEventsActive || eventsDropdownOpen
-                            ? 'bg-brand text-white shadow-sm'
+                            ? 'text-brand bg-brand-wash/70'
                             : 'text-ink hover:text-brand hover:bg-brand-wash/70'
                         }`}
                       >
@@ -716,7 +716,7 @@ export default function PublicLayout({ children }) {
                                   className={({ isActive }) =>
                                     `flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors ${
                                       isActive
-                                        ? 'bg-brand text-white'
+                                        ? 'bg-brand-wash/60 text-brand'
                                         : 'text-ink hover:bg-brand-wash/60 hover:text-brand'
                                     }`
                                   }
@@ -861,7 +861,7 @@ export default function PublicLayout({ children }) {
                   className={({ isActive }) =>
                     `snap-start px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${
                       isActive
-                        ? 'bg-brand border-brand text-white shadow-sm'
+                        ? 'bg-white border-brand/50 text-brand'
                         : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
                     }`
                   }
@@ -876,7 +876,7 @@ export default function PublicLayout({ children }) {
               className={({ isActive }) =>
                 `snap-start inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap border transition-colors ${
                   isActive
-                    ? 'bg-brand border-brand text-white shadow-sm'
+                    ? 'bg-white border-brand/50 text-brand'
                     : 'bg-white border-border/80 text-ink hover:border-brand/50 hover:text-brand'
                 }`
               }

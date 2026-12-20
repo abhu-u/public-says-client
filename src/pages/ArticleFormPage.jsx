@@ -15,6 +15,7 @@ import {
   Link2,
   Share2,
   Crop,
+  Eye,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../components/ToastContext';
@@ -70,7 +71,10 @@ export default function ArticleFormPage() {
   const [tagInput, setTagInput] = useState('');
   const [status, setStatus] = useState('Draft');
   const [slug, setSlug] = useState('');
+  const [initialSnapshot, setInitialSnapshot] = useState('');
   const [confirmSaveStatus, setConfirmSaveStatus] = useState(null);
+  const [confirmPreviewOpen, setConfirmPreviewOpen] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePollData, setSharePollData] = useState(null);
@@ -123,6 +127,29 @@ export default function ArticleFormPage() {
         setSlug(art.slug || '');
         setScheduledAt(toLocalInputValue(art.scheduledAt));
         setSelectedPoll(art.pollId || null);
+        setInitialSnapshot(
+          JSON.stringify({
+            title: (art.title || '').trim(),
+            excerpt: (art.excerpt || '').trim(),
+            content: art.content || '',
+            featuredImage: (art.featuredImage || '').trim(),
+            featuredImageFit: art.featuredImageFit || 'cover',
+            featuredImagePosition: art.featuredImagePosition || '50% 50%',
+            heroImage: (art.heroImage || '').trim(),
+            heroImageFit: art.heroImageFit || 'cover',
+            heroImagePosition: art.heroImagePosition || '50% 50%',
+            galleryImages: (art.galleryImages || []).map((u) => u.trim()).filter(Boolean),
+            youtubeUrl: (art.youtubeUrl || '').trim(),
+            categoryId: art.categoryId?._id || art.categoryId || null,
+            tags: art.tags || [],
+            status: art.status || 'Draft',
+            scheduledAt:
+              (art.status || 'Draft') === 'Scheduled' && art.scheduledAt
+                ? new Date(toLocalInputValue(art.scheduledAt)).toISOString()
+                : null,
+            pollId: art.pollId?._id || art.pollId || null,
+          })
+        );
       })
       .catch((err) => {
         addToast(err.message, 'warning');
@@ -259,6 +286,31 @@ export default function ArticleFormPage() {
     setConfirmSaveStatus(finalStatus);
   };
 
+  const buildArticlePayload = (targetStatus) => ({
+    title: title.trim(),
+    excerpt: excerpt.trim(),
+    content,
+    featuredImage: featuredImage.trim(),
+    featuredImageFit,
+    featuredImagePosition,
+    heroImage: heroImage.trim(),
+    heroImageFit,
+    heroImagePosition,
+    galleryImages: galleryImages.map((u) => u.trim()).filter(Boolean),
+    youtubeUrl: youtubeUrl.trim(),
+    categoryId: categoryId || null,
+    tags,
+    status: targetStatus,
+    scheduledAt:
+      targetStatus === 'Scheduled' && scheduledAt
+        ? new Date(scheduledAt).toISOString()
+        : null,
+    pollId: selectedPoll ? selectedPoll._id : null,
+  });
+
+  const currentSnapshot = JSON.stringify(buildArticlePayload(status));
+  const isDirty = !isEdit || (Boolean(initialSnapshot) && currentSnapshot !== initialSnapshot);
+
   const confirmAndSaveArticle = async () => {
     if (!confirmSaveStatus) return;
     const finalStatus = confirmSaveStatus;
@@ -266,27 +318,7 @@ export default function ArticleFormPage() {
 
     try {
       setSaving(true);
-      const payload = {
-        title: title.trim(),
-        excerpt: excerpt.trim(),
-        content,
-        featuredImage: featuredImage.trim(),
-        featuredImageFit,
-        featuredImagePosition,
-        heroImage: heroImage.trim(),
-        heroImageFit,
-        heroImagePosition,
-        galleryImages: galleryImages.map((u) => u.trim()).filter(Boolean),
-        youtubeUrl: youtubeUrl.trim(),
-        categoryId: categoryId || null,
-        tags,
-        status: finalStatus,
-        scheduledAt:
-          finalStatus === 'Scheduled' && scheduledAt
-            ? new Date(scheduledAt).toISOString()
-            : null,
-        pollId: selectedPoll ? selectedPoll._id : null,
-      };
+      const payload = buildArticlePayload(finalStatus);
 
       if (isEdit) {
         await api.articles.update(id, payload);
@@ -300,6 +332,40 @@ export default function ArticleFormPage() {
       addToast(err.message, 'warning');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleOpenPreviewClick = () => {
+    if (!title.trim()) {
+      addToast('Article title is required to preview', 'warning');
+      return;
+    }
+    setConfirmPreviewOpen(true);
+  };
+
+  const handleConfirmPreview = async () => {
+    if (!title.trim()) return;
+    setPreviewing(true);
+    try {
+      const payload = buildArticlePayload('Draft');
+      const saved = isEdit
+        ? await api.articles.update(id, payload)
+        : await api.articles.create(payload);
+      setStatus('Draft');
+      setInitialSnapshot(JSON.stringify(buildArticlePayload('Draft')));
+      if (saved?.slug) {
+        setSlug(saved.slug);
+        window.open(`/article/${saved.slug}`, '_blank', 'noopener,noreferrer');
+      }
+      setConfirmPreviewOpen(false);
+      addToast('Saved as Draft — opening preview');
+      if (!isEdit && saved?._id) {
+        navigate(`/admin/articles/${saved._id}/edit`, { replace: true });
+      }
+    } catch (err) {
+      addToast(err.message || 'Failed to save draft for preview', 'warning');
+    } finally {
+      setPreviewing(false);
     }
   };
 
@@ -333,9 +399,9 @@ export default function ArticleFormPage() {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || (isEdit && !isDirty)}
             onClick={() => handleSaveArticle(null, status)}
-            className="px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
+            className="px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:bg-surface disabled:text-caption disabled:border disabled:border-border disabled:cursor-not-allowed"
           >
             {saving ? 'Saving...' : 'Save'}
           </button>
@@ -899,75 +965,94 @@ export default function ArticleFormPage() {
           </div>
         </div>
 
-        {/* Article Link (Published link or Admin-only Draft/Scheduled Preview link) */}
-        {isEdit && slug && (
-          <div className="lg:col-span-3 bg-white border border-border rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3 className="font-display font-semibold text-base text-ink flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-brand shrink-0" />
-                {status === 'Published'
+        {/* Article Preview & Link (always visible at the bottom when creating or editing) */}
+        <div className="lg:col-span-3 bg-white border border-border rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3 className="font-display font-semibold text-base text-ink flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-brand shrink-0" />
+              {isEdit && slug
+                ? status === 'Published'
                   ? 'Published Article Link'
-                  : `${status} Preview Link (Admins & Super Admin Only)`}
-              </h3>
+                  : `${status} Preview Link (Admins & Super Admin Only)`
+                : 'Article Preview'}
+            </h3>
+            {isEdit && slug ? (
               <p className="text-xs text-caption truncate font-mono bg-surface border border-border rounded-md px-3 py-2">
                 {`${window.location.origin}/article/${slug}`}
               </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                disabled={loadingShare}
-                onClick={async () => {
-                  if (selectedPoll?._id) {
-                    setLoadingShare(true);
-                    try {
-                      const fullPoll = await api.polls.get(selectedPoll._id);
-                      setSharePollData(fullPoll);
-                    } catch {
-                      setSharePollData(selectedPoll);
-                    } finally {
-                      setLoadingShare(false);
-                    }
-                  } else {
-                    setSharePollData(null);
-                  }
-                  setShowShareModal(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors disabled:opacity-60"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                {loadingShare ? 'Loading...' : 'Share'}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const url = `${window.location.origin}/article/${slug}`;
-                  try {
-                    await navigator.clipboard.writeText(url);
-                    setCopiedLink(true);
-                    addToast('Article link copied');
-                    setTimeout(() => setCopiedLink(false), 2000);
-                  } catch {
-                    addToast('Unable to copy automatically — please copy from the box', 'warning');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors"
-              >
-                {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedLink ? 'Copied!' : 'Copy Link'}
-              </button>
-              <Link
-                to={`/article/${slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand text-xs font-semibold transition-colors"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                Open
-              </Link>
-            </div>
+            ) : (
+              <p className="text-xs text-caption">
+                Preview saves this post as a Draft (visible to Admins &amp; Super Admin only) and opens it in a new tab.
+              </p>
+            )}
           </div>
-        )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={saving || previewing}
+              onClick={handleOpenPreviewClick}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand text-xs font-semibold transition-colors disabled:opacity-60"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Preview
+            </button>
+            {isEdit && slug && (
+              <>
+                <button
+                  type="button"
+                  disabled={loadingShare}
+                  onClick={async () => {
+                    if (selectedPoll?._id) {
+                      setLoadingShare(true);
+                      try {
+                        const fullPoll = await api.polls.get(selectedPoll._id);
+                        setSharePollData(fullPoll);
+                      } catch {
+                        setSharePollData(selectedPoll);
+                      } finally {
+                        setLoadingShare(false);
+                      }
+                    } else {
+                      setSharePollData(null);
+                    }
+                    setShowShareModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-brand-wash text-brand-dark hover:bg-brand hover:text-white text-xs font-semibold transition-colors disabled:opacity-60"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  {loadingShare ? 'Loading...' : 'Share'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/article/${slug}`;
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      setCopiedLink(true);
+                      addToast('Article link copied');
+                      setTimeout(() => setCopiedLink(false), 2000);
+                    } catch {
+                      addToast('Unable to copy automatically — please copy from the box', 'warning');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-xs font-semibold transition-colors"
+                >
+                  {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedLink ? 'Copied!' : 'Copy Link'}
+                </button>
+                <Link
+                  to={`/article/${slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand text-xs font-semibold transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
       </form>
 
       {/* Share & Embed Modal (matches user side) */}
@@ -995,6 +1080,42 @@ export default function ArticleFormPage() {
         onSelect={(poll) => setSelectedPoll(poll)}
         onClose={() => setShowPollSelector(false)}
       />
+
+      {/* Preview Confirmation Modal */}
+      {confirmPreviewOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+            <div className="bg-white border border-border rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+              <h3 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+                <Eye className="w-5 h-5 text-brand" />
+                Preview Article
+              </h3>
+              <p className="text-sm text-muted">
+                This will save this post as <strong className="text-brand-dark">Draft</strong> and
+                open the preview page in a new tab.
+              </p>
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmPreviewOpen(false)}
+                  disabled={previewing}
+                  className="px-4 py-2 rounded-md bg-surface text-sm font-medium text-muted hover:text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmPreview}
+                  disabled={previewing}
+                  className="px-5 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold disabled:opacity-60"
+                >
+                  {previewing ? 'Saving Draft...' : 'Save Draft & Preview'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Save Confirmation Modal */}
       {confirmSaveStatus && (

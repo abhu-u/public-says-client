@@ -29,88 +29,66 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     loadPublicSaysLogo(),
     selectedImageUrl ? loadImageForCanvas(selectedImageUrl) : Promise.resolve(null),
   ]);
+  const hasBanner = Boolean(bannerImg);
+  const cardW = 1200;
+  const cardH = hasBanner ? 960 : 630;
   const canvas = document.createElement('canvas');
-  canvas.width = 1200;
-  canvas.height = 630;
+  canvas.width = cardW;
+  canvas.height = cardH;
   const ctx = canvas.getContext('2d');
 
   // Soft branded gradient background
-  const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+  const bgGrad = ctx.createLinearGradient(0, 0, cardW, cardH);
   bgGrad.addColorStop(0, '#FFF0F5');
   bgGrad.addColorStop(0.55, '#F7F8FC');
   bgGrad.addColorStop(1, '#FFF5F5');
   ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, 1200, 630);
+  ctx.fillRect(0, 0, cardW, cardH);
 
   // Subtle decorative ambient glows
   ctx.save();
   ctx.globalAlpha = 0.08;
   ctx.fillStyle = '#FF2F75';
   ctx.beginPath();
-  ctx.arc(1120, 90, 180, 0, Math.PI * 2);
+  ctx.arc(cardW - 80, 90, 180, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#FD4040';
   ctx.beginPath();
-  ctx.arc(80, 560, 150, 0, Math.PI * 2);
+  ctx.arc(80, cardH - 70, 150, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
+  const outerX = 44;
+  const outerY = 38;
+  const outerW = cardW - 88;
+  const outerH = cardH - 76;
+
   // Elevated white card with soft drop shadow
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 26, 77, 0.10)';
+  ctx.shadowColor = 'rgba(0, 26, 77, 0.12)';
   ctx.shadowBlur = 32;
   ctx.shadowOffsetY = 12;
-  drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
+  drawRoundedRect(ctx, outerX, outerY, outerW, outerH, 28);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
   ctx.restore();
 
-  drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
+  drawRoundedRect(ctx, outerX, outerY, outerW, outerH, 28);
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#E4E8F2';
   ctx.stroke();
 
   // Top brand accent ribbon (clipped to card corners)
   ctx.save();
-  drawRoundedRect(ctx, 44, 38, 1112, 554, 28);
+  drawRoundedRect(ctx, outerX, outerY, outerW, outerH, 28);
   ctx.clip();
-  const barGrad = ctx.createLinearGradient(44, 38, 1156, 38);
+  const barGrad = ctx.createLinearGradient(outerX, outerY, outerX + outerW, outerY);
   barGrad.addColorStop(0, '#FF2F75');
   barGrad.addColorStop(0.5, '#FD4040');
   barGrad.addColorStop(1, '#FF5A00');
   ctx.fillStyle = barGrad;
-  ctx.fillRect(44, 38, 1112, 10);
+  ctx.fillRect(outerX, outerY, outerW, 10);
   ctx.restore();
-
-  const hasBanner = Boolean(bannerImg);
-  const contentX = hasBanner ? 492 : 84;
-  const contentW = hasBanner ? 624 : 1032;
-
-  if (hasBanner) {
-    const imgX = 76;
-    const imgY = 74;
-    const imgW = 388;
-    const imgH = 486;
-
-    ctx.save();
-    drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 20);
-    ctx.clip();
-    const scale = Math.max(imgW / bannerImg.width, imgH / bannerImg.height);
-    const drawW = bannerImg.width * scale;
-    const drawH = bannerImg.height * scale;
-    const dx = imgX + (imgW - drawW) / 2;
-    const dy = imgY + (imgH - drawH) / 2;
-    ctx.drawImage(bannerImg, dx, dy, drawW, drawH);
-    ctx.restore();
-
-    drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 20);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#E4E8F2';
-    ctx.stroke();
-  }
-
-  // Header: Official Public Says Logo + Meta Pill
-  drawBrandLogo(ctx, logoImg, contentX, 72, hasBanner ? 36 : 42);
 
   const isPrediction = isPredictionPoll(poll);
   const closed = isPollClosed(poll);
@@ -132,6 +110,193 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
         ? 'Closed Poll · Results'
         : 'Closed Poll'
       : 'Live Community Poll';
+
+  if (hasBanner) {
+    // Top hero image area (large, full-width, never chops off the subject)
+    const heroX = outerX + 28;
+    const heroY = outerY + 28;
+    const heroW = outerW - 56;
+    const heroH = 400;
+
+    ctx.save();
+    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22);
+    ctx.clip();
+
+    // Ambient blurred backdrop using the same image so any aspect ratio looks rich
+    const coverScale = Math.max(heroW / bannerImg.width, heroH / bannerImg.height);
+    const covW = bannerImg.width * coverScale;
+    const covH = bannerImg.height * coverScale;
+    ctx.save();
+    ctx.filter = 'blur(22px) brightness(0.85)';
+    ctx.drawImage(bannerImg, heroX + (heroW - covW) / 2, heroY + (heroH - covH) / 2, covW, covH);
+    ctx.restore();
+
+    // Soft dark scrim for contrast
+    ctx.fillStyle = 'rgba(0, 26, 77, 0.14)';
+    ctx.fillRect(heroX, heroY, heroW, heroH);
+
+    // Crisp uncropped full image centered inside the hero frame
+    const containScale = Math.min(heroW / bannerImg.width, heroH / bannerImg.height);
+    const drawW = bannerImg.width * containScale;
+    const drawH = bannerImg.height * containScale;
+    const dx = heroX + (heroW - drawW) / 2;
+    const dy = heroY + (heroH - drawH) / 2;
+    ctx.drawImage(bannerImg, dx, dy, drawW, drawH);
+
+    ctx.restore();
+
+    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#E4E8F2';
+    ctx.stroke();
+
+    // Header row below hero image
+    const headerY = heroY + heroH + 22;
+    drawBrandLogo(ctx, logoImg, outerX + 40, headerY, 38);
+
+    ctx.font = '600 17px "DM Sans", sans-serif';
+    const metaTextWidth = ctx.measureText(metaText).width;
+    const pillW = metaTextWidth + 34;
+    const pillX = outerX + outerW - 40 - pillW;
+    drawRoundedRect(ctx, pillX, headerY + 2, pillW, 36, 18);
+    ctx.fillStyle = isPrediction ? '#EEF2FF' : closed ? '#F1F5F9' : '#FFF0F5';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isPrediction ? '#C7D2FE' : closed ? '#CBD5E1' : '#FFC2D8';
+    ctx.stroke();
+    ctx.fillStyle = isPrediction ? '#001A4D' : closed ? '#334770' : '#D91B5C';
+    ctx.fillText(metaText, pillX + 17, headerY + 25);
+
+    // Poll Question
+    const contentX = outerX + 40;
+    const contentW = outerW - 80;
+    ctx.fillStyle = '#001A4D';
+    ctx.font = 'bold 32px "Outfit", "DM Sans", sans-serif';
+    const qLines = wrapText(ctx, poll.question, contentW).slice(0, 2);
+    let y = headerY + 80;
+    for (const line of qLines) {
+      ctx.fillText(line, contentX, y);
+      y += 40;
+    }
+
+    // Options
+    const options = (poll.options || []).slice(0, 4);
+    const startY = y + 8;
+    const footerY = outerY + outerH - 64;
+    const availableH = footerY - 14 - startY;
+    const rowGap = 10;
+    const rowH = Math.min(
+      58,
+      Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length))
+    );
+    const totalVotes = Number(poll.totalVotes || 0);
+
+    options.forEach((opt, idx) => {
+      const rowY = startY + idx * (rowH + rowGap);
+      const isCorrect = Boolean(revealedCorrectId && String(opt._id) === revealedCorrectId);
+      const barColor = getPollOptionColor(idx, { isCorrect });
+      const pct =
+        typeof opt.percentage === 'number'
+          ? opt.percentage
+          : totalVotes > 0
+            ? Math.round(((opt.votes || 0) / totalVotes) * 100)
+            : 0;
+
+      drawRoundedRect(ctx, contentX, rowY, contentW, rowH, 14);
+      ctx.fillStyle = isCorrect && resultsPublic ? '#ECFDF5' : '#F7F8FC';
+      ctx.fill();
+
+      if (showResults && pct > 0) {
+        ctx.save();
+        drawRoundedRect(ctx, contentX, rowY, contentW, rowH, 14);
+        ctx.clip();
+        ctx.globalAlpha = 0.14;
+        ctx.fillStyle = barColor;
+        ctx.fillRect(contentX, rowY, Math.max(24, Math.round((contentW * pct) / 100)), rowH);
+        ctx.restore();
+      }
+
+      drawRoundedRect(ctx, contentX, rowY, contentW, rowH, 14);
+      ctx.lineWidth = isCorrect && resultsPublic ? 2 : 1.5;
+      ctx.strokeStyle = isCorrect && resultsPublic ? '#10B981' : '#E4E8F2';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(contentX + 24, rowY + rowH / 2, 6, 0, Math.PI * 2);
+      ctx.fillStyle = barColor;
+      ctx.fill();
+
+      ctx.fillStyle = '#001A4D';
+      ctx.font = '600 19px "DM Sans", sans-serif';
+      const maxChars = showResults || (resultsPublic && isCorrect) ? 44 : 58;
+      const labelText = String(opt.text || '').slice(0, maxChars);
+      ctx.fillText(labelText, contentX + 42, rowY + rowH / 2 + 6);
+
+      if (resultsPublic && isCorrect) {
+        const badgeX = showResults ? contentX + contentW - 224 : contentX + contentW - 154;
+        const badgeY = rowY + rowH / 2 - 14;
+        drawRoundedRect(ctx, badgeX, badgeY, 138, 28, 14);
+        ctx.fillStyle = '#10B981';
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 13px "DM Sans", sans-serif';
+        ctx.fillText('✓ Correct Answer', badgeX + 14, rowY + rowH / 2 + 5);
+      }
+
+      if (showResults) {
+        const pctText = `${pct}%`;
+        ctx.font = '700 19px "DM Sans", sans-serif';
+        ctx.fillStyle = '#001A4D';
+        const pctW = ctx.measureText(pctText).width;
+        ctx.fillText(pctText, contentX + contentW - 20 - pctW, rowY + rowH / 2 + 6);
+      }
+    });
+
+    // Footer divider & CTA
+    ctx.strokeStyle = '#E4E8F2';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(contentX, footerY);
+    ctx.lineTo(contentX + contentW, footerY);
+    ctx.stroke();
+
+    const cleanUrl = String(shareUrl || '').replace(/^https?:\/\//, '');
+    const maxUrlText = cleanUrl.length > 58 ? `${cleanUrl.slice(0, 55)}…` : cleanUrl;
+
+    ctx.fillStyle = '#5C6D91';
+    ctx.font = '500 16px "DM Sans", sans-serif';
+    const footerPrefix = resultsPublic
+      ? 'Final results'
+      : closed
+        ? 'Poll closed'
+        : 'Vote & join the discussion';
+    ctx.fillText(`${footerPrefix} · ${maxUrlText}`, contentX, footerY + 36);
+
+    const ctaLabel = resultsPublic
+      ? 'View Results →'
+      : closed
+        ? 'View Poll →'
+        : 'Cast Your Vote →';
+    ctx.font = '700 16px "DM Sans", sans-serif';
+    const ctaW = ctx.measureText(ctaLabel).width + 32;
+    const ctaX = contentX + contentW - ctaW;
+    drawRoundedRect(ctx, ctaX, footerY + 13, ctaW, 34, 17);
+    const ctaGrad = ctx.createLinearGradient(ctaX, footerY + 13, ctaX + ctaW, footerY + 13);
+    ctaGrad.addColorStop(0, '#FF2F75');
+    ctaGrad.addColorStop(1, '#FD4040');
+    ctx.fillStyle = ctaGrad;
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(ctaLabel, ctaX + 16, footerY + 35);
+
+    return canvas.toDataURL('image/png');
+  }
+
+  // Poll-only card layout (1200x630)
+  const contentX = 84;
+  const contentW = 1032;
+  drawBrandLogo(ctx, logoImg, contentX, 72, 42);
+
   ctx.font = '600 16px "DM Sans", sans-serif';
   const metaTextWidth = ctx.measureText(metaText).width;
   const pillW = metaTextWidth + 32;
@@ -146,17 +311,15 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ctx.fillStyle = isPrediction ? '#001A4D' : closed ? '#334770' : '#D91B5C';
   ctx.fillText(metaText, pillX + 16, 97);
 
-  // Poll Question
   ctx.fillStyle = '#001A4D';
-  ctx.font = `bold ${hasBanner ? 28 : 34}px "Outfit", "DM Sans", sans-serif`;
-  const qLines = wrapText(ctx, poll.question, contentW - 8).slice(0, hasBanner ? 3 : 2);
+  ctx.font = 'bold 34px "Outfit", "DM Sans", sans-serif';
+  const qLines = wrapText(ctx, poll.question, contentW - 8).slice(0, 2);
   let y = 158;
   for (const line of qLines) {
     ctx.fillText(line, contentX, y);
-    y += hasBanner ? 36 : 42;
+    y += 42;
   }
 
-  // Option rows: show voting results & correct answer ONLY when closed + results are public
   const options = (poll.options || []).slice(0, 4);
   const startY = y + 14;
   const availableH = 516 - startY;
@@ -197,21 +360,14 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     ctx.strokeStyle = isCorrect && resultsPublic ? '#10B981' : '#E4E8F2';
     ctx.stroke();
 
-    // Colored option dot
     ctx.beginPath();
     ctx.arc(contentX + 22, rowY + rowH / 2, 6, 0, Math.PI * 2);
     ctx.fillStyle = barColor;
     ctx.fill();
 
     ctx.fillStyle = '#001A4D';
-    ctx.font = `600 ${hasBanner ? 18 : 20}px "DM Sans", sans-serif`;
-    const maxChars = hasBanner
-      ? showResults || (resultsPublic && isCorrect)
-        ? 26
-        : 36
-      : showResults || (resultsPublic && isCorrect)
-        ? 40
-        : 54;
+    ctx.font = '600 20px "DM Sans", sans-serif';
+    const maxChars = showResults || (resultsPublic && isCorrect) ? 40 : 54;
     const labelText = String(opt.text || '').slice(0, maxChars);
     ctx.fillText(labelText, contentX + 40, rowY + rowH / 2 + 6);
 
@@ -235,7 +391,6 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     }
   });
 
-  // Footer divider & CTA
   ctx.strokeStyle = '#E4E8F2';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -244,22 +399,17 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ctx.stroke();
 
   const cleanUrl = String(shareUrl || '').replace(/^https?:\/\//, '');
-  const maxUrlLen = hasBanner ? 34 : 58;
-  const maxUrlText =
-    cleanUrl.length > maxUrlLen ? `${cleanUrl.slice(0, maxUrlLen - 3)}…` : cleanUrl;
+  const maxUrlText = cleanUrl.length > 58 ? `${cleanUrl.slice(0, 55)}…` : cleanUrl;
 
   ctx.fillStyle = '#5C6D91';
   ctx.font = '500 16px "DM Sans", sans-serif';
   const footerPrefix = resultsPublic
-    ? revealedCorrectId
-      ? 'Final results'
-      : 'Final results'
+    ? 'Final results'
     : closed
       ? 'Poll closed'
       : 'Vote now';
   ctx.fillText(`${footerPrefix} · ${maxUrlText}`, contentX, 561);
 
-  // Right-side CTA pill
   const ctaLabel = resultsPublic
     ? 'View Results →'
     : closed
@@ -293,6 +443,8 @@ export default function ShareEmbedModal({
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [showEmbed, setShowEmbed] = useState(false);
   const [cardImageUrl, setCardImageUrl] = useState('');
+  const [sharingBundle, setSharingBundle] = useState(false);
+  const [shareHint, setShareHint] = useState('');
 
   const imageChoices = useMemo(() => {
     const seen = new Set();
@@ -410,6 +562,56 @@ export default function ShareEmbedModal({
     }
   };
 
+  const handleShareImageAndLink = async () => {
+    setShareHint('');
+    setSharingBundle(true);
+    try {
+      let file = null;
+      if (cardImageUrl) {
+        const res = await fetch(cardImageUrl);
+        const blob = await res.blob();
+        file = new File([blob], `public-says-poll-${poll?._id || 'card'}.png`, {
+          type: 'image/png',
+        });
+      }
+
+      if (navigator.share) {
+        if (file && navigator.canShare?.({ files: [file] })) {
+          // Pass only files + text (which already includes the link) so apps send 1 combined message instead of splitting URL into a 2nd message
+          await navigator.share({
+            files: [file],
+            title: headline,
+            text: shareMessage,
+          });
+          return;
+        }
+        await navigator.share({
+          title: headline,
+          text: shareMessage,
+        });
+        return;
+      }
+
+      // Desktop fallback: copy message + link and trigger PNG download so user can attach immediately
+      await navigator.clipboard?.writeText(shareMessage).catch(() => {});
+      if (cardImageUrl) {
+        const a = document.createElement('a');
+        a.href = cardImageUrl;
+        a.download = `public-says-poll-${poll?._id || 'card'}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      setShareHint('Message & link copied + PNG downloaded — ready to paste & attach.');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setShareHint('Could not open system share sheet; use WhatsApp, X, or Download PNG below.');
+      }
+    } finally {
+      setSharingBundle(false);
+    }
+  };
+
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
@@ -483,6 +685,28 @@ export default function ShareEmbedModal({
             </div>
           </div>
         )}
+
+        {/* All-in-one Referral Style Share (Image + Text + Link) */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            disabled={sharingBundle}
+            onClick={handleShareImageAndLink}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity disabled:opacity-60"
+          >
+            <Share2 className="w-4 h-4 shrink-0" />
+            <span>
+              {sharingBundle
+                ? 'Preparing Share Card…'
+                : 'Share Card (Image + Text + Link)'}
+            </span>
+          </button>
+          {shareHint && (
+            <p className="text-[11px] text-brand-dark bg-brand-wash border border-brand-border rounded-md px-3 py-1.5">
+              {shareHint}
+            </p>
+          )}
+        </div>
 
         {/* Social Share Buttons */}
         <div className="grid grid-cols-3 gap-2.5">
