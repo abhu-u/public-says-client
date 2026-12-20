@@ -78,6 +78,7 @@ export default function PollForm({
   const [markerColor, setMarkerColor] = useState('red');
   const [markerError, setMarkerError] = useState('');
   const [savingMarker, setSavingMarker] = useState(false);
+  const [confirmSavePayload, setConfirmSavePayload] = useState(null);
 
   const [error, setError] = useState('');
 
@@ -190,8 +191,7 @@ export default function PollForm({
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const submitWithStatus = (targetStatus) => {
     setError('');
 
     if (!question.trim()) {
@@ -200,7 +200,7 @@ export default function PollForm({
     }
 
     const filledOptions = options.filter((o) => o.text.trim() !== '');
-    if (filledOptions.length < 2) {
+    if (targetStatus !== 'Draft' && filledOptions.length < 2) {
       setError('Please provide at least 2 answer options.');
       return;
     }
@@ -237,7 +237,7 @@ export default function PollForm({
         ...(o._id ? { _id: o._id } : {}),
         text: o.text.trim(),
       })),
-      status,
+      status: targetStatus,
       votingSettings: {
         showResultsImmediately: resultsVisibility === 'immediate',
         resultsVisibility,
@@ -273,7 +273,19 @@ export default function PollForm({
         : {}),
     };
 
+    setConfirmSavePayload(payload);
+  };
+
+  const confirmAndSubmitPoll = () => {
+    if (!confirmSavePayload) return;
+    const payload = confirmSavePayload;
+    setConfirmSavePayload(null);
     onSubmit(payload);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    submitWithStatus(status);
   };
 
   const openAddMarker = () => {
@@ -1093,7 +1105,7 @@ export default function PollForm({
       )}
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-3 pt-2">
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
         {onCancel && (
           <button
             type="button"
@@ -1105,11 +1117,22 @@ export default function PollForm({
           </button>
         )}
         <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            setStatus('Draft');
+            submitWithStatus('Draft');
+          }}
+          className="px-5 py-2.5 rounded-md bg-surface border border-border text-ink hover:bg-brand-wash text-sm font-semibold transition-colors disabled:opacity-60"
+        >
+          {saving ? 'Saving...' : 'Save Draft'}
+        </button>
+        <button
           type="submit"
           disabled={saving}
           className="px-6 py-2.5 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold transition-colors disabled:opacity-60"
         >
-          {saving ? 'Saving...' : submitLabel}
+          {saving ? 'Saving...' : status === 'Draft' ? 'Save Draft' : submitLabel}
         </button>
       </div>
 
@@ -1241,6 +1264,46 @@ export default function PollForm({
                     : editingMarker
                       ? 'Save Marker'
                       : 'Add Marker'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Save Poll Status Confirmation Modal */}
+      {confirmSavePayload && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[1px] p-4">
+            <div className="bg-white border border-border rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+              <h3 className="font-display font-bold text-lg text-ink">
+                Confirm Save Status
+              </h3>
+              <p className="text-sm text-muted">
+                You are saving this poll as{' '}
+                <strong className="text-brand-dark">{confirmSavePayload.status}</strong>.
+                {confirmSavePayload.status === 'Active'
+                  ? ' Voters will be able to participate immediately when linked.'
+                  : confirmSavePayload.status === 'Draft'
+                    ? ' It will remain saved as a draft.'
+                    : ' Voting will be closed.'}
+              </p>
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmSavePayload(null)}
+                  disabled={saving}
+                  className="px-4 py-2 rounded-md bg-surface text-sm font-medium text-muted hover:text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmAndSubmitPoll}
+                  disabled={saving}
+                  className="px-5 py-2 rounded-md bg-brand text-white hover:bg-brand-dark text-sm font-semibold disabled:opacity-60"
+                >
+                  {saving ? 'Saving...' : `Save as ${confirmSavePayload.status}`}
                 </button>
               </div>
             </div>

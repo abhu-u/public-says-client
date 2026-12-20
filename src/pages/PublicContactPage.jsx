@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Phone,
   Mail,
@@ -31,6 +32,7 @@ const TOPIC_OPTIONS = [
   { value: 'Editorial & News Tip', label: 'Editorial & News Tip' },
   { value: 'Partnerships & Media', label: 'Partnerships & Media' },
   { value: 'Feedback & Polls', label: 'Feedback & Polls' },
+  { value: 'Report Abuse', label: 'Report Abuse' },
   { value: 'Technical Support', label: 'Technical Support' },
 ];
 
@@ -55,6 +57,7 @@ const HIGHLIGHTS = [
 export default function PublicContactPage() {
   const { user } = useAuth();
   const { addToast } = useToast();
+  const [searchParams] = useSearchParams();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -68,6 +71,22 @@ export default function PublicContactPage() {
   const [error, setError] = useState('');
   const [submittedRecord, setSubmittedRecord] = useState(null);
   const [copiedField, setCopiedField] = useState('');
+
+  useEffect(() => {
+    const topicParam = searchParams.get('topic');
+    const articleUrlParam = searchParams.get('articleUrl');
+    const articleTitleParam = searchParams.get('articleTitle');
+    if (topicParam && TOPIC_OPTIONS.some((t) => t.value === topicParam)) {
+      setCategory(topicParam);
+    }
+    if (articleUrlParam) {
+      setSubject((prev) => prev || `Report Abuse: ${articleTitleParam || articleUrlParam}`);
+      setMessage(
+        (prev) =>
+          prev || `Reported Article Link: ${articleUrlParam}\n\nPlease describe the issue:\n`
+      );
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (user && !prefilled) {

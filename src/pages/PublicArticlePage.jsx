@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
@@ -70,6 +70,7 @@ function getYouTubeInfo(url) {
 
 export default function PublicArticlePage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { user, openAuthModal } = useAuth();
   const { addToast } = useToast();
 
@@ -220,6 +221,16 @@ export default function PublicArticlePage() {
       return;
     }
     executePostComment(trimmed, isAnonymous);
+  };
+
+  const handleReportArticleAbuse = () => {
+    const targetUrl = `/contact?topic=${encodeURIComponent('Report Abuse')}&articleUrl=${encodeURIComponent(window.location.href)}&articleTitle=${encodeURIComponent(article?.title || '')}`;
+    if (!user) {
+      addToast('Please sign in to report content', 'warning');
+      openAuthModal(() => navigate(targetUrl));
+      return;
+    }
+    navigate(targetUrl);
   };
 
   const openReportModal = (target) => {
@@ -416,11 +427,11 @@ export default function PublicArticlePage() {
             </span>
             <button
               type="button"
-              onClick={() => openReportModal({ targetType: 'article', targetId: article._id })}
+              onClick={handleReportArticleAbuse}
               className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border text-[11px] font-medium text-caption hover:text-ink hover:border-brand/50 transition-colors"
-              title="Report this article"
+              title="Report Abuse"
             >
-              <Flag className="w-3 h-3" /> Report
+              <Flag className="w-3 h-3" /> Report Abuse
             </button>
           </div>
 
@@ -558,13 +569,14 @@ export default function PublicArticlePage() {
               />
               <section className="relative bg-white/95 backdrop-blur-sm border border-border/90 rounded-2xl p-5 sm:p-6 shadow-[0_18px_42px_-20px_rgba(0,26,77,0.14),0_6px_18px_-10px_rgba(255,47,117,0.08)] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-semibold ${predictionPoll ? 'bg-[#001A4D]' : 'bg-brand'
-                      }`}
-                  >
-                    <BarChart3 className="w-3.5 h-3.5" />
-                    {predictionPoll ? 'Prediction Poll' : 'Reader Poll'}
-                  </span>
+                  {predictionPoll ? (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-semibold bg-[#001A4D]">
+                      <BarChart3 className="w-3.5 h-3.5" />
+                      Prediction Poll
+                    </span>
+                  ) : (
+                    <div />
+                  )}
 
                   <div className="flex items-center gap-2 flex-wrap">
                     {poll.votingSettings?.closesAt && (
@@ -1098,6 +1110,16 @@ export default function PublicArticlePage() {
         onClose={() => setShowShareModal(false)}
         poll={poll}
         articleUrl={window.location.href}
+        articleTitle={article.title}
+        bannerImage={article.heroImage || article.featuredImage || ''}
+        availableImages={[
+          article.heroImage ? { label: 'Banner Image', url: article.heroImage } : null,
+          article.featuredImage ? { label: 'Featured Image', url: article.featuredImage } : null,
+          ...(article.galleryImages || []).map((url, idx) => ({
+            label: `Gallery ${idx + 1}`,
+            url,
+          })),
+        ].filter(Boolean)}
       />
 
       {/* Report Abuse Modal */}
