@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -32,35 +32,65 @@ import {
   isPollInsightsEnabled,
   isPredictionPoll,
 } from '../utils/pollPresentation';
+import { clearCachedData, getCachedData, setCachedData } from '../utils/pageCache';
+
+const HOME_CACHE_TTL_MS = 60000;
+
+function getHomeCacheKey() {
+  try {
+    const token = localStorage.getItem('public_says_token') || '';
+    return token ? `home_v1_${token.slice(-12)}` : 'home_v1_anon';
+  } catch {
+    return 'home_v1_anon';
+  }
+}
 
 export default function PublicHomePage() {
-  const { user, openAuthModal } = useAuth();
+  const { user, loading: authLoading, openAuthModal } = useAuth();
   const { addToast } = useToast();
-  const [mainBanner, setMainBanner] = useState([]);
+  const initialCacheRef = useRef(undefined);
+  if (initialCacheRef.current === undefined) {
+    initialCacheRef.current = getCachedData(getHomeCacheKey(), HOME_CACHE_TTL_MS);
+  }
+  const initialCache = initialCacheRef.current;
+
+  const [mainBanner, setMainBanner] = useState(() => initialCache?.mainBanner || []);
   const [bannerIdx, setBannerIdx] = useState(0);
   const [isHoveringHero, setIsHoveringHero] = useState(false);
   const [selectedOptions, setSelectedOptions] = useState({}); // pollId -> optionId
   const [votingPollId, setVotingPollId] = useState(null);
   const [votedPollMap, setVotedPollMap] = useState({}); // pollId -> optionId
   const [insightsSlide, setInsightsSlide] = useState(null);
-  const [sideBanner, setSideBanner] = useState([]);
-  const [events, setEvents] = useState([]);
+  const [sideBanner, setSideBanner] = useState(() => initialCache?.sideBanner || []);
+  const [events, setEvents] = useState(() => initialCache?.events || []);
 
-  const [popularPosts, setPopularPosts] = useState([]);
-  const [categoryBlocks, setCategoryBlocks] = useState([]);
-  const [mixedPosts, setMixedPosts] = useState([]);
+  const [popularPosts, setPopularPosts] = useState(() => initialCache?.popularPosts || []);
+  const [categoryBlocks, setCategoryBlocks] = useState(() => initialCache?.categoryBlocks || []);
+  const [mixedPosts, setMixedPosts] = useState(() => initialCache?.mixedPosts || []);
   const [shareTarget, setShareTarget] = useState(null);
-  const [loadingBanners, setLoadingBanners] = useState(true);
+  const [loadingBanners, setLoadingBanners] = useState(() => !initialCache);
+  const prevUserIdRef = useRef(undefined);
 
-  useEffect(() => {
-    Promise.all([
+  const loadHomepage = useCallback(() => {
+    let active = true;
+    const cacheKey = getHomeCacheKey();
+    const eventsPromise = api.events
+      .list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 8 })
+      .then((evRes) => {
+        const items = evRes.items || [];
+        if (active) setEvents(items);
+        return items;
+      })
+      .catch(() => []);
+
+    const mainPromise = Promise.all([
       api.siteConfig.getHomepage().catch(() => null),
       api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 100 }),
       api.articles.list({ status: 'Published', page: 1, limit: 100 }),
-      api.events.list({ upcoming: 'true', sort: 'upcoming', page: 1, limit: 8 }),
       api.categories.list({ activeOnly: 'true', excludeSystem: 'true' }),
     ])
-      .then(async ([siteCfg, popRes, latRes, evRes, catsRes]) => {
+      .then(async ([siteCfg, popRes, latRes, catsRes]) => {
+        if (!active) return null;
         const heroLimit = Math.min(5, Math.max(1, siteCfg?.heroCount || 5));
         const popularLimit = 10;
         const configuredHero = siteCfg?.heroArticles || [];
@@ -137,7 +167,6 @@ export default function PublicHomePage() {
 
         setMainBanner(topHero);
         setSideBanner(topRhs);
-        setEvents(evRes.items || []);
 
         // 3. Category Rows (3 cards per category, recency-based after pinned slots; strictly deduplicated across the page)
         const highlightMap = new Map(
@@ -146,7 +175,9 @@ export default function PublicHomePage() {
         const activeCats = (Array.isArray(catsRes) ? catsRes : catsRes.items || []).filter(
           (c) => !c.isSystem && c.slug !== 'home'
         );
-        const blocks = [];
+
+        // First pass: assign pinned + already-fetched recent articles synchronously
+        const pendingCats = [];
         for (const cat of activeCats) {
           const catIdStr = String(cat._id);
           const customSlots = (highlightMap.get(catIdStr) || []).slice(0, 3);
@@ -156,36 +187,53 @@ export default function PublicHomePage() {
               !pageSeenIds.has(String(a._id)) &&
               !configuredCatIds.has(String(a._id))
           );
-          let catArticles = fillSlots(customSlots, catRecent, 3, pageSeenIds);
+          const catArticles = fillSlots(customSlots, catRecent, 3, pageSeenIds);
           catArticles.forEach((a) => pageSeenIds.add(String(a._id)));
+          pendingCats.push({ category: cat, catArticles });
+        }
 
-          if (catArticles.length < 3) {
+        // Second pass: fetch any under-filled category slots in parallel instead of sequentially
+        const excludeSnapshot = Array.from(pageSeenIds).join(',');
+        const fallbackResults = await Promise.all(
+          pendingCats.map(({ category, catArticles }) => {
+            if (catArticles.length >= 3) return Promise.resolve([]);
             const needed = 3 - catArticles.length;
-            const catFillRes = await api.articles.list({
-              status: 'Published',
-              categoryId: cat._id,
-              page: 1,
-              limit: needed + 6,
-              excludeIds: Array.from(pageSeenIds).join(','),
-            });
-            catArticles = [
-              ...catArticles,
+            return api.articles
+              .list({
+                status: 'Published',
+                categoryId: category._id,
+                page: 1,
+                limit: needed + 6,
+                excludeIds: excludeSnapshot,
+              })
+              .then((r) => r.items || [])
+              .catch(() => []);
+          })
+        );
+        if (!active) return null;
+
+        const blocks = [];
+        pendingCats.forEach(({ category, catArticles }, idx) => {
+          let finalArticles = catArticles;
+          if (finalArticles.length < 3) {
+            const needed = 3 - finalArticles.length;
+            finalArticles = [
+              ...finalArticles,
               ...takeUnique(
-                (catFillRes.items || []).filter((a) => !configuredCatIds.has(String(a._id))),
+                fallbackResults[idx].filter((a) => !configuredCatIds.has(String(a._id))),
                 needed,
                 pageSeenIds
               ),
             ];
           }
-
-          if (catArticles.length > 0) {
+          if (finalArticles.length > 0) {
             blocks.push({
-              category: cat,
-              lead: catArticles[0] || null,
-              others: catArticles.slice(1, 3),
+              category,
+              lead: finalArticles[0] || null,
+              others: finalArticles.slice(1, 3),
             });
           }
-        }
+        });
         setCategoryBlocks(blocks);
 
         // 4. Sticky Popular Posts Rail (Extreme RHS — popularity by views desc, falling back to recency; strictly deduplicated)
@@ -216,10 +264,49 @@ export default function PublicHomePage() {
           }
         }
         setMixedPosts(mixedList);
+
+        return {
+          mainBanner: topHero,
+          sideBanner: topRhs,
+          categoryBlocks: blocks,
+          popularPosts: popItems,
+          mixedPosts: mixedList,
+        };
       })
-      .catch(() => {})
-      .finally(() => setLoadingBanners(false));
-  }, [user?._id]);
+      .catch(() => null)
+      .finally(() => {
+        if (active) setLoadingBanners(false);
+      });
+
+    // Save combined snapshot to cache once both main feed and events finish
+    Promise.all([mainPromise, eventsPromise]).then(([mainData, evItems]) => {
+      if (!active || !mainData) return;
+      setCachedData(cacheKey, { ...mainData, events: evItems });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Fetch once immediately on mount (api/client.js already attaches any stored auth token)
+  useEffect(() => {
+    return loadHomepage();
+  }, [loadHomepage]);
+
+  // Refetch only when user actually logs in or logs out after initial auth check completes
+  useEffect(() => {
+    if (authLoading) return;
+    const currentId = user?._id || null;
+    if (prevUserIdRef.current === undefined) {
+      prevUserIdRef.current = currentId;
+      return;
+    }
+    if (prevUserIdRef.current !== currentId) {
+      prevUserIdRef.current = currentId;
+      return loadHomepage();
+    }
+  }, [authLoading, user?._id, loadHomepage]);
 
   const activeSlide = mainBanner[bannerIdx] || null;
   const activePollId = activeSlide?.pollId?._id;
@@ -252,6 +339,7 @@ export default function PublicHomePage() {
     setVotingPollId(pollId);
     try {
       const updated = await api.polls.vote(pollId, { optionId });
+      clearCachedData(getHomeCacheKey());
       setVotedPollMap((prev) => ({ ...prev, [pollId]: optionId }));
       setMainBanner((prev) =>
         prev.map((slide) => {

@@ -312,7 +312,7 @@ async function generateWrappedPng({ user, stats, persona, unlockedCount, totalBa
 }
 
 export default function ProfilePage() {
-  const { user, openAuthModal, logout, refreshUser } = useAuth();
+  const { user, loading: authLoading, openAuthModal, logout, refreshUser } = useAuth();
   const { addToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'settings'
@@ -368,6 +368,7 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       setLoading(false);
       return;
@@ -392,7 +393,7 @@ export default function ProfilePage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [user?._id]);
+  }, [authLoading, user?._id]);
 
   const toggleCategory = (id) => {
     setFollowedCategories((prev) =>
@@ -435,6 +436,37 @@ export default function ProfilePage() {
       setSaving(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <PublicLayout>
+        <div className="space-y-6 animate-pulse">
+          <div className="bg-white border border-border rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-[#E4E8F2]/80 shrink-0" />
+              <div className="space-y-2">
+                <div className="h-5 w-44 rounded bg-[#E4E8F2]/80" />
+                <div className="h-3.5 w-32 rounded bg-[#E4E8F2]/60" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <div className="h-9 w-24 rounded-lg bg-[#E4E8F2]/70" />
+              <div className="h-9 w-24 rounded-lg bg-[#E4E8F2]/60" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="bg-white border border-border rounded-2xl p-4 space-y-2">
+                <div className="h-3 w-20 rounded bg-[#E4E8F2]/60" />
+                <div className="h-7 w-16 rounded bg-[#E4E8F2]/80" />
+              </div>
+            ))}
+          </div>
+          <div className="bg-white border border-border rounded-2xl p-6 h-56" />
+        </div>
+      </PublicLayout>
+    );
+  }
 
   if (!user) {
     return (

@@ -21,7 +21,11 @@ export default function LazyImage({ src, alt = '', eager = false, className = ''
       decoding="async"
       onLoad={() => setLoaded(true)}
       onError={() => setLoaded(true)}
-      className={`${className} ${loaded ? '' : 'bg-[#E4E8F2]/70 animate-pulse'}`}
+      className={`${className} transition-opacity duration-300 ${
+        loaded
+          ? 'opacity-100'
+          : 'bg-gradient-to-br from-[#EEF1F7] via-[#DDE3EE] to-[#EEF1F7] animate-pulse text-transparent'
+      }`}
       {...rest}
     />
   );

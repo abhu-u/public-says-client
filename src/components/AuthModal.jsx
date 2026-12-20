@@ -301,7 +301,8 @@ export default function AuthModal() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Full name"
+                    placeholder="Full name *"
+                    aria-label="Full name"
                     className="w-full pl-10 pr-3 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
@@ -310,7 +311,8 @@ export default function AuthModal() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Username"
+                  placeholder="Username *"
+                  aria-label="Username"
                   maxLength={50}
                   className="w-full px-3.5 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
                 />
@@ -324,7 +326,8 @@ export default function AuthModal() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
+                placeholder={tab === 'signup' ? 'Email address *' : 'Email address'}
+                aria-label="Email address"
                 className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
@@ -337,7 +340,8 @@ export default function AuthModal() {
                 minLength={tab === 'signup' ? 6 : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={tab === 'signup' ? 'Password (min 6 chars)' : 'Password'}
+                placeholder={tab === 'signup' ? 'Password (min 6 chars) *' : 'Password'}
+                aria-label="Password"
                 className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
@@ -366,13 +370,22 @@ export default function AuthModal() {
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <CustomSelect
-                    value={country}
-                    onChange={setCountry}
-                    size="xs"
-                    ariaLabel="Country"
-                    options={COUNTRY_OPTIONS}
-                  />
+                  <div className="relative">
+                    <CustomSelect
+                      value={country}
+                      onChange={setCountry}
+                      size="xs"
+                      ariaLabel="Country"
+                      options={COUNTRY_OPTIONS}
+                      placeholder="Country *"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-xs font-semibold text-caption"
+                    >
+                      *
+                    </span>
+                  </div>
                   <CustomSelect
                     value={location}
                     onChange={setLocation}

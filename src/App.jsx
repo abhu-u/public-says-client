@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './components/ToastContext';
 import { AuthProvider } from './components/AuthContext';
@@ -6,33 +6,48 @@ import { AdminAuthProvider, useAdminAuth } from './components/AdminAuthContext';
 import AuthModal from './components/AuthModal';
 import CompleteProfileModal from './components/CompleteProfileModal';
 import { PublicNavProvider } from './components/PublicLayout';
-import AdminLayout from './components/AdminLayout';
-import DashboardPage from './pages/DashboardPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import CategoriesPage from './pages/CategoriesPage';
-import ArticlesPage from './pages/ArticlesPage';
-import ArticleFormPage from './pages/ArticleFormPage';
-import PollsPage from './pages/PollsPage';
-import PollFormPage from './pages/PollFormPage';
-import ModerationPage from './pages/ModerationPage';
-import ContactsPage from './pages/ContactsPage';
-import MiscPagesAdmin from './pages/MiscPagesAdmin';
-import EventsPage from './pages/EventsPage';
-import SponsorshipsPage from './pages/SponsorshipsPage';
-import AdminTeamPage from './pages/AdminTeamPage';
-import AdminLoginPage from './pages/AdminLoginPage';
-import SuperAdminLoginPage from './pages/SuperAdminLoginPage';
-import SuperAdminPage from './pages/SuperAdminPage';
 import PublicHomePage from './pages/PublicHomePage';
-import PublicCategoryPage from './pages/PublicCategoryPage';
-import PublicArticlePage from './pages/PublicArticlePage';
-import PublicEventPage from './pages/PublicEventPage';
-import PublicEventsListPage from './pages/PublicEventsListPage';
-import PublicContactPage from './pages/PublicContactPage';
-import PublicInfoPage from './pages/PublicInfoPage';
-import ProfilePage from './pages/ProfilePage';
-import AuthPage from './pages/AuthPage';
-import EmbedPollPage from './pages/EmbedPollPage';
+
+// Lazy-loaded public & account pages (keeps initial bundle small)
+const PublicCategoryPage = lazy(() => import('./pages/PublicCategoryPage'));
+const PublicArticlePage = lazy(() => import('./pages/PublicArticlePage'));
+const PublicEventPage = lazy(() => import('./pages/PublicEventPage'));
+const PublicEventsListPage = lazy(() => import('./pages/PublicEventsListPage'));
+const PublicContactPage = lazy(() => import('./pages/PublicContactPage'));
+const PublicInfoPage = lazy(() => import('./pages/PublicInfoPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const EmbedPollPage = lazy(() => import('./pages/EmbedPollPage'));
+
+// Lazy-loaded Admin & Super Admin panels (not downloaded by regular readers)
+const AdminLayout = lazy(() => import('./components/AdminLayout'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
+const ArticlesPage = lazy(() => import('./pages/ArticlesPage'));
+const ArticleFormPage = lazy(() => import('./pages/ArticleFormPage'));
+const PollsPage = lazy(() => import('./pages/PollsPage'));
+const PollFormPage = lazy(() => import('./pages/PollFormPage'));
+const ModerationPage = lazy(() => import('./pages/ModerationPage'));
+const ContactsPage = lazy(() => import('./pages/ContactsPage'));
+const MiscPagesAdmin = lazy(() => import('./pages/MiscPagesAdmin'));
+const EventsPage = lazy(() => import('./pages/EventsPage'));
+const SponsorshipsPage = lazy(() => import('./pages/SponsorshipsPage'));
+const AdminTeamPage = lazy(() => import('./pages/AdminTeamPage'));
+const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
+const SuperAdminLoginPage = lazy(() => import('./pages/SuperAdminLoginPage'));
+const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'));
+
+function RouteFallback() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center px-4">
+      <div className="flex items-center gap-2 text-xs font-semibold text-caption">
+        <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
+        Loading…
+      </div>
+    </div>
+  );
+}
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -125,6 +140,7 @@ export default function App() {
           <PublicNavProvider>
             <BrowserRouter>
             <ScrollToTop />
+            <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Public Site */}
               <Route path="/" element={<PublicHomePage />} />
@@ -163,6 +179,7 @@ export default function App() {
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
             <AuthModal />
             <CompleteProfileModal />
           </BrowserRouter>

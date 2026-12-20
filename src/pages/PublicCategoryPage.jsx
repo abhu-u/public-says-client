@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -34,21 +34,34 @@ import {
   isPollInsightsEnabled,
   isPredictionPoll,
 } from '../utils/pollPresentation';
+import { clearCachedData, getCachedData, setCachedData } from '../utils/pageCache';
 
 const LIST_LIMIT = 12;
 const SUB_LIMIT = 4;
+const CATEGORY_CACHE_TTL_MS = 60000;
+
+function getCategoryCacheKey(slug) {
+  try {
+    const token = localStorage.getItem('public_says_token') || '';
+    return `cat_v1_${slug}_${token ? token.slice(-12) : 'anon'}`;
+  } catch {
+    return `cat_v1_${slug}_anon`;
+  }
+}
 
 export default function PublicCategoryPage() {
   const { slug } = useParams();
-  const { user, openAuthModal } = useAuth();
+  const { user, loading: authLoading, openAuthModal } = useAuth();
   const { addToast } = useToast();
 
   if (slug === 'home') {
     return <Navigate to="/" replace />;
   }
 
-  const [category, setCategory] = useState(null);
-  const [bannerArticles, setBannerArticles] = useState([]);
+  const initialCache = getCachedData(getCategoryCacheKey(slug), CATEGORY_CACHE_TTL_MS);
+
+  const [category, setCategory] = useState(() => initialCache?.category || null);
+  const [bannerArticles, setBannerArticles] = useState(() => initialCache?.bannerArticles || []);
   const [bannerIdx, setBannerIdx] = useState(0);
   const [isHoveringHero, setIsHoveringHero] = useState(false);
   const [selectedOptions, setSelectedOptions] = useState({});
@@ -57,39 +70,55 @@ export default function PublicCategoryPage() {
   const [insightsSlide, setInsightsSlide] = useState(null);
 
   // Popular Articles (excluding banner)
-  const [popularArticles, setPopularArticles] = useState([]);
-  const [categoryEvents, setCategoryEvents] = useState([]);
+  const [popularArticles, setPopularArticles] = useState(() => initialCache?.popularArticles || []);
+  const [categoryEvents, setCategoryEvents] = useState(() => initialCache?.categoryEvents || []);
   const [shareTarget, setShareTarget] = useState(null);
 
   // All articles in category (most recent first, paginated)
-  const [articles, setArticles] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [articles, setArticles] = useState(() => initialCache?.articles || []);
+  const [total, setTotal] = useState(() => initialCache?.total || 0);
+  const [totalPages, setTotalPages] = useState(() => initialCache?.totalPages || 1);
   const [page, setPage] = useState(1);
-  const [loadingHeader, setLoadingHeader] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [loadingHeader, setLoadingHeader] = useState(() => !initialCache);
+  const [loading, setLoading] = useState(() => !initialCache);
   const [notFound, setNotFound] = useState(false);
+  const prevUserIdRef = useRef(undefined);
 
-  useEffect(() => {
-    setPage(1);
-    setBannerIdx(0);
-    setNotFound(false);
-    setLoadingHeader(true);
-    setCategoryEvents([]);
+  const loadCategoryHeader = useCallback((targetSlug, { showSkeleton = true } = {}) => {
+    let active = true;
+    const cacheKey = getCategoryCacheKey(targetSlug);
+    if (showSkeleton) setLoadingHeader(true);
 
     Promise.all([
-      api.categories.bySlug(slug),
+      api.categories.bySlug(targetSlug),
       api.articles.list({
         status: 'Published',
-        categorySlug: slug,
+        categorySlug: targetSlug,
         page: 1,
         limit: 10,
       }),
       api.siteConfig.getHomepage().catch(() => null),
     ])
       .then(async ([cat, recentRes, siteCfg]) => {
+        if (!active) return;
         setCategory(cat);
         const catId = String(cat._id);
+
+        // Fetch category events independently so it never blocks the banner or popular rail
+        const evPromise = api.events
+          .list({
+            categoryId: catId,
+            upcoming: 'true',
+            sort: 'upcoming',
+            page: 1,
+            limit: 8,
+          })
+          .then((evRes) => {
+            const items = evRes?.items || [];
+            if (active) setCategoryEvents(items);
+            return items;
+          })
+          .catch(() => []);
 
         const rawHeroLimit =
           siteCfg?.categoryHeroCounts?.[catId] ?? siteCfg?.categoryHeroCount ?? 5;
@@ -114,26 +143,15 @@ export default function PublicCategoryPage() {
         setBannerArticles(topHero);
 
         const ids = topHero.map((a) => a._id).join(',');
-        const [popExRes, evRes] = await Promise.all([
-          api.articles.list({
-            status: 'Published',
-            categorySlug: slug,
-            sort: 'popular',
-            excludeIds: ids,
-            page: 1,
-            limit: 8,
-          }),
-          api.events
-            .list({
-              categoryId: catId,
-              upcoming: 'true',
-              sort: 'upcoming',
-              page: 1,
-              limit: 8,
-            })
-            .catch(() => ({ items: [] })),
-        ]);
-        setCategoryEvents(evRes?.items || []);
+        const popExRes = await api.articles.list({
+          status: 'Published',
+          categorySlug: targetSlug,
+          sort: 'popular',
+          excludeIds: ids,
+          page: 1,
+          limit: 8,
+        });
+        if (!active) return;
 
         // Category RHS keeps Popular Posts (views desc), falling back to recency if needed
         const autoPop = [...(popExRes.items || []), ...recentItems];
@@ -156,16 +174,74 @@ export default function PublicCategoryPage() {
             }
           }
         }
-        setPopularArticles(mergedPop.filter(Boolean));
+        const finalPop = mergedPop.filter(Boolean);
+        setPopularArticles(finalPop);
+
+        evPromise.then((evItems) => {
+          if (!active) return;
+          const prev = getCachedData(cacheKey, CATEGORY_CACHE_TTL_MS) || {};
+          setCachedData(cacheKey, {
+            ...prev,
+            category: cat,
+            bannerArticles: topHero,
+            popularArticles: finalPop,
+            categoryEvents: evItems,
+          });
+        });
       })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoadingHeader(false));
-  }, [slug, user?._id]);
+      .catch(() => {
+        if (active) setNotFound(true);
+      })
+      .finally(() => {
+        if (active) setLoadingHeader(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load on mount & slug change (using cached snapshot immediately if fresh)
+  useEffect(() => {
+    setPage(1);
+    setBannerIdx(0);
+    setNotFound(false);
+    const cached = getCachedData(getCategoryCacheKey(slug), CATEGORY_CACHE_TTL_MS);
+    if (cached) {
+      setCategory(cached.category || null);
+      setBannerArticles(cached.bannerArticles || []);
+      setPopularArticles(cached.popularArticles || []);
+      setCategoryEvents(cached.categoryEvents || []);
+      setArticles(cached.articles || []);
+      setTotal(cached.total || 0);
+      setTotalPages(cached.totalPages || 1);
+      setLoadingHeader(false);
+      setLoading(false);
+      return loadCategoryHeader(slug, { showSkeleton: false });
+    }
+    setCategoryEvents([]);
+    return loadCategoryHeader(slug, { showSkeleton: true });
+  }, [slug, loadCategoryHeader]);
+
+  // Refetch only when user genuinely logs in or logs out after initial auth check completes
+  useEffect(() => {
+    if (authLoading) return;
+    const currentId = user?._id || null;
+    if (prevUserIdRef.current === undefined) {
+      prevUserIdRef.current = currentId;
+      return;
+    }
+    if (prevUserIdRef.current !== currentId) {
+      prevUserIdRef.current = currentId;
+      return loadCategoryHeader(slug, { showSkeleton: false });
+    }
+  }, [authLoading, user?._id, slug, loadCategoryHeader]);
 
   useEffect(() => {
     if (loadingHeader) return;
     let active = true;
-    setLoading(true);
+    const cached = page === 1 ? getCachedData(getCategoryCacheKey(slug), CATEGORY_CACHE_TTL_MS) : null;
+    if (!cached?.articles?.length) setLoading(true);
     const excludeSet = new Set([
       ...bannerArticles.map((a) => String(a._id)),
       ...popularArticles.map((a) => String(a._id)),
@@ -184,6 +260,16 @@ export default function PublicCategoryPage() {
         setArticles(uniqueItems);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
+        if (page === 1) {
+          const cacheKey = getCategoryCacheKey(slug);
+          const prev = getCachedData(cacheKey, CATEGORY_CACHE_TTL_MS) || {};
+          setCachedData(cacheKey, {
+            ...prev,
+            articles: uniqueItems,
+            total: res.total || 0,
+            totalPages: res.totalPages || 1,
+          });
+        }
       })
       .catch(() => {
         if (active) setArticles([]);
@@ -226,6 +312,7 @@ export default function PublicCategoryPage() {
     setVotingPollId(pollId);
     try {
       const updated = await api.polls.vote(pollId, { optionId });
+      clearCachedData(getCategoryCacheKey(slug));
       setVotedPollMap((prev) => ({ ...prev, [pollId]: optionId }));
       setBannerArticles((prev) =>
         prev.map((slide) => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Calendar,
@@ -393,20 +393,53 @@ function EventPollCard({ initialPoll, onVoted }) {
 
 export default function PublicEventPage() {
   const { slug } = useParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const prevUserIdRef = useRef(undefined);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
     setNotFound(false);
     api.events
       .bySlug(slug)
-      .then(setEvent)
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false));
-  }, [slug, user?._id]);
+      .then((data) => {
+        if (active) setEvent(data);
+      })
+      .catch(() => {
+        if (active) setNotFound(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const currentId = user?._id || null;
+    if (prevUserIdRef.current === undefined) {
+      prevUserIdRef.current = currentId;
+      return;
+    }
+    if (prevUserIdRef.current !== currentId) {
+      prevUserIdRef.current = currentId;
+      let active = true;
+      api.events
+        .bySlug(slug)
+        .then((data) => {
+          if (active) setEvent(data);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }
+  }, [authLoading, user?._id, slug]);
 
   if (loading) {
     return (
