@@ -32,17 +32,17 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   const hasBanner = Boolean(bannerImg);
   const cardW = 1200;
   const outerX = 44;
-  const outerY = 38;
+  const outerY = hasBanner ? 28 : 38;
   const outerW = cardW - 88;
   const heroW = outerW - 56; // 1056
-  // Match the frame height to the image's natural aspect ratio so landscape images fill edge-to-edge without blur bars,
-  // while clamping extreme portrait/ultrawide images so the blurred backdrop still protects the card layout.
+  // Match the frame height to the image's natural aspect ratio, capped compactly (300–420px)
+  // so shared cards stay sleek and landscape-friendly while blurred backdrop handles taller images.
   const naturalHeroH =
     hasBanner && bannerImg.width > 0 && bannerImg.height > 0
       ? Math.round((heroW * bannerImg.height) / bannerImg.width)
       : 0;
-  const heroH = hasBanner ? Math.min(660, Math.max(340, naturalHeroH)) : 0;
-  const cardH = hasBanner ? heroH + 600 : 630;
+  const heroH = hasBanner ? Math.min(420, Math.max(300, naturalHeroH)) : 0;
+  const cardH = hasBanner ? heroH + 490 : 630;
   const canvas = document.createElement('canvas');
   canvas.width = cardW;
   canvas.height = cardH;
@@ -69,7 +69,7 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ctx.fill();
   ctx.restore();
 
-  const outerH = cardH - 76;
+  const outerH = hasBanner ? cardH - 56 : cardH - 76;
 
   // Elevated white card with soft drop shadow
   ctx.save();
@@ -120,9 +120,9 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
       : 'Live Community Poll';
 
   if (hasBanner) {
-    // Top featured image area sized to the image's natural aspect ratio (clamped 340–660px)
+    // Top featured image area sized compactly (300–420px) with blurred backdrop for non-matching ratios
     const heroX = outerX + 28;
-    const heroY = outerY + 28;
+    const heroY = outerY + 22;
 
     ctx.save();
     drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22);
@@ -157,42 +157,42 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     ctx.stroke();
 
     // Header row below hero image
-    const headerY = heroY + heroH + 22;
-    drawBrandLogo(ctx, logoImg, outerX + 40, headerY, 38);
+    const headerY = heroY + heroH + 16;
+    drawBrandLogo(ctx, logoImg, outerX + 40, headerY, 36);
 
-    ctx.font = '600 17px "DM Sans", sans-serif';
+    ctx.font = '600 16px "DM Sans", sans-serif';
     const metaTextWidth = ctx.measureText(metaText).width;
-    const pillW = metaTextWidth + 34;
+    const pillW = metaTextWidth + 32;
     const pillX = outerX + outerW - 40 - pillW;
-    drawRoundedRect(ctx, pillX, headerY + 2, pillW, 36, 18);
+    drawRoundedRect(ctx, pillX, headerY + 1, pillW, 34, 17);
     ctx.fillStyle = isPrediction ? '#EEF2FF' : closed ? '#F1F5F9' : '#FFF0F5';
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = isPrediction ? '#C7D2FE' : closed ? '#CBD5E1' : '#FFC2D8';
     ctx.stroke();
     ctx.fillStyle = isPrediction ? '#001A4D' : closed ? '#334770' : '#D91B5C';
-    ctx.fillText(metaText, pillX + 17, headerY + 25);
+    ctx.fillText(metaText, pillX + 16, headerY + 23);
 
     // Poll Question
     const contentX = outerX + 40;
     const contentW = outerW - 80;
     ctx.fillStyle = '#001A4D';
-    ctx.font = 'bold 32px "Outfit", "DM Sans", sans-serif';
+    ctx.font = 'bold 30px "Outfit", "DM Sans", sans-serif';
     const qLines = wrapText(ctx, poll.question, contentW).slice(0, 2);
-    let y = headerY + 80;
+    let y = headerY + 66;
     for (const line of qLines) {
       ctx.fillText(line, contentX, y);
-      y += 40;
+      y += 36;
     }
 
     // Options
     const options = (poll.options || []).slice(0, 4);
-    const startY = y + 8;
-    const footerY = outerY + outerH - 64;
-    const availableH = footerY - 14 - startY;
-    const rowGap = 10;
+    const startY = y + 4;
+    const footerY = outerY + outerH - 56;
+    const availableH = footerY - 12 - startY;
+    const rowGap = 8;
     const rowH = Math.min(
-      58,
+      52,
       Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length))
     );
     const totalVotes = Number(poll.totalVotes || 0);
@@ -583,14 +583,19 @@ export default function ShareEmbedModal({
 
       if (navigator.share) {
         if (file && navigator.canShare?.({ files: [file] })) {
+          // Copy caption without awaiting so user gesture is preserved on iOS/Android;
+          // apps like LinkedIn ignore prefilled text when an image file is attached.
+          navigator.clipboard?.writeText(shareMessage).catch(() => {});
           // Pass only files + text (which already includes the link) so apps send 1 combined message instead of splitting URL into a 2nd message
           await navigator.share({
             files: [file],
             title: headline,
             text: shareMessage,
           });
+          setShareHint('Caption & link copied too — paste if an app (like LinkedIn) omits text.');
           return;
         }
+        navigator.clipboard?.writeText(shareMessage).catch(() => {});
         await navigator.share({
           title: headline,
           text: shareMessage,
@@ -692,70 +697,65 @@ export default function ShareEmbedModal({
           </div>
         )}
 
-        {/* All-in-one Referral Style Share (Image + Text + Link) */}
+        {/* Share Actions Row (Share first, WhatsApp, X logo-only, Copy Link) */}
         <div className="space-y-2">
-          <button
-            type="button"
-            disabled={sharingBundle}
-            onClick={handleShareImageAndLink}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity disabled:opacity-60"
-          >
-            <Share2 className="w-4 h-4 shrink-0" />
-            <span>
-              {sharingBundle
-                ? 'Preparing Share Card…'
-                : 'Share Card (Image + Text + Link)'}
-            </span>
-          </button>
+          <div className="grid grid-cols-[1fr_1fr_auto_1fr] gap-2">
+            <button
+              type="button"
+              disabled={sharingBundle}
+              onClick={handleShareImageAndLink}
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity disabled:opacity-60"
+            >
+              <Share2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{sharingBundle ? 'Sharing…' : 'Share'}</span>
+            </button>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors"
+            >
+              <svg
+                className="w-3.5 h-3.5 text-[#16A34A] shrink-0"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12.03 2a9.97 9.97 0 0 0-8.48 15.22L2 22l4.94-1.5A10 10 0 1 0 12.03 2zm5.82 14.12c-.25.7-1.45 1.33-2 1.41-.51.07-1.15.1-1.85-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.38.79-.38h.57c.18 0 .43-.07.67.51.25.6.84 2.07.92 2.22.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.09 1.15 1.02 2.12 1.34 2.42 1.49.3.15.48.12.66-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.17 1.43z" />
+              </svg>
+              <span>WhatsApp</span>
+            </a>
+            <a
+              href={xUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Share on X"
+              title="Share on X"
+              className="inline-flex items-center justify-center py-2.5 px-3.5 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand transition-colors"
+            >
+              <svg
+                className="w-3.5 h-3.5 text-ink shrink-0"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </a>
+            <button
+              type="button"
+              onClick={() => copyText(socialShareUrl, setCopiedLink)}
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white hover:border-brand transition-colors"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedLink ? 'Copied' : 'Copy Link'}
+            </button>
+          </div>
           {shareHint && (
             <p className="text-[11px] text-brand-dark bg-brand-wash border border-brand-border rounded-md px-3 py-1.5">
               {shareHint}
             </p>
           )}
-        </div>
-
-        {/* Social Share Buttons */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors"
-          >
-            <svg
-              className="w-3.5 h-3.5 text-[#16A34A] shrink-0"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M12.03 2a9.97 9.97 0 0 0-8.48 15.22L2 22l4.94-1.5A10 10 0 1 0 12.03 2zm5.82 14.12c-.25.7-1.45 1.33-2 1.41-.51.07-1.15.1-1.85-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.38.79-.38h.57c.18 0 .43-.07.67.51.25.6.84 2.07.92 2.22.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.09 1.15 1.02 2.12 1.34 2.42 1.49.3.15.48.12.66-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.17 1.43z" />
-            </svg>
-            <span>WhatsApp</span>
-          </a>
-          <a
-            href={xUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors"
-          >
-            <svg
-              className="w-3.5 h-3.5 text-ink shrink-0"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-            <span>Share on X</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => copyText(socialShareUrl, setCopiedLink)}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white hover:border-brand transition-colors"
-          >
-            {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copiedLink ? 'Copied' : 'Copy Link'}
-          </button>
         </div>
 
         {/* Download & Embed Action Row (for poll-linked articles) */}
