@@ -1111,10 +1111,13 @@ export default function PublicArticlePage() {
         poll={poll}
         articleUrl={window.location.href}
         articleTitle={article.title}
-        bannerImage={article.heroImage || article.featuredImage || ''}
+        bannerImage={article.featuredImage || article.heroImage || ''}
         availableImages={[
-          article.heroImage ? { label: 'Banner Image', url: article.heroImage } : null,
-          article.featuredImage ? { label: 'Featured Image', url: article.featuredImage } : null,
+          article.featuredImage
+            ? { label: 'Featured Image', url: article.featuredImage }
+            : article.heroImage
+              ? { label: 'Featured Image', url: article.heroImage }
+              : null,
           ...(article.galleryImages || []).map((url, idx) => ({
             label: `Gallery ${idx + 1}`,
             url,

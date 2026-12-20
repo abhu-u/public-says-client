@@ -880,14 +880,15 @@ export default function PublicCategoryPage() {
           shareTarget ? `${window.location.origin}/article/${shareTarget.slug}` : window.location.href
         }
         articleTitle={shareTarget ? getCardDisplayTitle(shareTarget) : ''}
-        bannerImage={shareTarget?.heroImage || shareTarget?.featuredImage || ''}
+        bannerImage={shareTarget?.featuredImage || shareTarget?.heroImage || ''}
         availableImages={
           shareTarget
             ? [
-                shareTarget.heroImage ? { label: 'Banner Image', url: shareTarget.heroImage } : null,
                 shareTarget.featuredImage
                   ? { label: 'Featured Image', url: shareTarget.featuredImage }
-                  : null,
+                  : shareTarget.heroImage
+                    ? { label: 'Featured Image', url: shareTarget.heroImage }
+                    : null,
                 ...(shareTarget.galleryImages || []).map((url, idx) => ({
                   label: `Gallery ${idx + 1}`,
                   url,

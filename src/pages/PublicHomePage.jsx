@@ -746,8 +746,8 @@ export default function PublicHomePage() {
           </div>
         </section>
 
-        {/* ─── MAIN FEED: Category Blocks 3-per-row (LHS) + Wider Sticky Popular Posts Rail (Extreme RHS) ─── */}
-        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+        {/* ─── MAIN FEED: Category Blocks 3-per-row (LHS) + Sticky Popular Posts Rail (aligned with Latest Stories) ─── */}
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_336px] gap-4 items-start">
           {/* LHS: Category Blocks stacked vertically */}
           <div className="min-w-0 space-y-8">
             {loadingBanners ? (
@@ -1167,14 +1167,15 @@ export default function PublicHomePage() {
           shareTarget ? `${window.location.origin}/article/${shareTarget.slug}` : window.location.href
         }
         articleTitle={shareTarget ? getCardDisplayTitle(shareTarget) : ''}
-        bannerImage={shareTarget?.heroImage || shareTarget?.featuredImage || ''}
+        bannerImage={shareTarget?.featuredImage || shareTarget?.heroImage || ''}
         availableImages={
           shareTarget
             ? [
-                shareTarget.heroImage ? { label: 'Banner Image', url: shareTarget.heroImage } : null,
                 shareTarget.featuredImage
                   ? { label: 'Featured Image', url: shareTarget.featuredImage }
-                  : null,
+                  : shareTarget.heroImage
+                    ? { label: 'Featured Image', url: shareTarget.heroImage }
+                    : null,
                 ...(shareTarget.galleryImages || []).map((url, idx) => ({
                   label: `Gallery ${idx + 1}`,
                   url,

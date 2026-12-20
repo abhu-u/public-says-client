@@ -31,7 +31,18 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ]);
   const hasBanner = Boolean(bannerImg);
   const cardW = 1200;
-  const cardH = hasBanner ? 960 : 630;
+  const outerX = 44;
+  const outerY = 38;
+  const outerW = cardW - 88;
+  const heroW = outerW - 56; // 1056
+  // Match the frame height to the image's natural aspect ratio so landscape images fill edge-to-edge without blur bars,
+  // while clamping extreme portrait/ultrawide images so the blurred backdrop still protects the card layout.
+  const naturalHeroH =
+    hasBanner && bannerImg.width > 0 && bannerImg.height > 0
+      ? Math.round((heroW * bannerImg.height) / bannerImg.width)
+      : 0;
+  const heroH = hasBanner ? Math.min(660, Math.max(340, naturalHeroH)) : 0;
+  const cardH = hasBanner ? heroH + 600 : 630;
   const canvas = document.createElement('canvas');
   canvas.width = cardW;
   canvas.height = cardH;
@@ -58,9 +69,6 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ctx.fill();
   ctx.restore();
 
-  const outerX = 44;
-  const outerY = 38;
-  const outerW = cardW - 88;
   const outerH = cardH - 76;
 
   // Elevated white card with soft drop shadow
@@ -112,11 +120,9 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
       : 'Live Community Poll';
 
   if (hasBanner) {
-    // Top hero image area (large, full-width, never chops off the subject)
+    // Top featured image area sized to the image's natural aspect ratio (clamped 340–660px)
     const heroX = outerX + 28;
     const heroY = outerY + 28;
-    const heroW = outerW - 56;
-    const heroH = 400;
 
     ctx.save();
     drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22);
@@ -450,7 +456,7 @@ export default function ShareEmbedModal({
     const seen = new Set();
     const list = [];
     const candidates = [
-      ...(bannerImage ? [{ label: 'Banner Image', url: bannerImage }] : []),
+      ...(bannerImage ? [{ label: 'Featured Image', url: bannerImage }] : []),
       ...(Array.isArray(availableImages) ? availableImages : []),
     ];
     for (const item of candidates) {

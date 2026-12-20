@@ -1062,10 +1062,13 @@ export default function ArticleFormPage() {
         poll={sharePollData}
         articleUrl={slug ? `${window.location.origin}/article/${slug}` : window.location.href}
         articleTitle={title}
-        bannerImage={heroImage || featuredImage || ''}
+        bannerImage={featuredImage || heroImage || ''}
         availableImages={[
-          heroImage ? { label: 'Banner Image', url: heroImage } : null,
-          featuredImage ? { label: 'Featured Image', url: featuredImage } : null,
+          featuredImage
+            ? { label: 'Featured Image', url: featuredImage }
+            : heroImage
+              ? { label: 'Featured Image', url: heroImage }
+              : null,
           ...(galleryImages || []).map((url, idx) => ({
             label: `Gallery ${idx + 1}`,
             url,
