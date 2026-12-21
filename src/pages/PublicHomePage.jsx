@@ -56,6 +56,7 @@ export default function PublicHomePage() {
 
   const [mainBanner, setMainBanner] = useState(() => initialCache?.mainBanner || []);
   const [bannerIdx, setBannerIdx] = useState(0);
+  const [heroImgIdx, setHeroImgIdx] = useState(0);
   const [isHoveringHero, setIsHoveringHero] = useState(false);
   const [selectedOptions, setSelectedOptions] = useState({}); // pollId -> optionId
   const [votingPollId, setVotingPollId] = useState(null);
@@ -325,15 +326,51 @@ export default function PublicHomePage() {
   const insightsUnlockedHero = Boolean(pollAllowsInsights && (hasVotedHero || isClosedHero));
   const activeIsPrediction = Boolean(activePoll && isPredictionPoll(activePoll));
   const heroImageCfg = getHeroImageProps(activeSlide);
+  const heroMediaList = (() => {
+    const list = [];
+    const seen = new Set();
+    if (heroImageCfg.src) {
+      seen.add(heroImageCfg.src);
+      list.push({
+        src: heroImageCfg.src,
+        fitClass: heroImageCfg.fitClass,
+        objectPosition: heroImageCfg.objectPosition,
+      });
+    }
+    for (const url of activeSlide?.galleryImages || []) {
+      const clean = String(url || '').trim();
+      if (!clean || seen.has(clean)) continue;
+      seen.add(clean);
+      list.push({ src: clean, fitClass: 'object-cover', objectPosition: '50% 50%' });
+    }
+    return list;
+  })();
+  const activeHeroMedia = heroMediaList[heroImgIdx] || heroMediaList[0] || heroImageCfg;
+  const heroImageCount = heroMediaList.length;
+  const slideDurationMs = Math.max(7000, heroImageCount * 3500);
 
-  // Auto-advance main banner every 7s; pauses when user selects an option or hovers over the card
+  // Reset carousel image index whenever the active hero slide changes
+  useEffect(() => {
+    setHeroImgIdx(0);
+  }, [activeSlide?._id]);
+
+  // Cycle gallery images inside the active hero card every 3.5s
+  useEffect(() => {
+    if (heroImageCount <= 1 || isBannerPaused) return;
+    const t = setInterval(() => {
+      setHeroImgIdx((i) => (i + 1) % heroImageCount);
+    }, 3500);
+    return () => clearInterval(t);
+  }, [heroImageCount, isBannerPaused, activeSlide?._id]);
+
+  // Auto-advance main banner after all carousel images finish cycling (min 7s); pauses on hover/selection/vote
   useEffect(() => {
     if (mainBanner.length <= 1 || isBannerPaused) return;
-    const t = setInterval(() => {
+    const t = setTimeout(() => {
       setBannerIdx((i) => (i + 1) % mainBanner.length);
-    }, 7000);
-    return () => clearInterval(t);
-  }, [mainBanner.length, isBannerPaused]);
+    }, slideDurationMs);
+    return () => clearTimeout(t);
+  }, [mainBanner.length, isBannerPaused, bannerIdx, slideDurationMs]);
 
   const submitBannerVote = async (pollId, optionId) => {
     setVotingPollId(pollId);
@@ -475,13 +512,14 @@ export default function PublicHomePage() {
                       to={`/article/${activeSlide.slug}`}
                       className="relative group/hero-img block w-full aspect-[4/3] md:aspect-auto md:flex-1 min-h-0 rounded-2xl overflow-hidden bg-white ring-1 ring-brand-border/60 shadow-sm animate-slide-fade"
                     >
-                      {heroImageCfg.src ? (
+                      {activeHeroMedia.src ? (
                         <LazyImage
+                          key={activeHeroMedia.src}
                           eager
-                          src={heroImageCfg.src}
+                          src={activeHeroMedia.src}
                           alt={activeSlide.pollId?.question || activeSlide.title}
-                          style={{ objectPosition: heroImageCfg.objectPosition }}
-                          className={`w-full h-full ${heroImageCfg.fitClass} transition-transform duration-500 ease-out group-hover/hero-img:scale-[1.03]`}
+                          style={{ objectPosition: activeHeroMedia.objectPosition }}
+                          className={`w-full h-full ${activeHeroMedia.fitClass} transition-transform duration-500 ease-out group-hover/hero-img:scale-[1.03] animate-slide-fade`}
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash via-surface to-brand-border/40 text-brand-light">
@@ -496,6 +534,28 @@ export default function PublicHomePage() {
                         <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />
                         Top in {activeSlide.categoryId?.name || 'Featured'}
                       </span>
+
+                      {heroImageCount > 1 && (
+                        <div className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-ink/45 backdrop-blur-sm">
+                          {heroMediaList.map((img, idx) => (
+                            <button
+                              key={`${img.src}-${idx}`}
+                              type="button"
+                              aria-label={`Show image ${idx + 1} of ${heroImageCount}`}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setHeroImgIdx(idx);
+                              }}
+                              className={`h-1.5 rounded-full transition-all duration-300 ${
+                                idx === heroImgIdx
+                                  ? 'w-4 bg-white'
+                                  : 'w-1.5 bg-white/55 hover:bg-white/85'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </Link>
 
                     {/* Clean meta & slide dots underneath image (no consumer vote/view counts) */}
@@ -1255,10 +1315,13 @@ export default function PublicHomePage() {
           shareTarget ? `${window.location.origin}/article/${shareTarget.slug}` : window.location.href
         }
         articleTitle={shareTarget ? getCardDisplayTitle(shareTarget) : ''}
-        bannerImage={shareTarget?.featuredImage || shareTarget?.heroImage || ''}
+        bannerImage={shareTarget?.shareImage || shareTarget?.featuredImage || shareTarget?.heroImage || ''}
         availableImages={
           shareTarget
             ? [
+                shareTarget.shareImage
+                  ? { label: 'Share Image', url: shareTarget.shareImage }
+                  : null,
                 shareTarget.featuredImage
                   ? { label: 'Featured Image', url: shareTarget.featuredImage }
                   : shareTarget.heroImage

@@ -24,6 +24,49 @@ function loadImageForCanvas(src) {
   });
 }
 
+function drawBlurredCoverImage(ctx, img, x, y, w, h) {
+  const coverScale = Math.max(w / img.width, h / img.height);
+  const covW = img.width * coverScale;
+  const covH = img.height * coverScale;
+  const sx = x + (w - covW) / 2;
+  const sy = y + (h - covH) / 2;
+
+  // Downscale to a tiny offscreen canvas first so the blur works identically in Safari/iOS/older browsers
+  // where CanvasRenderingContext2D.filter is unsupported and silently ignored.
+  try {
+    const tiny = document.createElement('canvas');
+    const tinyW = 48;
+    const tinyH = Math.max(18, Math.round((tinyW * h) / w));
+    tiny.width = tinyW;
+    tiny.height = tinyH;
+    const tCtx = tiny.getContext('2d');
+    if (tCtx) {
+      tCtx.imageSmoothingEnabled = true;
+      tCtx.imageSmoothingQuality = 'high';
+      tCtx.drawImage(
+        img,
+        ((w - covW) / 2) * (tinyW / w),
+        ((h - covH) / 2) * (tinyH / h),
+        covW * (tinyW / w),
+        covH * (tinyH / h)
+      );
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(tiny, x - 16, y - 16, w + 32, h + 32);
+      ctx.restore();
+      return;
+    }
+  } catch {
+    // Fallback below if offscreen draw fails
+  }
+
+  ctx.save();
+  ctx.filter = 'blur(20px) brightness(0.85)';
+  ctx.drawImage(img, sx, sy, covW, covH);
+  ctx.restore();
+}
+
 async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   const [logoImg, bannerImg] = await Promise.all([
     loadPublicSaysLogo(),
@@ -31,18 +74,11 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ]);
   const hasBanner = Boolean(bannerImg);
   const cardW = 1200;
-  const outerX = 44;
-  const outerY = hasBanner ? 28 : 38;
-  const outerW = cardW - 88;
-  const heroW = outerW - 56; // 1056
-  // Match the frame height to the image's natural aspect ratio, capped compactly (300–420px)
-  // so shared cards stay sleek and landscape-friendly while blurred backdrop handles taller images.
-  const naturalHeroH =
-    hasBanner && bannerImg.width > 0 && bannerImg.height > 0
-      ? Math.round((heroW * bannerImg.height) / bannerImg.width)
-      : 0;
-  const heroH = hasBanner ? Math.min(420, Math.max(300, naturalHeroH)) : 0;
-  const cardH = hasBanner ? heroH + 490 : 630;
+  const cardH = 630;
+  const outerX = 36;
+  const outerY = 28;
+  const outerW = cardW - 72; // 1128
+  const outerH = cardH - 56; // 574
   const canvas = document.createElement('canvas');
   canvas.width = cardW;
   canvas.height = cardH;
@@ -68,8 +104,6 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ctx.arc(80, cardH - 70, 150, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-
-  const outerH = hasBanner ? cardH - 56 : cardH - 76;
 
   // Elevated white card with soft drop shadow
   ctx.save();
@@ -120,79 +154,91 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
       : 'Live Community Poll';
 
   if (hasBanner) {
-    // Top featured image area sized compactly (300–420px) with blurred backdrop for non-matching ratios
-    const heroX = outerX + 28;
-    const heroY = outerY + 22;
+    // Compact 1200x630 side-by-side layout:
+    // Left: Exact 16:10 featured image box (544x340) so preferred 16:10 images fill edge-to-edge with zero side bars.
+    // Right: Poll question + options.
+    const padX = 32;
+    const headerY = outerY + 26;
+    drawBrandLogo(ctx, logoImg, outerX + padX, headerY, 34);
 
-    ctx.save();
-    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22);
-    ctx.clip();
-
-    // Ambient blurred backdrop using the same image so any aspect ratio looks rich
-    const coverScale = Math.max(heroW / bannerImg.width, heroH / bannerImg.height);
-    const covW = bannerImg.width * coverScale;
-    const covH = bannerImg.height * coverScale;
-    ctx.save();
-    ctx.filter = 'blur(22px) brightness(0.85)';
-    ctx.drawImage(bannerImg, heroX + (heroW - covW) / 2, heroY + (heroH - covH) / 2, covW, covH);
-    ctx.restore();
-
-    // Soft dark scrim for contrast
-    ctx.fillStyle = 'rgba(0, 26, 77, 0.14)';
-    ctx.fillRect(heroX, heroY, heroW, heroH);
-
-    // Crisp uncropped full image centered inside the hero frame
-    const containScale = Math.min(heroW / bannerImg.width, heroH / bannerImg.height);
-    const drawW = bannerImg.width * containScale;
-    const drawH = bannerImg.height * containScale;
-    const dx = heroX + (heroW - drawW) / 2;
-    const dy = heroY + (heroH - drawH) / 2;
-    ctx.drawImage(bannerImg, dx, dy, drawW, drawH);
-
-    ctx.restore();
-
-    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 22);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#E4E8F2';
-    ctx.stroke();
-
-    // Header row below hero image
-    const headerY = heroY + heroH + 16;
-    drawBrandLogo(ctx, logoImg, outerX + 40, headerY, 36);
-
-    ctx.font = '600 16px "DM Sans", sans-serif';
+    ctx.font = '600 15px "DM Sans", sans-serif';
     const metaTextWidth = ctx.measureText(metaText).width;
-    const pillW = metaTextWidth + 32;
-    const pillX = outerX + outerW - 40 - pillW;
-    drawRoundedRect(ctx, pillX, headerY + 1, pillW, 34, 17);
+    const pillW = metaTextWidth + 28;
+    const pillX = outerX + outerW - padX - pillW;
+    drawRoundedRect(ctx, pillX, headerY + 1, pillW, 32, 16);
     ctx.fillStyle = isPrediction ? '#EEF2FF' : closed ? '#F1F5F9' : '#FFF0F5';
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = isPrediction ? '#C7D2FE' : closed ? '#CBD5E1' : '#FFC2D8';
     ctx.stroke();
     ctx.fillStyle = isPrediction ? '#001A4D' : closed ? '#334770' : '#D91B5C';
-    ctx.fillText(metaText, pillX + 16, headerY + 23);
+    ctx.fillText(metaText, pillX + 14, headerY + 22);
 
-    // Poll Question
-    const contentX = outerX + 40;
-    const contentW = outerW - 80;
+    const bodyTop = headerY + 52;
+    const footerY = outerY + outerH - 58;
+    const bodyH = footerY - bodyTop - 16;
+
+    // Left 16:10 featured image frame
+    const imgW = 544;
+    const imgH = 340; // exact 16:10
+    const imgX = outerX + padX;
+    const imgY = bodyTop + Math.max(0, Math.round((bodyH - imgH) / 2));
+
+    ctx.save();
+    drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 18);
+    ctx.clip();
+
+    const frameRatio = imgW / imgH;
+    const natRatio = bannerImg.width > 0 && bannerImg.height > 0 ? bannerImg.width / bannerImg.height : frameRatio;
+    const isCloseRatio = Math.abs(natRatio / frameRatio - 1) <= 0.14;
+
+    if (isCloseRatio) {
+      // Fill edge-to-edge cleanly when image matches (or is close to) the preferred 16:10 ratio
+      const coverScale = Math.max(imgW / bannerImg.width, imgH / bannerImg.height);
+      const drawW = bannerImg.width * coverScale;
+      const drawH = bannerImg.height * coverScale;
+      ctx.drawImage(bannerImg, imgX + (imgW - drawW) / 2, imgY + (imgH - drawH) / 2, drawW, drawH);
+    } else {
+      // Cross-browser blurred backdrop + crisp uncropped image for portrait/ultrawide ratios
+      drawBlurredCoverImage(ctx, bannerImg, imgX, imgY, imgW, imgH);
+      ctx.fillStyle = 'rgba(0, 26, 77, 0.16)';
+      ctx.fillRect(imgX, imgY, imgW, imgH);
+
+      const containScale = Math.min(imgW / bannerImg.width, imgH / bannerImg.height);
+      const drawW = bannerImg.width * containScale;
+      const drawH = bannerImg.height * containScale;
+      ctx.drawImage(bannerImg, imgX + (imgW - drawW) / 2, imgY + (imgH - drawH) / 2, drawW, drawH);
+    }
+    ctx.restore();
+
+    drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 18);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#E4E8F2';
+    ctx.stroke();
+
+    // Right column: Poll Question + Options
+    const rightX = imgX + imgW + 28;
+    const rightW = outerX + outerW - padX - rightX;
+
     ctx.fillStyle = '#001A4D';
-    ctx.font = 'bold 30px "Outfit", "DM Sans", sans-serif';
-    const qLines = wrapText(ctx, poll.question, contentW).slice(0, 2);
-    let y = headerY + 66;
+    ctx.font = 'bold 24px "Outfit", "DM Sans", sans-serif';
+    const qLines = wrapText(ctx, poll.question, rightW).slice(0, 3);
+    const options = (poll.options || []).slice(0, 4);
+    const rowGap = 9;
+    const qBlockH = qLines.length * 30;
+    const estOptH = options.length * 50 + Math.max(0, options.length - 1) * rowGap;
+    const contentTotalH = qBlockH + 16 + estOptH;
+    let y = bodyTop + Math.max(12, Math.round((bodyH - Math.min(bodyH, contentTotalH)) / 2)) + 22;
+
     for (const line of qLines) {
-      ctx.fillText(line, contentX, y);
-      y += 36;
+      ctx.fillText(line, rightX, y);
+      y += 30;
     }
 
-    // Options
-    const options = (poll.options || []).slice(0, 4);
     const startY = y + 4;
-    const footerY = outerY + outerH - 56;
-    const availableH = footerY - 12 - startY;
-    const rowGap = 8;
+    const availableH = footerY - 18 - startY;
     const rowH = Math.min(
-      52,
+      50,
       Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length))
     );
     const totalVotes = Number(poll.totalVotes || 0);
@@ -208,57 +254,59 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
             ? Math.round(((opt.votes || 0) / totalVotes) * 100)
             : 0;
 
-      drawRoundedRect(ctx, contentX, rowY, contentW, rowH, 14);
+      drawRoundedRect(ctx, rightX, rowY, rightW, rowH, 12);
       ctx.fillStyle = isCorrect && resultsPublic ? '#ECFDF5' : '#F7F8FC';
       ctx.fill();
 
       if (showResults && pct > 0) {
         ctx.save();
-        drawRoundedRect(ctx, contentX, rowY, contentW, rowH, 14);
+        drawRoundedRect(ctx, rightX, rowY, rightW, rowH, 12);
         ctx.clip();
         ctx.globalAlpha = 0.14;
         ctx.fillStyle = barColor;
-        ctx.fillRect(contentX, rowY, Math.max(24, Math.round((contentW * pct) / 100)), rowH);
+        ctx.fillRect(rightX, rowY, Math.max(20, Math.round((rightW * pct) / 100)), rowH);
         ctx.restore();
       }
 
-      drawRoundedRect(ctx, contentX, rowY, contentW, rowH, 14);
+      drawRoundedRect(ctx, rightX, rowY, rightW, rowH, 12);
       ctx.lineWidth = isCorrect && resultsPublic ? 2 : 1.5;
       ctx.strokeStyle = isCorrect && resultsPublic ? '#10B981' : '#E4E8F2';
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(contentX + 24, rowY + rowH / 2, 6, 0, Math.PI * 2);
+      ctx.arc(rightX + 18, rowY + rowH / 2, 5, 0, Math.PI * 2);
       ctx.fillStyle = barColor;
       ctx.fill();
 
       ctx.fillStyle = '#001A4D';
-      ctx.font = '600 19px "DM Sans", sans-serif';
-      const maxChars = showResults || (resultsPublic && isCorrect) ? 44 : 58;
+      ctx.font = '600 16px "DM Sans", sans-serif';
+      const maxChars = showResults || (resultsPublic && isCorrect) ? 28 : 38;
       const labelText = String(opt.text || '').slice(0, maxChars);
-      ctx.fillText(labelText, contentX + 42, rowY + rowH / 2 + 6);
+      ctx.fillText(labelText, rightX + 32, rowY + rowH / 2 + 5);
 
       if (resultsPublic && isCorrect) {
-        const badgeX = showResults ? contentX + contentW - 224 : contentX + contentW - 154;
-        const badgeY = rowY + rowH / 2 - 14;
-        drawRoundedRect(ctx, badgeX, badgeY, 138, 28, 14);
+        const badgeX = showResults ? rightX + rightW - 150 : rightX + rightW - 94;
+        const badgeY = rowY + rowH / 2 - 12;
+        drawRoundedRect(ctx, badgeX, badgeY, 82, 24, 12);
         ctx.fillStyle = '#10B981';
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 13px "DM Sans", sans-serif';
-        ctx.fillText('✓ Correct Answer', badgeX + 14, rowY + rowH / 2 + 5);
+        ctx.font = '700 11px "DM Sans", sans-serif';
+        ctx.fillText('✓ Correct', badgeX + 12, rowY + rowH / 2 + 4);
       }
 
       if (showResults) {
         const pctText = `${pct}%`;
-        ctx.font = '700 19px "DM Sans", sans-serif';
+        ctx.font = '700 16px "DM Sans", sans-serif';
         ctx.fillStyle = '#001A4D';
         const pctW = ctx.measureText(pctText).width;
-        ctx.fillText(pctText, contentX + contentW - 20 - pctW, rowY + rowH / 2 + 6);
+        ctx.fillText(pctText, rightX + rightW - 14 - pctW, rowY + rowH / 2 + 5);
       }
     });
 
-    // Footer divider & CTA
+    // Footer divider & CTA (full width)
+    const contentX = outerX + padX;
+    const contentW = outerW - padX * 2;
     ctx.strokeStyle = '#E4E8F2';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -267,33 +315,33 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     ctx.stroke();
 
     const cleanUrl = String(shareUrl || '').replace(/^https?:\/\//, '');
-    const maxUrlText = cleanUrl.length > 58 ? `${cleanUrl.slice(0, 55)}…` : cleanUrl;
+    const maxUrlText = cleanUrl.length > 62 ? `${cleanUrl.slice(0, 59)}…` : cleanUrl;
 
     ctx.fillStyle = '#5C6D91';
-    ctx.font = '500 16px "DM Sans", sans-serif';
+    ctx.font = '500 15px "DM Sans", sans-serif';
     const footerPrefix = resultsPublic
       ? 'Final results'
       : closed
         ? 'Poll closed'
         : 'Vote & join the discussion';
-    ctx.fillText(`${footerPrefix} · ${maxUrlText}`, contentX, footerY + 36);
+    ctx.fillText(`${footerPrefix} · ${maxUrlText}`, contentX, footerY + 34);
 
     const ctaLabel = resultsPublic
       ? 'View Results →'
       : closed
         ? 'View Poll →'
         : 'Cast Your Vote →';
-    ctx.font = '700 16px "DM Sans", sans-serif';
-    const ctaW = ctx.measureText(ctaLabel).width + 32;
+    ctx.font = '700 15px "DM Sans", sans-serif';
+    const ctaW = ctx.measureText(ctaLabel).width + 30;
     const ctaX = contentX + contentW - ctaW;
-    drawRoundedRect(ctx, ctaX, footerY + 13, ctaW, 34, 17);
-    const ctaGrad = ctx.createLinearGradient(ctaX, footerY + 13, ctaX + ctaW, footerY + 13);
+    drawRoundedRect(ctx, ctaX, footerY + 12, ctaW, 32, 16);
+    const ctaGrad = ctx.createLinearGradient(ctaX, footerY + 12, ctaX + ctaW, footerY + 12);
     ctaGrad.addColorStop(0, '#FF2F75');
     ctaGrad.addColorStop(1, '#FD4040');
     ctx.fillStyle = ctaGrad;
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(ctaLabel, ctaX + 16, footerY + 35);
+    ctx.fillText(ctaLabel, ctaX + 15, footerY + 33);
 
     return canvas.toDataURL('image/png');
   }
@@ -456,8 +504,8 @@ export default function ShareEmbedModal({
     const seen = new Set();
     const list = [];
     const candidates = [
-      ...(bannerImage ? [{ label: 'Featured Image', url: bannerImage }] : []),
       ...(Array.isArray(availableImages) ? availableImages : []),
+      ...(bannerImage ? [{ label: 'Featured Image', url: bannerImage }] : []),
     ];
     for (const item of candidates) {
       const cleanUrl = String(item?.url || '').trim();
@@ -468,7 +516,9 @@ export default function ShareEmbedModal({
     return list;
   }, [bannerImage, availableImages]);
 
-  const [selectedShareImage, setSelectedShareImage] = useState('');
+  const primaryImageUrl = imageChoices[0]?.url || '';
+  const [includeImage, setIncludeImage] = useState(true);
+  const selectedShareImage = includeImage ? primaryImageUrl : '';
 
   const shareUrl = articleUrl || window.location.href;
 
@@ -476,9 +526,9 @@ export default function ShareEmbedModal({
     if (!open) {
       setShowEmbed(false);
     } else {
-      setSelectedShareImage(imageChoices[0]?.url || '');
+      setIncludeImage(Boolean(primaryImageUrl));
     }
-  }, [open, imageChoices]);
+  }, [open, primaryImageUrl]);
 
   useEffect(() => {
     let active = true;
@@ -652,59 +702,48 @@ export default function ShareEmbedModal({
           </div>
         )}
 
-        {/* Choose Share Card Image */}
-        {poll && imageChoices.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-ink flex items-center gap-1.5">
+        {/* Simple With Image / Poll Only Toggle */}
+        {poll && primaryImageUrl && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
               <ImageIcon className="w-3.5 h-3.5 text-brand" />
-              Choose Share Card Image
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {imageChoices.map((img) => {
-                const isSelected = selectedShareImage === img.url;
-                return (
-                  <button
-                    key={img.url}
-                    type="button"
-                    onClick={() => setSelectedShareImage(img.url)}
-                    className={`flex items-center gap-2 p-1.5 pr-3 rounded-lg border text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'border-brand bg-brand-wash text-brand-dark ring-1 ring-brand/30'
-                        : 'border-border bg-surface text-muted hover:text-ink hover:border-brand/50'
-                    }`}
-                  >
-                    <img
-                      src={img.url}
-                      alt={img.label}
-                      className="w-8 h-8 rounded object-cover border border-border shrink-0"
-                    />
-                    <span>{img.label}</span>
-                  </button>
-                );
-              })}
+              Card Format
+            </span>
+            <div className="inline-flex p-0.5 rounded-lg bg-surface border border-border">
               <button
                 type="button"
-                onClick={() => setSelectedShareImage('')}
-                className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-all ${
-                  selectedShareImage === ''
-                    ? 'border-brand bg-brand-wash text-brand-dark ring-1 ring-brand/30'
-                    : 'border-border bg-surface text-muted hover:text-ink hover:border-brand/50'
+                onClick={() => setIncludeImage(true)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  includeImage
+                    ? 'bg-brand text-white shadow-sm'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
-                Poll Only (No Image)
+                With Image
+              </button>
+              <button
+                type="button"
+                onClick={() => setIncludeImage(false)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  !includeImage
+                    ? 'bg-brand text-white shadow-sm'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                Poll Only
               </button>
             </div>
           </div>
         )}
 
-        {/* Share Actions Row (Share first, WhatsApp, X logo-only, Copy Link) */}
+        {/* Share Actions Row (Share first, equal-width buttons) */}
         <div className="space-y-2">
-          <div className="grid grid-cols-[1fr_1fr_auto_1fr] gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               disabled={sharingBundle}
               onClick={handleShareImageAndLink}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-gradient-to-r from-[#FF2F75] to-[#FD4040] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity disabled:opacity-60 whitespace-nowrap"
             >
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               <span>{sharingBundle ? 'Sharing…' : 'Share'}</span>
@@ -713,7 +752,7 @@ export default function ShareEmbedModal({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-surface border border-border text-ink text-xs font-semibold hover:border-brand hover:text-brand transition-colors whitespace-nowrap"
             >
               <svg
                 className="w-3.5 h-3.5 text-[#16A34A] shrink-0"
@@ -731,7 +770,7 @@ export default function ShareEmbedModal({
               rel="noopener noreferrer"
               aria-label="Share on X"
               title="Share on X"
-              className="inline-flex items-center justify-center py-2.5 px-3.5 rounded-md bg-surface border border-border text-ink hover:border-brand hover:text-brand transition-colors"
+              className="inline-flex items-center justify-center py-2.5 px-3 rounded-lg bg-surface border border-border text-ink hover:border-brand hover:text-brand transition-colors"
             >
               <svg
                 className="w-3.5 h-3.5 text-ink shrink-0"
@@ -745,10 +784,10 @@ export default function ShareEmbedModal({
             <button
               type="button"
               onClick={() => copyText(socialShareUrl, setCopiedLink)}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white hover:border-brand transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-brand-wash border border-brand-border text-brand-dark text-xs font-semibold hover:bg-brand hover:text-white hover:border-brand transition-colors whitespace-nowrap"
             >
-              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedLink ? 'Copied' : 'Copy Link'}
+              {copiedLink ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+              <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
             </button>
           </div>
           {shareHint && (

@@ -62,6 +62,7 @@ export default function ArticleFormPage() {
   const [uploadingHeroImage, setUploadingHeroImage] = useState(false);
   const [cropTarget, setCropTarget] = useState(null); // 'featured' | 'hero' | null
   const [galleryImages, setGalleryImages] = useState([]);
+  const [shareImage, setShareImage] = useState('');
   const [galleryUrlInput, setGalleryUrlInput] = useState('');
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -120,6 +121,7 @@ export default function ArticleFormPage() {
         setHeroImageFit(art.heroImageFit || 'cover');
         setHeroImagePosition(art.heroImagePosition || '50% 50%');
         setGalleryImages(art.galleryImages || []);
+        setShareImage(art.shareImage || '');
         setYoutubeUrl(art.youtubeUrl || '');
         setCategoryId(art.categoryId?._id || art.categoryId || '');
         setTags(art.tags || []);
@@ -139,6 +141,7 @@ export default function ArticleFormPage() {
             heroImageFit: art.heroImageFit || 'cover',
             heroImagePosition: art.heroImagePosition || '50% 50%',
             galleryImages: (art.galleryImages || []).map((u) => u.trim()).filter(Boolean),
+            shareImage: (art.shareImage || '').trim(),
             youtubeUrl: (art.youtubeUrl || '').trim(),
             categoryId: art.categoryId?._id || art.categoryId || null,
             tags: art.tags || [],
@@ -297,6 +300,7 @@ export default function ArticleFormPage() {
     heroImageFit,
     heroImagePosition,
     galleryImages: galleryImages.map((u) => u.trim()).filter(Boolean),
+    shareImage: shareImage.trim(),
     youtubeUrl: youtubeUrl.trim(),
     categoryId: categoryId || null,
     tags,
@@ -503,22 +507,54 @@ export default function ArticleFormPage() {
                 </button>
               </div>
               {galleryImages.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                  {galleryImages.map((imgUrl, idx) => (
-                    <div key={`${imgUrl}-${idx}`} className="relative rounded-md overflow-hidden border border-border bg-surface h-20">
-                      <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setGalleryImages((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="absolute top-1 right-1 p-1 rounded-full bg-ink/70 text-white hover:bg-ink"
-                        title="Remove image"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[11px] text-caption">
+                    Optional: select <span className="font-semibold text-ink">1 gallery image</span> as the Share Image. If none is selected, the Featured Image is used.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {galleryImages.map((imgUrl, idx) => {
+                      const isShareSelected = shareImage === imgUrl;
+                      return (
+                        <div
+                          key={`${imgUrl}-${idx}`}
+                          className={`relative rounded-md overflow-hidden border-2 bg-surface h-24 transition-all ${
+                            isShareSelected ? 'border-brand ring-2 ring-brand/20' : 'border-border'
+                          }`}
+                        >
+                          <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGalleryImages((prev) => prev.filter((_, i) => i !== idx));
+                              if (isShareSelected) setShareImage('');
+                            }}
+                            className="absolute top-1 right-1 p-1 rounded-full bg-ink/70 text-white hover:bg-ink"
+                            title="Remove image"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShareImage((prev) => (prev === imgUrl ? '' : imgUrl))
+                            }
+                            className={`absolute bottom-1 left-1 right-1 py-0.5 px-1.5 rounded text-[10px] font-semibold transition-colors ${
+                              isShareSelected
+                                ? 'bg-brand text-white shadow-sm'
+                                : 'bg-ink/65 text-white hover:bg-ink/85'
+                            }`}
+                            title={
+                              isShareSelected
+                                ? 'Click to revert to Featured Image for sharing'
+                                : 'Use this image for sharing'
+                            }
+                          >
+                            {isShareSelected ? '✓ Share Image' : 'Use for Share'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -1062,8 +1098,9 @@ export default function ArticleFormPage() {
         poll={sharePollData}
         articleUrl={slug ? `${window.location.origin}/article/${slug}` : window.location.href}
         articleTitle={title}
-        bannerImage={featuredImage || heroImage || ''}
+        bannerImage={shareImage || featuredImage || heroImage || ''}
         availableImages={[
+          shareImage ? { label: 'Share Image', url: shareImage } : null,
           featuredImage
             ? { label: 'Featured Image', url: featuredImage }
             : heroImage

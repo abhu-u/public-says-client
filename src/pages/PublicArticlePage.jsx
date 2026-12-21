@@ -1111,8 +1111,9 @@ export default function PublicArticlePage() {
         poll={poll}
         articleUrl={window.location.href}
         articleTitle={article.title}
-        bannerImage={article.featuredImage || article.heroImage || ''}
+        bannerImage={article.shareImage || article.featuredImage || article.heroImage || ''}
         availableImages={[
+          article.shareImage ? { label: 'Share Image', url: article.shareImage } : null,
           article.featuredImage
             ? { label: 'Featured Image', url: article.featuredImage }
             : article.heroImage
