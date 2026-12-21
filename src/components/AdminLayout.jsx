@@ -177,7 +177,11 @@ export default function AdminLayout({ children }) {
           )}
         </div>
 
-        <div className={`${isCompact ? 'px-2 py-3' : 'px-3 py-4'} flex-1 overflow-y-auto`}>
+        <div
+          className={`${
+            isCompact ? 'px-2 py-3' : 'px-3 py-4'
+          } flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.18)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 hover:[&::-webkit-scrollbar-thumb]:bg-white/30`}
+        >
           {!isCompact && (
             <p className="px-2.5 mb-2 text-[10px] font-semibold uppercase tracking-wider text-white/50">
               Navigation

@@ -430,7 +430,7 @@ export default function PublicEventPage() {
       prevUserIdRef.current = currentId;
       let active = true;
       api.events
-        .bySlug(slug)
+        .bySlug(slug, { noTrack: true })
         .then((data) => {
           if (active) setEvent(data);
         })

@@ -122,7 +122,8 @@ export const api = {
       const query = qs.toString();
       return request(`/events${query ? `?${query}` : ''}`);
     },
-    bySlug: (slug) => request(`/events/by-slug/${slug}`),
+    bySlug: (slug, opts = {}) =>
+      request(`/events/by-slug/${slug}${opts.noTrack ? '?noTrack=true' : ''}`),
     create: (body) => request('/events', { method: 'POST', body: JSON.stringify(body) }),
     update: (id, body) => request(`/events/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
     remove: (id) => request(`/events/${id}`, { method: 'DELETE' }),

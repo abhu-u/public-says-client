@@ -24,6 +24,18 @@ function loadImageForCanvas(src) {
   });
 }
 
+function fitWrappedLines(ctx, text, maxWidth, maxLines = 2) {
+  const lines = wrapText(ctx, String(text || ''), maxWidth);
+  if (lines.length <= maxLines) return lines;
+  const trimmed = lines.slice(0, maxLines);
+  let last = trimmed[maxLines - 1] || '';
+  while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+    last = last.slice(0, -1).trimEnd();
+  }
+  trimmed[maxLines - 1] = `${last}…`;
+  return trimmed;
+}
+
 function drawBlurredCoverImage(ctx, img, x, y, w, h) {
   const coverScale = Math.max(w / img.width, h / img.height);
   const covW = img.width * coverScale;
@@ -216,35 +228,33 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     ctx.strokeStyle = '#E4E8F2';
     ctx.stroke();
 
-    // Right column: Poll Question + Options
+    // Right column: Poll Question + Options (pixel-measured wrapping, zero hard slicing)
     const rightX = imgX + imgW + 28;
     const rightW = outerX + outerW - padX - rightX;
 
     ctx.fillStyle = '#001A4D';
-    ctx.font = 'bold 24px "Outfit", "DM Sans", sans-serif';
-    const qLines = wrapText(ctx, poll.question, rightW).slice(0, 3);
-    const options = (poll.options || []).slice(0, 4);
-    const rowGap = 9;
-    const qBlockH = qLines.length * 30;
-    const estOptH = options.length * 50 + Math.max(0, options.length - 1) * rowGap;
-    const contentTotalH = qBlockH + 16 + estOptH;
-    let y = bodyTop + Math.max(12, Math.round((bodyH - Math.min(bodyH, contentTotalH)) / 2)) + 22;
-
-    for (const line of qLines) {
-      ctx.fillText(line, rightX, y);
-      y += 30;
+    let qFontSize = 23;
+    let qLineHeight = 28;
+    ctx.font = `bold ${qFontSize}px "Outfit", "DM Sans", sans-serif`;
+    let qLines = wrapText(ctx, poll.question, rightW);
+    if (qLines.length > 3) {
+      qFontSize = 20;
+      qLineHeight = 25;
+      ctx.font = `bold ${qFontSize}px "Outfit", "DM Sans", sans-serif`;
+      qLines = fitWrappedLines(ctx, poll.question, rightW, 4);
     }
 
-    const startY = y + 4;
-    const availableH = footerY - 18 - startY;
-    const rowH = Math.min(
-      50,
-      Math.floor((availableH - rowGap * Math.max(0, options.length - 1)) / Math.max(1, options.length))
-    );
+    const options = (poll.options || []).slice(0, 4);
     const totalVotes = Number(poll.totalVotes || 0);
+    const rowGap = 8;
+    const qBlockH = qLines.length * qLineHeight;
+    const qToOptGap = 14;
+    const maxOptAreaH = Math.max(120, bodyH - qBlockH - qToOptGap - 4);
 
-    options.forEach((opt, idx) => {
-      const rowY = startY + idx * (rowH + rowGap);
+    // Pre-wrap each option based on exact available pixel width (accounting for dot + badges/pct)
+    const optFontSize = options.length >= 4 && qLines.length >= 3 ? 14 : 15;
+    const optLineH = optFontSize + 4;
+    const preparedOpts = options.map((opt, idx) => {
       const isCorrect = Boolean(revealedCorrectId && String(opt._id) === revealedCorrectId);
       const barColor = getPollOptionColor(idx, { isCorrect });
       const pct =
@@ -253,6 +263,36 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
           : totalVotes > 0
             ? Math.round(((opt.votes || 0) / totalVotes) * 100)
             : 0;
+      const rightReserve =
+        (showResults ? 52 : 0) + (resultsPublic && isCorrect ? 90 : 0) + 16;
+      const textX = rightX + 30;
+      const maxTextW = Math.max(120, rightX + rightW - rightReserve - textX);
+      ctx.font = `600 ${optFontSize}px "DM Sans", sans-serif`;
+      const lines = fitWrappedLines(ctx, opt.text, maxTextW, 2);
+      const desiredH = lines.length > 1 ? Math.max(52, optLineH * 2 + 16) : 44;
+      return { opt, isCorrect, barColor, pct, textX, lines, desiredH };
+    });
+
+    const totalDesiredOptH =
+      preparedOpts.reduce((s, o) => s + o.desiredH, 0) + rowGap * Math.max(0, options.length - 1);
+    const heightScale = totalDesiredOptH > maxOptAreaH ? maxOptAreaH / totalDesiredOptH : 1;
+    const scaledHeights = preparedOpts.map((o) => Math.max(36, Math.floor(o.desiredH * heightScale)));
+    const actualOptH =
+      scaledHeights.reduce((s, h) => s + h, 0) + rowGap * Math.max(0, options.length - 1);
+    const contentTotalH = qBlockH + qToOptGap + actualOptH;
+
+    let y = bodyTop + Math.max(6, Math.round((bodyH - Math.min(bodyH, contentTotalH)) / 2)) + qFontSize - 2;
+    ctx.fillStyle = '#001A4D';
+    ctx.font = `bold ${qFontSize}px "Outfit", "DM Sans", sans-serif`;
+    for (const line of qLines) {
+      ctx.fillText(line, rightX, y);
+      y += qLineHeight;
+    }
+
+    let rowY = y - qLineHeight + qToOptGap + 8;
+    preparedOpts.forEach((item, idx) => {
+      const rowH = scaledHeights[idx];
+      const { isCorrect, barColor, pct, textX, lines } = item;
 
       drawRoundedRect(ctx, rightX, rowY, rightW, rowH, 12);
       ctx.fillStyle = isCorrect && resultsPublic ? '#ECFDF5' : '#F7F8FC';
@@ -274,34 +314,39 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(rightX + 18, rowY + rowH / 2, 5, 0, Math.PI * 2);
+      ctx.arc(rightX + 16, rowY + rowH / 2, 5, 0, Math.PI * 2);
       ctx.fillStyle = barColor;
       ctx.fill();
 
       ctx.fillStyle = '#001A4D';
-      ctx.font = '600 16px "DM Sans", sans-serif';
-      const maxChars = showResults || (resultsPublic && isCorrect) ? 28 : 38;
-      const labelText = String(opt.text || '').slice(0, maxChars);
-      ctx.fillText(labelText, rightX + 32, rowY + rowH / 2 + 5);
+      ctx.font = `600 ${optFontSize}px "DM Sans", sans-serif`;
+      const textBlockH = lines.length * optLineH;
+      let ly = rowY + (rowH - textBlockH) / 2 + optFontSize - 1;
+      for (const line of lines) {
+        ctx.fillText(line, textX, ly);
+        ly += optLineH;
+      }
 
       if (resultsPublic && isCorrect) {
-        const badgeX = showResults ? rightX + rightW - 150 : rightX + rightW - 94;
-        const badgeY = rowY + rowH / 2 - 12;
-        drawRoundedRect(ctx, badgeX, badgeY, 82, 24, 12);
+        const badgeX = showResults ? rightX + rightW - 146 : rightX + rightW - 92;
+        const badgeY = rowY + rowH / 2 - 11;
+        drawRoundedRect(ctx, badgeX, badgeY, 80, 22, 11);
         ctx.fillStyle = '#10B981';
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '700 11px "DM Sans", sans-serif';
-        ctx.fillText('✓ Correct', badgeX + 12, rowY + rowH / 2 + 4);
+        ctx.fillText('✓ Correct', badgeX + 11, rowY + rowH / 2 + 4);
       }
 
       if (showResults) {
         const pctText = `${pct}%`;
-        ctx.font = '700 16px "DM Sans", sans-serif';
+        ctx.font = '700 15px "DM Sans", sans-serif';
         ctx.fillStyle = '#001A4D';
         const pctW = ctx.measureText(pctText).width;
         ctx.fillText(pctText, rightX + rightW - 14 - pctW, rowY + rowH / 2 + 5);
       }
+
+      rowY += rowH + rowGap;
     });
 
     // Footer divider & CTA (full width)
@@ -420,10 +465,17 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     ctx.fill();
 
     ctx.fillStyle = '#001A4D';
-    ctx.font = '600 20px "DM Sans", sans-serif';
-    const maxChars = showResults || (resultsPublic && isCorrect) ? 40 : 54;
-    const labelText = String(opt.text || '').slice(0, maxChars);
-    ctx.fillText(labelText, contentX + 40, rowY + rowH / 2 + 6);
+    ctx.font = '600 19px "DM Sans", sans-serif';
+    const rightReserve = (showResults ? 68 : 0) + (resultsPublic && isCorrect ? 156 : 0) + 20;
+    const optTextX = contentX + 40;
+    const maxOptW = Math.max(200, 1116 - rightReserve - optTextX);
+    const optLines = fitWrappedLines(ctx, opt.text, maxOptW, 2);
+    const lineH = 22;
+    let ly = rowY + (rowH - optLines.length * lineH) / 2 + 16;
+    for (const line of optLines) {
+      ctx.fillText(line, optTextX, ly);
+      ly += lineH;
+    }
 
     if (resultsPublic && isCorrect) {
       const badgeX = showResults ? 1116 - 216 : 1116 - 154;
