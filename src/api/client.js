@@ -23,27 +23,57 @@ function normalizeUploads(value) {
   return value;
 }
 
+const inFlightGets = new Map();
+
 async function request(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const isBodyMethod = method !== 'GET' && method !== 'HEAD';
   const token = localStorage.getItem('public_says_token');
   const adminToken = localStorage.getItem('public_says_admin_token');
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(adminToken ? { 'X-Admin-Authorization': `Bearer ${adminToken}` } : {}),
-      ...options.headers,
-    },
+
+  // Deduplicate identical concurrent GET requests (e.g. PublicLayout + PublicHomePage)
+  const dedupeKey =
+    method === 'GET' && !options.headers
+      ? `${path}::${token ? token.slice(-10) : ''}::${adminToken ? adminToken.slice(-10) : ''}`
+      : null;
+  if (dedupeKey && inFlightGets.has(dedupeKey)) {
+    return inFlightGets.get(dedupeKey);
+  }
+
+  const headers = {
+    ...(isBodyMethod && !(options.body instanceof FormData)
+      ? { 'Content-Type': 'application/json' }
+      : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(adminToken ? { 'X-Admin-Authorization': `Bearer ${adminToken}` } : {}),
+    ...options.headers,
+  };
+
+  const exec = fetch(`${API_BASE}${path}`, {
     ...options,
+    method,
+    headers,
+  }).then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return normalizeUploads(data);
   });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
-    err.status = res.status;
-    err.data = data;
-    throw err;
+  if (dedupeKey) {
+    inFlightGets.set(dedupeKey, exec);
+    exec.finally(() => {
+      if (inFlightGets.get(dedupeKey) === exec) {
+        inFlightGets.delete(dedupeKey);
+      }
+    });
   }
-  return normalizeUploads(data);
+
+  return exec;
 }
 
 export const api = {

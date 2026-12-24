@@ -70,6 +70,7 @@ export default function PublicHomePage() {
   const [mixedPosts, setMixedPosts] = useState(() => initialCache?.mixedPosts || []);
   const [shareTarget, setShareTarget] = useState(null);
   const [loadingBanners, setLoadingBanners] = useState(() => !initialCache);
+  const [loadingFeed, setLoadingFeed] = useState(() => !initialCache);
   const prevUserIdRef = useRef(undefined);
 
   const loadHomepage = useCallback(() => {
@@ -88,7 +89,7 @@ export default function PublicHomePage() {
       api.siteConfig.getHomepage().catch(() => null),
       api.articles.list({ status: 'Published', sort: 'popular', page: 1, limit: 100 }),
       api.articles.list({ status: 'Published', page: 1, limit: 100 }),
-      api.categories.list({ activeOnly: 'true', excludeSystem: 'true' }),
+      api.categories.list({ activeOnly: 'true' }),
     ])
       .then(async ([siteCfg, popRes, latRes, catsRes]) => {
         if (!active) return null;
@@ -168,6 +169,8 @@ export default function PublicHomePage() {
 
         setMainBanner(topHero);
         setSideBanner(topRhs);
+        // Unblock hero + latest stories immediately so the LCP image starts downloading right away
+        setLoadingBanners(false);
 
         // 3. Category Rows (3 cards per category, recency-based after pinned slots; strictly deduplicated across the page)
         const highlightMap = new Map(
@@ -193,24 +196,27 @@ export default function PublicHomePage() {
           pendingCats.push({ category: cat, catArticles });
         }
 
-        // Second pass: fetch any under-filled category slots in parallel instead of sequentially
+        // Second pass: only fetch under-filled category slots if there are more published articles beyond the 100 already loaded
+        const hasMoreArticles = allRecent.length >= 100;
         const excludeSnapshot = Array.from(pageSeenIds).join(',');
-        const fallbackResults = await Promise.all(
-          pendingCats.map(({ category, catArticles }) => {
-            if (catArticles.length >= 3) return Promise.resolve([]);
-            const needed = 3 - catArticles.length;
-            return api.articles
-              .list({
-                status: 'Published',
-                categoryId: category._id,
-                page: 1,
-                limit: needed + 6,
-                excludeIds: excludeSnapshot,
+        const fallbackResults = hasMoreArticles
+          ? await Promise.all(
+              pendingCats.map(({ category, catArticles }) => {
+                if (catArticles.length >= 3) return Promise.resolve([]);
+                const needed = 3 - catArticles.length;
+                return api.articles
+                  .list({
+                    status: 'Published',
+                    categoryId: category._id,
+                    page: 1,
+                    limit: needed + 6,
+                    excludeIds: excludeSnapshot,
+                  })
+                  .then((r) => r.items || [])
+                  .catch(() => []);
               })
-              .then((r) => r.items || [])
-              .catch(() => []);
-          })
-        );
+            )
+          : pendingCats.map(() => []);
         if (!active) return null;
 
         const blocks = [];
@@ -276,7 +282,10 @@ export default function PublicHomePage() {
       })
       .catch(() => null)
       .finally(() => {
-        if (active) setLoadingBanners(false);
+        if (active) {
+          setLoadingBanners(false);
+          setLoadingFeed(false);
+        }
       });
 
     // Save combined snapshot to cache once both main feed and events finish
@@ -901,7 +910,7 @@ export default function PublicHomePage() {
         >
           {/* LHS: Category Blocks stacked vertically */}
           <div className="min-w-0 space-y-8">
-            {loadingBanners ? (
+            {loadingFeed ? (
               Array.from({ length: 2 }).map((_, blockIdx) => (
                 <div key={blockIdx} className="space-y-4 animate-pulse">
                   <div className="flex items-center justify-between">
@@ -1067,7 +1076,7 @@ export default function PublicHomePage() {
                 </div>
               </div>
 
-              {loadingBanners ? (
+              {loadingFeed ? (
                 <div className="divide-y divide-border/70 animate-pulse pt-1">
                   {Array.from({ length: 8 }).map((_, idx) => (
                     <div key={idx} className="py-2.5 flex items-start gap-2.5">
