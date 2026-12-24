@@ -704,82 +704,81 @@ export default function ModerationPage() {
                       const alreadyRemoved =
                         rep.targetType === 'comment'
                           ? ['admin_removed', 'permanently_deleted'].includes(
-                              rep.targetComment?.moderationStatus
-                            )
+                            rep.targetComment?.moderationStatus
+                          )
                           : rep.articleId?.status === 'Draft';
                       return (
-                      <tr key={rep._id} className="hover:bg-surface/60 align-top">
-                        <td className="py-4 px-5 whitespace-nowrap">
-                          <span className="px-2.5 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold capitalize">
-                            {rep.targetType}
-                          </span>
-                        </td>
-                        <td className="py-4 px-4 max-w-sm space-y-1">
-                          {rep.articleId ? (
-                            <Link
-                              to={`/admin/articles/${rep.articleId._id}/edit`}
-                              className="text-xs font-semibold text-brand-dark hover:underline block"
-                            >
-                              {rep.articleId.title}
-                            </Link>
-                          ) : (
-                            <span className="text-xs text-caption">Article unavailable</span>
-                          )}
-                          {rep.targetComment && (
-                            <p className="text-xs text-muted bg-surface p-2 rounded-sm border border-border">
-                              &ldquo;{rep.targetComment.content}&rdquo; — {rep.targetComment.authorName}
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-4 px-4 max-w-xs text-xs text-ink">{rep.reason}</td>
-                        <td className="py-4 px-4 text-xs text-muted whitespace-nowrap">
-                          {rep.reportedBy?.name || 'Visitor'}
-                        </td>
-                        <td className="py-4 px-4 text-xs text-caption whitespace-nowrap">
-                          {formatDateTime(rep.createdAt)}
-                        </td>
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                              isPending
+                        <tr key={rep._id} className="hover:bg-surface/60 align-top">
+                          <td className="py-4 px-5 whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-full bg-brand-wash text-brand-dark text-xs font-semibold capitalize">
+                              {rep.targetType}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 max-w-sm space-y-1">
+                            {rep.articleId ? (
+                              <Link
+                                to={`/admin/articles/${rep.articleId._id}/edit`}
+                                className="text-xs font-semibold text-brand-dark hover:underline block"
+                              >
+                                {rep.articleId.title}
+                              </Link>
+                            ) : (
+                              <span className="text-xs text-caption">Article unavailable</span>
+                            )}
+                            {rep.targetComment && (
+                              <p className="text-xs text-muted bg-surface p-2 rounded-sm border border-border">
+                                &ldquo;{rep.targetComment.content}&rdquo; — {rep.targetComment.authorName}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-4 px-4 max-w-xs text-xs text-ink">{rep.reason}</td>
+                          <td className="py-4 px-4 text-xs text-muted whitespace-nowrap">
+                            {rep.reportedBy?.name || 'Visitor'}
+                          </td>
+                          <td className="py-4 px-4 text-xs text-caption whitespace-nowrap">
+                            {formatDateTime(rep.createdAt)}
+                          </td>
+                          <td className="py-4 px-4 whitespace-nowrap">
+                            <span
+                              className={`px-2.5 py-1 rounded-full text-xs font-semibold ${isPending
                                 ? 'bg-amber-50 text-amber-800 border border-amber-200'
                                 : isRemoved
-                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              }`}
-                          >
-                            {isPending ? 'Pending' : isRemoved ? 'Removed' : 'Kept'}
-                          </span>
-                        </td>
-                        <td className="py-4 px-5 whitespace-nowrap text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            {!isRemoved && !alreadyRemoved && (
-                              <button
-                                type="button"
-                                onClick={() => handleReportAction(rep, 'remove')}
-                                title={
-                                  rep.targetType === 'comment'
-                                    ? 'Remove reported comment from public view'
-                                    : 'Unpublish reported article (move to Draft)'
-                                }
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors"
-                              >
-                                <Trash2 className="w-3 h-3" /> Remove
-                              </button>
-                            )}
-                            {isPending && (
-                              <button
-                                type="button"
-                                onClick={() => handleReportAction(rep, 'keep')}
-                                title="Keep reported content live and close report"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors"
-                              >
-                                <Check className="w-3 h-3" /> Keep
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                }`}
+                            >
+                              {isPending ? 'Pending' : isRemoved ? 'Removed' : 'Kept'}
+                            </span>
+                          </td>
+                          <td className="py-4 px-5 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              {!isRemoved && !alreadyRemoved && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReportAction(rep, 'remove')}
+                                  title={
+                                    rep.targetType === 'comment'
+                                      ? 'Remove reported comment from public view'
+                                      : 'Unpublish reported article (move to Draft)'
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors"
+                                >
+                                  <Trash2 className="w-3 h-3" /> Remove
+                                </button>
+                              )}
+                              {isPending && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReportAction(rep, 'keep')}
+                                  title="Keep reported content live and close report"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors"
+                                >
+                                  <Check className="w-3 h-3" /> Keep
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       );
                     })}
                   </tbody>

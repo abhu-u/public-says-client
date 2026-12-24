@@ -18,6 +18,7 @@ export default function LazyImage({ src, alt = '', eager = false, className = ''
       src={src}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : 'auto'}
       decoding="async"
       onLoad={() => setLoaded(true)}
       onError={() => setLoaded(true)}

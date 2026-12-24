@@ -895,7 +895,10 @@ export default function PublicHomePage() {
         </section>
 
         {/* ─── MAIN FEED: Category Blocks 3-per-row (LHS) + Sticky Popular Posts Rail (aligned with Latest Stories) ─── */}
-        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_336px] gap-4 items-start">
+        <section
+          className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_336px] gap-4 items-start"
+          style={{ contentVisibility: 'auto', containIntrinsicSize: '1px 900px' }}
+        >
           {/* LHS: Category Blocks stacked vertically */}
           <div className="min-w-0 space-y-8">
             {loadingBanners ? (
@@ -1128,7 +1131,10 @@ export default function PublicHomePage() {
 
         {/* ─── MIXED FEED (2 rows = 8 posts across categories after category sections) ─── */}
         {mixedPosts.length > 0 && (
-          <section className="space-y-4">
+          <section
+            className="space-y-4"
+            style={{ contentVisibility: 'auto', containIntrinsicSize: '1px 650px' }}
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-brand to-accent shrink-0" />
@@ -1198,7 +1204,11 @@ export default function PublicHomePage() {
 
         {/* ─── UPCOMING & ONGOING EVENTS (Max 8 events) ─── */}
         {events.length > 0 && (
-          <section id="events-section" className="space-y-4">
+          <section
+            id="events-section"
+            className="space-y-4"
+            style={{ contentVisibility: 'auto', containIntrinsicSize: '1px 320px' }}
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-accent to-brand shrink-0" />

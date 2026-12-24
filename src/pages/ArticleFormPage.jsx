@@ -344,6 +344,10 @@ export default function ArticleFormPage() {
       addToast('Article title is required to preview', 'warning');
       return;
     }
+    if (isEdit && status === 'Published' && slug && !isDirty) {
+      window.open(`/article/${slug}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
     setConfirmPreviewOpen(true);
   };
 
@@ -1013,9 +1017,16 @@ export default function ArticleFormPage() {
                 : 'Article Preview'}
             </h3>
             {isEdit && slug ? (
-              <p className="text-xs text-caption truncate font-mono bg-surface border border-border rounded-md px-3 py-2">
-                {`${window.location.origin}/article/${slug}`}
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs text-caption truncate font-mono bg-surface border border-border rounded-md px-3 py-2">
+                  {`${window.location.origin}/article/${slug}`}
+                </p>
+                {status === 'Published' && !isDirty && (
+                  <p className="text-[11px] text-caption">
+                    No unsaved edits — Preview opens the live published article page directly.
+                  </p>
+                )}
+              </div>
             ) : (
               <p className="text-xs text-caption">
                 Preview saves this post as a Draft (visible to Admins &amp; Super Admin only) and opens it in a new tab.

@@ -357,7 +357,7 @@ function SortableCategoryRow({
 }) {
   const isHome = Boolean(category.isSystem || category.slug === 'home');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: category._id });
+    useSortable({ id: category._id, disabled: isHome });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -373,16 +373,26 @@ function SortableCategoryRow({
       }`}
     >
       <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="mt-0.5 sm:mt-0 p-1.5 rounded-sm text-caption hover:text-brand hover:bg-brand-wash cursor-grab active:cursor-grabbing transition-colors shrink-0"
-          title="Drag to reorder priority"
-          aria-label={`Drag ${category.name}`}
-        >
-          <GripVertical className="w-5 h-5" />
-        </button>
+        {isHome ? (
+          <div
+            className="mt-0.5 sm:mt-0 p-1.5 rounded-sm text-caption/40 cursor-not-allowed shrink-0"
+            title="Home is fixed at position #1"
+            aria-label="Home position locked"
+          >
+            <GripVertical className="w-5 h-5" />
+          </div>
+        ) : (
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className="mt-0.5 sm:mt-0 p-1.5 rounded-sm text-caption hover:text-brand hover:bg-brand-wash cursor-grab active:cursor-grabbing transition-colors shrink-0"
+            title="Drag to reorder priority"
+            aria-label={`Drag ${category.name}`}
+          >
+            <GripVertical className="w-5 h-5" />
+          </button>
+        )}
 
         <span className="w-7 h-7 rounded-full bg-brand-wash text-brand-dark text-xs font-bold flex items-center justify-center shrink-0">
           #{index + 1}
@@ -399,7 +409,7 @@ function SortableCategoryRow({
             </span>
             {isHome && (
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-wash text-brand-dark border border-brand-border">
-                Nav Item (Cannot Delete)
+                Pinned 1st
               </span>
             )}
             {!category.isActive && (
@@ -573,7 +583,20 @@ export default function CategoriesPage() {
 
     const oldIndex = categories.findIndex((c) => c._id === active.id);
     const newIndex = categories.findIndex((c) => c._id === over.id);
-    const reordered = arrayMove(categories, oldIndex, newIndex);
+    if (oldIndex < 0 || newIndex < 0) return;
+
+    const isHomeCat = (c) => Boolean(c?.isSystem || c?.slug === 'home');
+    if (isHomeCat(categories[oldIndex])) return;
+
+    const homeItem = categories.find(isHomeCat);
+    const rest = categories.filter((c) => !isHomeCat(c));
+    const oldRestIdx = rest.findIndex((c) => c._id === active.id);
+    let newRestIdx = rest.findIndex((c) => c._id === over.id);
+    if (newRestIdx === -1) newRestIdx = 0; // Dropped onto Home -> place right after Home (index 1)
+    if (oldRestIdx < 0 || oldRestIdx === newRestIdx) return;
+
+    const reorderedRest = arrayMove(rest, oldRestIdx, newRestIdx);
+    const reordered = homeItem ? [homeItem, ...reorderedRest] : reorderedRest;
 
     setCategories(reordered);
     try {
@@ -751,9 +774,7 @@ export default function CategoriesPage() {
                   className="h-4 w-4 accent-brand rounded"
                 />
                 <span className="text-sm text-ink font-medium">
-                  {editing?.isSystem || editing?.slug === 'home'
-                    ? 'Visible in navigation bar'
-                    : 'Visible on public website'}
+                  Visible on navbar
                 </span>
               </label>
 

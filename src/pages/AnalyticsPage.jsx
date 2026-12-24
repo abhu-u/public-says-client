@@ -235,8 +235,19 @@ export default function AnalyticsPage() {
 
   const handleExportCsv = async () => {
     if (exportingCsv) return;
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const RAW_CSV = Symbol('raw_csv');
+    const esc = (v) =>
+      v && typeof v === 'object' && v[RAW_CSV]
+        ? v.value
+        : `"${String(v ?? '').replace(/"/g, '""')}"`;
     const row = (cols) => cols.map(esc).join(',');
+    // Wrap dates as Excel text formulas (="YYYY-MM-DD") so Excel never shows ### in narrow columns
+    const formatCsvDate = (value) => {
+      if (!value) return '';
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return String(value);
+      return { [RAW_CSV]: true, value: `="${d.toISOString().slice(0, 10)}"` };
+    };
     const today = new Date().toISOString().slice(0, 10);
     let lines = [];
     const filename = `publicsays-${activeTab}-analytics-${today}.csv`;
@@ -291,8 +302,8 @@ export default function AnalyticsPage() {
               u.badges?.length ?? 0,
               u.isVerified ? 'Yes' : 'No',
               u.isActive === false ? 'Deactivated' : 'Active',
-              u.lastVotedAt ? new Date(u.lastVotedAt).toISOString().slice(0, 10) : '',
-              u.createdAt ? new Date(u.createdAt).toISOString().slice(0, 10) : '',
+              formatCsvDate(u.lastVotedAt),
+              formatCsvDate(u.createdAt),
             ])
           ),
         ];
@@ -337,7 +348,7 @@ export default function AnalyticsPage() {
                 a.pollQuestion || '',
                 a.pollVotes ?? 0,
                 a.commentsCount ?? 0,
-                a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : '',
+                formatCsvDate(a.createdAt),
               ])
             ),
           ];
@@ -407,7 +418,7 @@ export default function AnalyticsPage() {
                 p.topOption?.text || '',
                 p.topOption ? `${p.topOption.pct}%` : '',
                 summaryText,
-                p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : '',
+                formatCsvDate(p.createdAt),
                 ...optionCols,
               ]);
             }),
@@ -441,7 +452,7 @@ export default function AnalyticsPage() {
                 ev.customTitle || ev.name || '',
                 ev.slug || '',
                 (ev.categories || []).join('; '),
-                ev.eventDate ? new Date(ev.eventDate).toISOString().slice(0, 10) : '',
+                formatCsvDate(ev.eventDate),
                 Math.max(ev.cumulativeViews ?? 0, ev.views ?? 0),
                 ev.pollsCount ?? 0,
                 ev.markersCount ?? 0,
@@ -548,7 +559,7 @@ export default function AnalyticsPage() {
             ]),
             ...(exportData.timeline || []).map((t) =>
               row([
-                t.date,
+                formatCsvDate(t.date),
                 t.articleViews ?? 0,
                 t.pollViews ?? 0,
                 t.eventViews ?? 0,
@@ -565,7 +576,7 @@ export default function AnalyticsPage() {
       }
 
       if (lines.length === 0) return;
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

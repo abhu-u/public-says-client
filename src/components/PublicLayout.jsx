@@ -411,17 +411,19 @@ export default function PublicLayout({ children }) {
             Upcoming Events
           </span>
         </div>
-        <Link
-          to="/events"
-          onClick={() => {
-            setEventsDropdownOpen(false);
-            setMoreDropdownOpen(false);
-          }}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-dark transition-colors shrink-0"
-        >
-          <span>See more events</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        {visibleUpcomingEvents.length > 0 && (
+          <Link
+            to="/events"
+            onClick={() => {
+              setEventsDropdownOpen(false);
+              setMoreDropdownOpen(false);
+            }}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-dark transition-colors shrink-0"
+          >
+            <span>See more events</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        )}
       </div>
 
       {eventsLoading && visibleUpcomingEvents.length === 0 ? (
