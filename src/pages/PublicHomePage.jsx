@@ -528,7 +528,7 @@ export default function PublicHomePage() {
                           src={activeHeroMedia.src}
                           alt={activeSlide.pollId?.question || activeSlide.title}
                           style={{ objectPosition: activeHeroMedia.objectPosition }}
-                          className={`w-full h-full ${activeHeroMedia.fitClass} transition-transform duration-500 ease-out group-hover/hero-img:scale-[1.03] animate-slide-fade`}
+                          className={`w-full h-full ${activeHeroMedia.fitClass} transition-transform duration-500 ease-out group-hover/hero-img:scale-[1.03]`}
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-wash via-surface to-brand-border/40 text-brand-light">

@@ -1,15 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Image element with native lazy loading, async decoding, and a subtle
- * pulse placeholder until the image finishes loading.
+ * Image element with native lazy loading, async decoding, and a smooth
+ * full-frame fade-in once the image has finished downloading and decoding
+ * so images never paint progressively from top to bottom.
  */
-export default function LazyImage({ src, alt = '', eager = false, className = '', ...rest }) {
+export default function LazyImage({
+  src,
+  alt = '',
+  eager = false,
+  className = '',
+  onLoad,
+  onError,
+  ...rest
+}) {
   const imgRef = useRef(null);
   const [loaded, setLoaded] = useState(false);
 
+  const reveal = (img) => {
+    if (!img) return;
+    if (typeof img.decode === 'function') {
+      img
+        .decode()
+        .catch(() => {})
+        .finally(() => {
+          if (imgRef.current === img) {
+            setLoaded(true);
+          }
+        });
+    } else {
+      setLoaded(true);
+    }
+  };
+
   useEffect(() => {
-    setLoaded(Boolean(imgRef.current?.complete && imgRef.current?.naturalWidth > 0));
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+      return;
+    }
+    setLoaded(false);
   }, [src]);
 
   return (
@@ -20,13 +50,16 @@ export default function LazyImage({ src, alt = '', eager = false, className = ''
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'high' : 'auto'}
       decoding="async"
-      onLoad={() => setLoaded(true)}
-      onError={() => setLoaded(true)}
-      className={`${className} transition-opacity duration-300 ${
-        loaded
-          ? 'opacity-100'
-          : 'bg-gradient-to-br from-[#EEF1F7] via-[#DDE3EE] to-[#EEF1F7] animate-pulse text-transparent'
-      }`}
+      data-loaded={loaded ? 'true' : 'false'}
+      onLoad={(e) => {
+        reveal(e.currentTarget);
+        onLoad?.(e);
+      }}
+      onError={(e) => {
+        setLoaded(true);
+        onError?.(e);
+      }}
+      className={`lazy-img ${className}`}
       {...rest}
     />
   );
