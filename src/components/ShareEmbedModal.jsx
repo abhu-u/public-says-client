@@ -10,18 +10,62 @@ import {
 import { getPollOptionColor } from '../utils/pollColors';
 import { isPollClosed, isPredictionPoll } from '../utils/pollPresentation';
 
-function loadImageForCanvas(src) {
+function loadHtmlImage(src, { crossOrigin = true } = {}) {
   return new Promise((resolve) => {
     if (!src) {
       resolve(null);
       return;
     }
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (crossOrigin) img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+function isSameOriginUrl(src) {
+  try {
+    const resolved = new URL(src, window.location.origin);
+    return resolved.origin === window.location.origin;
+  } catch {
+    return true;
+  }
+}
+
+async function loadImageViaFetchBlob(src) {
+  try {
+    const res = await fetch(src, { mode: 'cors', cache: 'reload' });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob || !blob.type.startsWith('image/')) return null;
+    const objUrl = URL.createObjectURL(blob);
+    try {
+      return await loadHtmlImage(objUrl, { crossOrigin: false });
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  } catch {
+    return null;
+  }
+}
+
+async function loadImageForCanvas(src) {
+  if (!src) return null;
+
+  // Same-origin images load directly with zero proxy overhead
+  if (isSameOriginUrl(src)) {
+    return loadHtmlImage(src, { crossOrigin: true });
+  }
+
+  // For cross-origin URLs (e.g. S3/CDN), use a fresh CORS fetch first to avoid
+  // Chrome's cached opaque/non-CORS response trap when the page already rendered <img>.
+  const direct = await loadImageViaFetchBlob(src);
+  if (direct) return direct;
+
+  // Fallback through same-origin proxy when the image host lacks CORS headers
+  const proxyUrl = `/api/og/image?url=${encodeURIComponent(src)}`;
+  return loadHtmlImage(proxyUrl, { crossOrigin: true });
 }
 
 function fitWrappedLines(ctx, text, maxWidth, maxLines = 2) {
@@ -388,7 +432,7 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(ctaLabel, ctaX + 15, footerY + 33);
 
-    return canvas.toDataURL('image/png');
+    return { dataUrl: canvas.toDataURL('image/png'), imageLoaded: true };
   }
 
   // Poll-only card layout (1200x630)
@@ -533,7 +577,7 @@ async function generateResultCardPng(poll, shareUrl, selectedImageUrl = '') {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(ctaLabel, ctaX + 15, 561);
 
-  return canvas.toDataURL('image/png');
+  return { dataUrl: canvas.toDataURL('image/png'), imageLoaded: false };
 }
 
 export default function ShareEmbedModal({
@@ -549,6 +593,7 @@ export default function ShareEmbedModal({
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [showEmbed, setShowEmbed] = useState(false);
   const [cardImageUrl, setCardImageUrl] = useState('');
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [sharingBundle, setSharingBundle] = useState(false);
   const [shareHint, setShareHint] = useState('');
 
@@ -568,32 +613,43 @@ export default function ShareEmbedModal({
     return list;
   }, [bannerImage, availableImages]);
 
-  const primaryImageUrl = imageChoices[0]?.url || '';
+  const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const safeImageIdx = selectedImageIdx < imageChoices.length ? selectedImageIdx : 0;
+  const activeImageUrl = imageChoices[safeImageIdx]?.url || '';
+  const hasAnyImage = imageChoices.length > 0;
   const [includeImage, setIncludeImage] = useState(true);
-  const selectedShareImage = includeImage ? primaryImageUrl : '';
+  const selectedShareImage = includeImage ? activeImageUrl : '';
 
   const shareUrl = articleUrl || window.location.href;
 
   useEffect(() => {
     if (!open) {
       setShowEmbed(false);
+      setImageLoadFailed(false);
     } else {
-      setIncludeImage(Boolean(primaryImageUrl));
+      setSelectedImageIdx(0);
+      setIncludeImage(hasAnyImage);
+      setImageLoadFailed(false);
     }
-  }, [open, primaryImageUrl]);
+  }, [open, hasAnyImage]);
 
   useEffect(() => {
     let active = true;
     if (open && poll) {
       generateResultCardPng(poll, shareUrl, selectedShareImage)
-        .then((url) => {
-          if (active) setCardImageUrl(url);
+        .then((result) => {
+          if (!active) return;
+          setCardImageUrl(result.dataUrl);
+          setImageLoadFailed(Boolean(selectedShareImage && !result.imageLoaded));
         })
         .catch(() => {
-          if (active) setCardImageUrl('');
+          if (!active) return;
+          setCardImageUrl('');
+          setImageLoadFailed(Boolean(selectedShareImage));
         });
     } else {
       setCardImageUrl('');
+      setImageLoadFailed(false);
     }
     return () => {
       active = false;
@@ -754,37 +810,72 @@ export default function ShareEmbedModal({
           </div>
         )}
 
-        {/* Simple With Image / Poll Only Toggle */}
-        {poll && primaryImageUrl && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
-              <ImageIcon className="w-3.5 h-3.5 text-brand" />
-              Card Format
-            </span>
-            <div className="inline-flex p-0.5 rounded-lg bg-surface border border-border">
-              <button
-                type="button"
-                onClick={() => setIncludeImage(true)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  includeImage
-                    ? 'bg-brand text-white shadow-sm'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                With Image
-              </button>
-              <button
-                type="button"
-                onClick={() => setIncludeImage(false)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  !includeImage
-                    ? 'bg-brand text-white shadow-sm'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                Poll Only
-              </button>
+        {/* Simple With Image / Poll Only Toggle + Image Picker */}
+        {poll && hasAnyImage && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-brand" />
+                Card Format
+              </span>
+              <div className="inline-flex p-0.5 rounded-lg bg-surface border border-border">
+                <button
+                  type="button"
+                  onClick={() => setIncludeImage(true)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    includeImage
+                      ? 'bg-brand text-white shadow-sm'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  With Image
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIncludeImage(false)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    !includeImage
+                      ? 'bg-brand text-white shadow-sm'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  Poll Only
+                </button>
+              </div>
             </div>
+
+            {includeImage && imageChoices.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                {imageChoices.map((img, idx) => {
+                  const selected = idx === safeImageIdx;
+                  return (
+                    <button
+                      key={`${img.url}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedImageIdx(idx)}
+                      className={`group flex items-center gap-2 pr-2.5 pl-1 py-1 rounded-lg border text-xs font-medium shrink-0 transition-colors ${
+                        selected
+                          ? 'border-brand bg-brand-wash text-brand-dark'
+                          : 'border-border bg-surface text-muted hover:border-brand/50 hover:text-ink'
+                      }`}
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.label}
+                        className="w-10 h-7 rounded object-cover border border-border/60 shrink-0"
+                      />
+                      <span className="whitespace-nowrap">{img.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {includeImage && imageLoadFailed && (
+              <p className="text-[11px] text-brand-dark bg-brand-wash border border-brand-border rounded-md px-3 py-1.5">
+                Could not embed the selected image into the card preview; showing poll-only layout instead.
+              </p>
+            )}
           </div>
         )}
 
